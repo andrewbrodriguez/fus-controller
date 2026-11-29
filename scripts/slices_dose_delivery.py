@@ -572,7 +572,7 @@ Across the six target means (z), ρ with dose: {"; ".join(means_line)}.
 - **Low signal** means a slice mean *pixel* coverage below {LOW_SIGNAL_MEAN}, a cutoff chosen
   after looking at the data. It flags {n_low} slice(s), probably cut outside most targets'
   focal column, and the same slices are set aside for both pipelines.
-  {"Dropped (excluded or marked wrong): " + ", ".join(dropped) + "." if dropped else "No slice is excluded or marked wrong in `data/section_orientation.csv`."}
+  {"Dropped (excluded or marked wrong): " + ", ".join(dropped) + "." if dropped else "No measured slice is excluded or marked wrong in `data/section_orientation.csv` (sections excluded at the click step are never measured)."}
 - **Pipeline B's threshold** (4.05× the slice's background, its median anti-GFP over tissue) was
   set on one 3 mm crop of one section and is not yet checked against a hand count
   (`docs/gfp-cell-tagging.md`). Dividing by each slice's background is what keeps Mouse 1's

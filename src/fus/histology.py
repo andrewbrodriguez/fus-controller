@@ -892,7 +892,11 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--radius-mm", type=float, default=ROI_RADIUS_MM)
     m.add_argument("-k", type=float, default=THRESHOLD_K)
     m.add_argument("--orientation", type=Path, metavar="CSV",
-                   help="section_orientation.csv: place the template from its clicks")
+                   help="section_orientation.csv: place the template from its clicks, and use "
+                        "each section's finetuned shapes from data/roi_locations.csv where saved "
+                        "(as the ingest notebook's Measure cell does)")
+    m.add_argument("--template-only", action="store_true",
+                   help="with --orientation: ignore finetuned shapes, measure template circles")
     args = p.parse_args(argv)
 
     if args.cmd == "export":
@@ -900,25 +904,31 @@ def main(argv: list[str] | None = None) -> int:
             print(f"wrote {path}")
         return 0
 
-    clicks = {}
+    clicks, shapes = {}, {}
     if args.orientation:
         from fus.orientation import mouse_of, read_sheet
+        from fus.rois import read_locations
 
         clicks = read_sheet(args.orientation)
+        if not args.template_only:
+            shapes = read_locations()
     tables = []
     for path in args.sections:
         sec = load_section(path)
-        template = None
+        template, finetuned = None, None
         if clicks:
             a = clicks.get((mouse_of(path), sec.name))
             if a is None or a.exclude or a.centre is None or a.front is None:
                 print(f"{sec.name}: excluded or not clicked, skipping")
                 continue
             template = template_fit(a.centre, a.angle_deg, sec.pixel_um)
-        res = analyse_section(sec, radius_mm=args.radius_mm, k=args.k, template=template)
+            finetuned = shapes.get((mouse_of(path), sec.name))
+        res = analyse_section(sec, radius_mm=args.radius_mm, k=args.k, template=template,
+                              rois=finetuned)
         tables.append(res.table())
         f = res.full_fit
-        print(f"{sec.name}: angle {f.angle_deg:.0f} deg, scale {f.scale:.2f}")
+        how = "finetuned" if finetuned else ("template" if template else "GFP fit")
+        print(f"{sec.name}: {how}, angle {f.angle_deg:.0f} deg, scale {f.scale:.2f}")
         if args.figures:
             import matplotlib
 

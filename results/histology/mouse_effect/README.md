@@ -8,16 +8,16 @@ Figures: `within_mouse_trend.png`, `mouse_level_vs_acoustics.png` (exploratory).
 
 | Mouse | Targets | Sections | Dose range | GFP+ neurons | r (cells) | ρ (cells) | r (pixels) | Own slope |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 5 | 4 | 0.95–2.44 (2.6×) | 18–74% | +0.47 | +0.60 | +0.36 | 1.37 |
-| 2 | 6 | 12 | 0.37–1.60 (4.3×) | 10–53% | +0.87 | +0.94 | +0.84 | 1.57 |
-| 3 | 6 | 4 | 0.42–1.72 (4.1×) | 1–48% | +0.87 | +0.94 | +0.73 | 2.99 |
-| 4 | 6 | 4 | 0.42–2.59 (6.1×) | 3–54% | +0.58 | +0.49 | +0.51 | 1.49 |
-| 5 | 6 | 3 | 0.34–1.77 (5.2×) | 10–33% | +0.70 | +0.49 | +0.48 | 0.83 |
-| 6 | 6 | 7 | 0.43–3.33 (7.8×) | 1–25% | +0.69 | +0.77 | +0.68 | 1.00 |
+| 1 | 5 | 4 | 0.95–2.44 (2.6×) | 14–75% | +0.41 | +0.60 | +0.38 | 1.28 |
+| 2 | 6 | 12 | 0.37–1.60 (4.3×) | 10–53% | +0.88 | +0.94 | +0.85 | 1.57 |
+| 3 | 6 | 4 | 0.42–1.72 (4.1×) | 1–48% | +0.86 | +0.94 | +0.73 | 3.00 |
+| 4 | 6 | 4 | 0.42–2.59 (6.1×) | 3–58% | +0.62 | +0.49 | +0.53 | 1.63 |
+| 5 | 6 | 3 | 0.34–1.77 (5.2×) | 9–35% | +0.76 | +0.71 | +0.56 | 0.99 |
+| 6 | 6 | 7 | 0.43–3.33 (7.8×) | 1–25% | +0.68 | +0.77 | +0.68 | 1.00 |
 
-- **Shared slope 1.47** logit per log dose (90%: 0.94–2.00): doubling the dose multiplies the odds of a neuron being GFP+ by 2.8.
-- Separate slopes per mouse fit no better than the shared one (F = 1.07, p 0.40). With 5–6 targets per mouse, modest differences could hide.
-- **Repeated-measures correlation** (dose vs delivery after removing each mouse's means): cells r +0.67 (df 28, p 5.6e-05); pixels r +0.60 (p 4.3e-04).
+- **Shared slope 1.52** logit per log dose (90%: 0.99–2.05): doubling the dose multiplies the odds of a neuron being GFP+ by 2.9.
+- Separate slopes per mouse fit no better than the shared one (F = 1.00, p 0.44). With 5–6 targets per mouse, modest differences could hide.
+- **Repeated-measures correlation** (dose vs delivery after removing each mouse's means): cells r +0.68 (df 28, p 4.0e-05); pixels r +0.61 (p 3.0e-04).
 - With six targets, a single mouse's r is very uncertain (r = 0.7 has a 90% interval of roughly 0.1–0.95).
 
 ## Between mice
@@ -26,30 +26,30 @@ Each mouse's level in the shared-slope fit, as % GFP+ predicted at a given dose:
 
 | Mouse | Dose 0.5 | Dose 1 | Dose 2 |
 |---|---|---|---|
-| 2 | 17% | **36%** | 61% |
-| 1 | 17% | **36%** | 60% |
+| 2 | 17% | **37%** | 62% |
+| 1 | 16% | **35%** | 60% |
 | 5 | 9% | **22%** | 44% |
-| 4 | 7% | **17%** | 35% |
+| 4 | 7% | **18%** | 38% |
 | 6 | 4% | **10%** | 23% |
-| 3 | 3% | **7%** | 17% |
+| 3 | 3% | **7%** | 18% |
 
-- Highest vs lowest mouse at the same dose: odds ratio 7.3; the lowest would need 3.9× the dose to match the highest. SD of the levels 0.83 logit (unshrunk; `burst_ml`'s hierarchical estimate is smaller).
-- Between-mouse level is 34% of the variance in logit GFP+ fraction and 45% in log GFP+ area (the latter partly section count).
+- Highest vs lowest mouse at the same dose: odds ratio 7.5; the lowest would need 3.8× the dose to match the highest. SD of the levels 0.82 logit (unshrunk; `burst_ml`'s hierarchical estimate is smaller).
+- Between-mouse level is 33% of the variance in logit GFP+ fraction and 45% in log GFP+ area (the latter partly section count).
 
 ## Does the level track the acoustics? (exploratory, six mice)
 
 | Mouse | Shared-treatment recording | Mean drive voltage (V) | Its dose | At voltage cap | Level at dose 1 |
 |---|---|---|---|---|---|
-| 1 | Target1 (T1) | 0.0758 | 0.946 | no | 36% |
-| 2 | Target4 (T4) | 0.1004 | 1.070 | no | 36% |
+| 1 | Target1 (T1) | 0.0758 | 0.946 | no | 35% |
+| 2 | Target4 (T4) | 0.1004 | 1.070 | no | 37% |
 | 3 | Target1 (T1) | 0.0889 | 0.875 | no | 7% |
-| 4 | Target5 (T5) | 0.1163 | 0.959 | no | 17% |
+| 4 | Target5 (T5) | 0.1163 | 0.959 | no | 18% |
 | 5 | Target1 (T1) | 0.0667 | 0.829 | no | 22% |
 | 6 | Target4 (T4) | 0.0839 | 0.916 | no | 10% |
 
 | Covariate | Pearson r | p | Spearman ρ |
 |---|---|---|---|
-| ref_mean_voltage | -0.08 | 0.88 | -0.09 |
-| ref_dose | +0.54 | 0.27 | +0.54 |
+| ref_mean_voltage | -0.03 | 0.96 | -0.09 |
+| ref_dose | +0.57 | 0.24 | +0.54 |
 
 Six points: treat any pattern as a hypothesis to test on new animals.

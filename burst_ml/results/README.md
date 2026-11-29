@@ -8,13 +8,13 @@ animal out (fit on five mice, predict the sixth with a fresh animal effect).
 
 | Model | elpd (LOAO) | Δ vs m3a | SE | Δ/SE | Beats m3a? | max R̂ | divergences |
 |---|---|---|---|---|---|---|---|
-| M1 animal only | -329.56 | -7.11 | 1.38 | -5.15 | no | 1.008 | 0 |
-| M2 pooled dose | -325.57 | -3.12 | 2.55 | -1.22 | no | 1.003 | 0 |
-| M3a hierarchical logit–log dose | -322.45 | — | — | — | — | 1.007 | 0 |
-| M3b hierarchical Emax | -322.70 | -0.25 | 0.42 | -0.60 | no | 1.003 | 0 |
-| M4 time-weighted bursts | -322.18 | +0.27 | 1.25 | +0.22 | no | 1.007 | 0 |
-| M5a per-burst power | -322.72 | -0.27 | 0.59 | -0.45 | no | 1.006 | 0 |
-| M5b power + bands | -322.99 | -0.54 | 0.91 | -0.60 | no | 1.006 | 0 |
+| M1 animal only | -329.81 | -7.15 | 1.83 | -3.91 | no | 1.008 | 0 |
+| M2 pooled dose | -324.62 | -1.96 | 2.07 | -0.94 | no | 1.002 | 0 |
+| M3a hierarchical logit–log dose | -322.66 | — | — | — | — | 1.006 | 1 |
+| M3b hierarchical Emax | -322.63 | +0.03 | 0.64 | +0.05 | no | 1.002 | 0 |
+| M4 time-weighted bursts | -322.25 | +0.41 | 1.39 | +0.29 | no | 1.004 | 0 |
+| M5a per-burst power | -322.89 | -0.23 | 0.83 | -0.28 | no | 1.009 | 0 |
+| M5b power + bands | -323.19 | -0.53 | 0.94 | -0.56 | no | 1.005 | 0 |
 
 Δ is summed over the six held-out mice; SE = √6 × SD of the six per-mouse differences. The
 pre-registered rule: a model beats M3a only if Δ > 0 and Δ/SE > 2.
@@ -23,36 +23,36 @@ pre-registered rule: a model beats M3a only if Δ > 0 and Δ/SE > 2.
 
 | Model | elpd (LOAO) | Δ vs m1 | SE | Δ/SE | Beats m1? | max R̂ | divergences |
 |---|---|---|---|---|---|---|---|
-| M1 animal only | -329.56 | — | — | — | — | 1.008 | 0 |
-| M2 pooled dose | -325.57 | +3.98 | 2.58 | +1.55 | no | 1.003 | 0 |
-| M3a hierarchical logit–log dose | -322.45 | +7.11 | 1.38 | +5.15 | **yes** | 1.007 | 0 |
-| M3b hierarchical Emax | -322.70 | +6.85 | 1.23 | +5.56 | **yes** | 1.003 | 0 |
-| M4 time-weighted bursts | -322.18 | +7.38 | 1.86 | +3.98 | **yes** | 1.007 | 0 |
-| M5a per-burst power | -322.72 | +6.84 | 1.79 | +3.82 | **yes** | 1.006 | 0 |
-| M5b power + bands | -322.99 | +6.56 | 1.96 | +3.35 | **yes** | 1.006 | 0 |
+| M1 animal only | -329.81 | — | — | — | — | 1.008 | 0 |
+| M2 pooled dose | -324.62 | +5.20 | 3.04 | +1.71 | no | 1.002 | 0 |
+| M3a hierarchical logit–log dose | -322.66 | +7.15 | 1.83 | +3.91 | **yes** | 1.006 | 1 |
+| M3b hierarchical Emax | -322.63 | +7.18 | 1.48 | +4.84 | **yes** | 1.002 | 0 |
+| M4 time-weighted bursts | -322.25 | +7.56 | 2.13 | +3.56 | **yes** | 1.004 | 0 |
+| M5a per-burst power | -322.89 | +6.92 | 2.33 | +2.97 | **yes** | 1.009 | 0 |
+| M5b power + bands | -323.19 | +6.63 | 2.32 | +2.86 | **yes** | 1.005 | 0 |
 
 ## Per held-out mouse: elpd minus M3a's
 
 | Held-out mouse | m1 | m2 | m3b | m4 | m5a | m5b |
 |---|---|---|---|---|---|---|
-| 1 | -1.06 | -0.90 | -0.27 | +0.95 | +0.24 | +0.40 |
-| 2 | -1.76 | -1.46 | -0.02 | -0.18 | +0.05 | -0.19 |
-| 3 | -1.86 | -0.80 | -0.08 | -0.12 | -0.01 | +0.22 |
-| 4 | -0.88 | +1.44 | -0.05 | -0.48 | -0.31 | -0.62 |
-| 5 | -1.20 | -0.25 | -0.11 | +0.28 | +0.12 | -0.01 |
-| 6 | -0.35 | -1.15 | +0.26 | -0.18 | -0.36 | -0.34 |
+| 1 | -0.86 | -0.48 | -0.22 | +1.12 | +0.37 | +0.50 |
+| 2 | -1.68 | -1.25 | -0.01 | -0.14 | +0.09 | -0.13 |
+| 3 | -2.08 | -0.23 | -0.04 | -0.33 | -0.11 | +0.06 |
+| 4 | -1.21 | +1.14 | -0.12 | -0.28 | -0.21 | -0.50 |
+| 5 | -1.40 | -0.10 | -0.10 | +0.32 | +0.21 | +0.05 |
+| 6 | +0.07 | -1.04 | +0.52 | -0.28 | -0.58 | -0.51 |
 
 ## Calibration of held-out predictions
 
 | Model | 50% interval coverage | 90% interval coverage | mean PIT | mean pointwise lpd | within-mouse Spearman ρ |
 |---|---|---|---|---|---|
-| M1 animal only | 54% | 91% | 0.49 | -9.52 | -0.21 |
-| M2 pooled dose | 46% | 89% | 0.50 | -9.34 | +0.71 |
-| M3a hierarchical logit–log dose | 49% | 94% | 0.49 | -9.33 | +0.71 |
-| M3b hierarchical Emax | 49% | 94% | 0.48 | -9.33 | +0.71 |
-| M4 time-weighted bursts | 49% | 94% | 0.50 | -9.35 | +0.76 |
-| M5a per-burst power | 49% | 94% | 0.49 | -9.34 | +0.70 |
-| M5b power + bands | 51% | 94% | 0.49 | -9.35 | +0.71 |
+| M1 animal only | 51% | 91% | 0.50 | -9.50 | -0.05 |
+| M2 pooled dose | 49% | 89% | 0.50 | -9.31 | +0.74 |
+| M3a hierarchical logit–log dose | 51% | 94% | 0.50 | -9.30 | +0.74 |
+| M3b hierarchical Emax | 46% | 94% | 0.49 | -9.30 | +0.74 |
+| M4 time-weighted bursts | 46% | 94% | 0.50 | -9.33 | +0.80 |
+| M5a per-burst power | 51% | 94% | 0.49 | -9.33 | +0.75 |
+| M5b power + bands | 51% | 94% | 0.49 | -9.32 | +0.77 |
 
 PIT is the share of predictive draws below the observed GFP+ fraction; a calibrated model
 averages 0.5, with 50% and 90% of targets inside its 50% and 90% intervals.
@@ -61,27 +61,27 @@ averages 0.5, with 50% and 90% of targets inside its 50% and 90% intervals.
 
 | Model | Parameter | Median | 90% interval |
 |---|---|---|---|
-| m3a | dose slope (logit per log dose) | 1.03 | 0.603 – 1.45 |
-| m3a | animal SD (logit) | 0.613 | 0.269 – 1.21 |
-| m3a | φ, beta-binomial concentration | 8.74 | 5.51 – 13.3 |
-| m3b | floor p0 | 0.0127 | 0.0018 – 0.0411 |
-| m3b | plateau pmax | 0.607 | 0.407 – 0.858 |
-| m3b | EC50 (dose) | 1.41 | 0.633 – 3.08 |
-| m3b | Hill slope h | 1.34 | 0.84 – 2.13 |
-| m4 | γ, time weighting (0 = flat) | -0.779 | -1.74 – 0.0914 |
-| m5a | ρ, per-burst power (1 = dose) | 1.28 | 0.802 – 2.04 |
-| m5b | ρ in M5b | 1.27 | 0.702 – 2.09 |
-| m5b | β broadband | -0.0344 | -0.385 – 0.31 |
-| m5b | β subharmonic | 0.0808 | -0.282 – 0.401 |
-| m5b | β ultraharmonic | -0.121 | -0.48 – 0.232 |
+| m3a | dose slope (logit per log dose) | 1.1 | 0.65 – 1.52 |
+| m3a | animal SD (logit) | 0.562 | 0.207 – 1.16 |
+| m3a | φ, beta-binomial concentration | 7.87 | 4.98 – 11.9 |
+| m3b | floor p0 | 0.0126 | 0.00194 – 0.0406 |
+| m3b | plateau pmax | 0.593 | 0.393 – 0.86 |
+| m3b | EC50 (dose) | 1.29 | 0.576 – 2.75 |
+| m3b | Hill slope h | 1.41 | 0.874 – 2.28 |
+| m4 | γ, time weighting (0 = flat) | -0.826 | -1.78 – 0.00726 |
+| m5a | ρ, per-burst power (1 = dose) | 1.33 | 0.849 – 2.09 |
+| m5b | ρ in M5b | 1.33 | 0.767 – 2.21 |
+| m5b | β broadband | -0.0108 | -0.358 – 0.318 |
+| m5b | β subharmonic | 0.0731 | -0.26 – 0.393 |
+| m5b | β ultraharmonic | -0.139 | -0.489 – 0.217 |
 
 ## Dose for a delivery level in a new animal (full-data fits)
 
 | Model | Target | Dose, median | 90% interval | P(unreachable) |
 |---|---|---|---|---|
-| m3a | 20% GFP+ neurons | 0.86 | 0.22 – 3.24 | 0% |
-| m3b | 20% GFP+ neurons | 0.77 | 0.19 – 2.80 | 0% |
-| m3b | 90% of the plateau | 7.19 | 1.44 – 52.61 |  |
+| m3a | 20% GFP+ neurons | 0.82 | 0.25 – 2.61 | 0% |
+| m3b | 20% GFP+ neurons | 0.74 | 0.21 – 2.32 | 0% |
+| m3b | 90% of the plateau | 6.11 | 1.33 – 39.03 |  |
 
 Dose is the lab's cumulative 2nd harmonic. The interval includes the spread between animals:
 a fresh animal effect is drawn for every posterior draw.

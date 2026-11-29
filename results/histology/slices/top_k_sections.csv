@@ -1,169 +1,169 @@
 k,scope,mouse,pipeline,measure,n_targets,n_sections,r,r_lo90,r_hi90,rho
-1,pooled,,A,gfp_area_mm2_rel,36,6,0.6831,0.4994,0.808,0.67
-1,pooled,,B,gfp_fraction,36,6,0.5542,0.3258,0.7215,0.6232
-1,within mouse,1,A,gfp_area_mm2,6,1,0.7344,,,0.4286
-1,within mouse,1,B,gfp_fraction,6,1,0.5882,,,0.2571
+1,pooled,,A,gfp_area_mm2_rel,36,6,0.6681,0.4785,0.7982,0.6801
+1,pooled,,B,gfp_fraction,36,6,0.5541,0.3256,0.7214,0.6389
+1,within mouse,1,A,gfp_area_mm2,6,1,0.7442,,,0.3143
+1,within mouse,1,B,gfp_fraction,6,1,0.5652,,,0.3714
 1,within mouse,2,A,gfp_area_mm2,6,1,0.575,,,0.5429
 1,within mouse,2,B,gfp_fraction,6,1,0.5684,,,0.6
-1,within mouse,3,A,gfp_area_mm2,6,1,0.8215,,,0.7714
-1,within mouse,3,B,gfp_fraction,6,1,0.7998,,,0.7714
-1,within mouse,4,A,gfp_area_mm2,6,1,0.8728,,,0.6
-1,within mouse,4,B,gfp_fraction,6,1,0.8648,,,0.3714
-1,within mouse,5,A,gfp_area_mm2,6,1,0.5974,,,0.6
-1,within mouse,5,B,gfp_fraction,6,1,0.7338,,,0.7714
-1,within mouse,6,A,gfp_area_mm2,6,1,0.8378,,,0.7714
-1,within mouse,6,B,gfp_fraction,6,1,0.741,,,0.7714
-2,pooled,,A,gfp_area_mm2_rel,36,12,0.672,0.4839,0.8008,0.7297
-2,pooled,,B,gfp_fraction,36,12,0.5534,0.3248,0.7209,0.6435
-2,within mouse,1,A,gfp_area_mm2,6,2,0.7,,,0.6
-2,within mouse,1,B,gfp_fraction,6,2,0.7687,,,0.7714
-2,within mouse,2,A,gfp_area_mm2,6,2,0.5938,,,0.5429
-2,within mouse,2,B,gfp_fraction,6,2,0.6075,,,0.7714
-2,within mouse,3,A,gfp_area_mm2,6,2,0.8179,,,0.7714
-2,within mouse,3,B,gfp_fraction,6,2,0.7618,,,0.7143
-2,within mouse,4,A,gfp_area_mm2,6,2,0.9068,,,0.4857
-2,within mouse,4,B,gfp_fraction,6,2,0.8848,,,0.6
-2,within mouse,5,A,gfp_area_mm2,6,2,0.5999,,,0.5429
-2,within mouse,5,B,gfp_fraction,6,2,0.744,,,0.7143
-2,within mouse,6,A,gfp_area_mm2,6,2,0.8355,,,0.9429
-2,within mouse,6,B,gfp_fraction,6,2,0.7586,,,0.8286
-3,pooled,,A,gfp_area_mm2_rel,36,18,0.616,0.4072,0.7637,0.6929
-3,pooled,,B,gfp_fraction,36,18,0.457,0.2043,0.6526,0.5918
-3,within mouse,1,A,gfp_area_mm2,6,3,0.7158,,,0.6
-3,within mouse,1,B,gfp_fraction,6,3,0.7411,,,0.7143
-3,within mouse,2,A,gfp_area_mm2,6,3,0.5923,,,0.5429
-3,within mouse,2,B,gfp_fraction,6,3,0.602,,,0.6
-3,within mouse,3,A,gfp_area_mm2,6,3,0.8474,,,0.9429
-3,within mouse,3,B,gfp_fraction,6,3,0.8191,,,0.9429
-3,within mouse,4,A,gfp_area_mm2,6,3,0.6937,,,0.4857
-3,within mouse,4,B,gfp_fraction,6,3,0.7396,,,0.4857
-3,within mouse,5,A,gfp_area_mm2,6,3,0.6331,,,0.4857
-3,within mouse,5,B,gfp_fraction,6,3,0.754,,,0.4857
-3,within mouse,6,A,gfp_area_mm2,6,3,0.7581,,,0.8857
-3,within mouse,6,B,gfp_fraction,6,3,0.6495,,,0.6
-4,pooled,,A,gfp_area_mm2_rel,36,23,0.577,0.3554,0.7372,0.67
-4,pooled,,B,gfp_fraction,36,23,0.4595,0.2073,0.6544,0.6347
-4,within mouse,1,A,gfp_area_mm2,6,4,0.755,,,0.7714
-4,within mouse,1,B,gfp_fraction,6,4,0.7481,,,0.7714
-4,within mouse,2,A,gfp_area_mm2,6,4,0.6143,,,0.5429
-4,within mouse,2,B,gfp_fraction,6,4,0.626,,,0.8286
-4,within mouse,3,A,gfp_area_mm2,6,4,0.8408,,,0.7714
-4,within mouse,3,B,gfp_fraction,6,4,0.8567,,,0.9429
-4,within mouse,4,A,gfp_area_mm2,6,4,0.4529,,,0.2571
-4,within mouse,4,B,gfp_fraction,6,4,0.6375,,,0.4857
-4,within mouse,5,A,gfp_area_mm2,6,3,0.6331,,,0.4857
-4,within mouse,5,B,gfp_fraction,6,3,0.754,,,0.4857
-4,within mouse,6,A,gfp_area_mm2,6,4,0.7164,,,0.8857
-4,within mouse,6,B,gfp_fraction,6,4,0.7348,,,0.8857
-5,pooled,,A,gfp_area_mm2_rel,36,25,0.5606,0.334,0.7259,0.653
-5,pooled,,B,gfp_fraction,36,25,0.4577,0.2051,0.6531,0.5985
-5,within mouse,1,A,gfp_area_mm2,6,4,0.755,,,0.7714
-5,within mouse,1,B,gfp_fraction,6,4,0.7481,,,0.7714
-5,within mouse,2,A,gfp_area_mm2,6,5,0.6166,,,0.5429
-5,within mouse,2,B,gfp_fraction,6,5,0.6032,,,0.4857
-5,within mouse,3,A,gfp_area_mm2,6,4,0.8408,,,0.7714
-5,within mouse,3,B,gfp_fraction,6,4,0.8567,,,0.9429
-5,within mouse,4,A,gfp_area_mm2,6,4,0.4529,,,0.2571
-5,within mouse,4,B,gfp_fraction,6,4,0.6375,,,0.4857
-5,within mouse,5,A,gfp_area_mm2,6,3,0.6331,,,0.4857
-5,within mouse,5,B,gfp_fraction,6,3,0.754,,,0.4857
-5,within mouse,6,A,gfp_area_mm2,6,5,0.6748,,,0.8857
-5,within mouse,6,B,gfp_fraction,6,5,0.6967,,,0.7714
-6,pooled,,A,gfp_area_mm2_rel,36,27,0.5493,0.3195,0.7181,0.6695
-6,pooled,,B,gfp_fraction,36,27,0.4615,0.2097,0.6559,0.61
-6,within mouse,1,A,gfp_area_mm2,6,4,0.755,,,0.7714
-6,within mouse,1,B,gfp_fraction,6,4,0.7481,,,0.7714
-6,within mouse,2,A,gfp_area_mm2,6,6,0.6654,,,0.7143
-6,within mouse,2,B,gfp_fraction,6,6,0.6744,,,0.8286
-6,within mouse,3,A,gfp_area_mm2,6,4,0.8408,,,0.7714
-6,within mouse,3,B,gfp_fraction,6,4,0.8567,,,0.9429
-6,within mouse,4,A,gfp_area_mm2,6,4,0.4529,,,0.2571
-6,within mouse,4,B,gfp_fraction,6,4,0.6375,,,0.4857
-6,within mouse,5,A,gfp_area_mm2,6,3,0.6331,,,0.4857
-6,within mouse,5,B,gfp_fraction,6,3,0.754,,,0.4857
-6,within mouse,6,A,gfp_area_mm2,6,6,0.6217,,,0.9429
-6,within mouse,6,B,gfp_fraction,6,6,0.6917,,,0.7714
-7,pooled,,A,gfp_area_mm2_rel,36,29,0.55,0.3203,0.7186,0.6564
-7,pooled,,B,gfp_fraction,36,29,0.4622,0.2105,0.6564,0.6095
-7,within mouse,1,A,gfp_area_mm2,6,4,0.755,,,0.7714
-7,within mouse,1,B,gfp_fraction,6,4,0.7481,,,0.7714
-7,within mouse,2,A,gfp_area_mm2,6,7,0.6676,,,0.6571
-7,within mouse,2,B,gfp_fraction,6,7,0.6747,,,0.8286
-7,within mouse,3,A,gfp_area_mm2,6,4,0.8408,,,0.7714
-7,within mouse,3,B,gfp_fraction,6,4,0.8567,,,0.9429
-7,within mouse,4,A,gfp_area_mm2,6,4,0.4529,,,0.2571
-7,within mouse,4,B,gfp_fraction,6,4,0.6375,,,0.4857
-7,within mouse,5,A,gfp_area_mm2,6,3,0.6331,,,0.4857
-7,within mouse,5,B,gfp_fraction,6,3,0.754,,,0.4857
-7,within mouse,6,A,gfp_area_mm2,6,7,0.6049,,,0.9429
-7,within mouse,6,B,gfp_fraction,6,7,0.6328,,,0.7714
-8,pooled,,A,gfp_area_mm2_rel,36,30,0.5528,0.3239,0.7205,0.6587
-8,pooled,,B,gfp_fraction,36,30,0.4812,0.2338,0.6701,0.6183
-8,within mouse,1,A,gfp_area_mm2,6,4,0.755,,,0.7714
-8,within mouse,1,B,gfp_fraction,6,4,0.7481,,,0.7714
-8,within mouse,2,A,gfp_area_mm2,6,8,0.7007,,,0.7143
-8,within mouse,2,B,gfp_fraction,6,8,0.7248,,,0.8286
-8,within mouse,3,A,gfp_area_mm2,6,4,0.8408,,,0.7714
-8,within mouse,3,B,gfp_fraction,6,4,0.8567,,,0.9429
-8,within mouse,4,A,gfp_area_mm2,6,4,0.4529,,,0.2571
-8,within mouse,4,B,gfp_fraction,6,4,0.6375,,,0.4857
-8,within mouse,5,A,gfp_area_mm2,6,3,0.6331,,,0.4857
-8,within mouse,5,B,gfp_fraction,6,3,0.754,,,0.4857
-8,within mouse,6,A,gfp_area_mm2,6,7,0.6049,,,0.9429
-8,within mouse,6,B,gfp_fraction,6,7,0.6328,,,0.7714
-9,pooled,,A,gfp_area_mm2_rel,36,31,0.5541,0.3257,0.7214,0.6607
-9,pooled,,B,gfp_fraction,36,31,0.4963,0.2525,0.6808,0.6263
-9,within mouse,1,A,gfp_area_mm2,6,4,0.755,,,0.7714
-9,within mouse,1,B,gfp_fraction,6,4,0.7481,,,0.7714
-9,within mouse,2,A,gfp_area_mm2,6,9,0.7207,,,0.8286
-9,within mouse,2,B,gfp_fraction,6,9,0.7398,,,0.8286
-9,within mouse,3,A,gfp_area_mm2,6,4,0.8408,,,0.7714
-9,within mouse,3,B,gfp_fraction,6,4,0.8567,,,0.9429
-9,within mouse,4,A,gfp_area_mm2,6,4,0.4529,,,0.2571
-9,within mouse,4,B,gfp_fraction,6,4,0.6375,,,0.4857
-9,within mouse,5,A,gfp_area_mm2,6,3,0.6331,,,0.4857
-9,within mouse,5,B,gfp_fraction,6,3,0.754,,,0.4857
-9,within mouse,6,A,gfp_area_mm2,6,7,0.6049,,,0.9429
-9,within mouse,6,B,gfp_fraction,6,7,0.6328,,,0.7714
-10,pooled,,A,gfp_area_mm2_rel,36,32,0.5568,0.3291,0.7233,0.6672
-10,pooled,,B,gfp_fraction,36,32,0.5034,0.2613,0.6859,0.634
-10,within mouse,1,A,gfp_area_mm2,6,4,0.755,,,0.7714
-10,within mouse,1,B,gfp_fraction,6,4,0.7481,,,0.7714
-10,within mouse,2,A,gfp_area_mm2,6,10,0.7597,,,0.9429
-10,within mouse,2,B,gfp_fraction,6,10,0.7685,,,0.9429
-10,within mouse,3,A,gfp_area_mm2,6,4,0.8408,,,0.7714
-10,within mouse,3,B,gfp_fraction,6,4,0.8567,,,0.9429
-10,within mouse,4,A,gfp_area_mm2,6,4,0.4529,,,0.2571
-10,within mouse,4,B,gfp_fraction,6,4,0.6375,,,0.4857
-10,within mouse,5,A,gfp_area_mm2,6,3,0.6331,,,0.4857
-10,within mouse,5,B,gfp_fraction,6,3,0.754,,,0.4857
-10,within mouse,6,A,gfp_area_mm2,6,7,0.6049,,,0.9429
-10,within mouse,6,B,gfp_fraction,6,7,0.6328,,,0.7714
-11,pooled,,A,gfp_area_mm2_rel,36,33,0.5581,0.3308,0.7242,0.6636
-11,pooled,,B,gfp_fraction,36,33,0.5126,0.2728,0.6924,0.6329
-11,within mouse,1,A,gfp_area_mm2,6,4,0.755,,,0.7714
-11,within mouse,1,B,gfp_fraction,6,4,0.7481,,,0.7714
-11,within mouse,2,A,gfp_area_mm2,6,11,0.7864,,,0.9429
-11,within mouse,2,B,gfp_fraction,6,11,0.8122,,,0.9429
-11,within mouse,3,A,gfp_area_mm2,6,4,0.8408,,,0.7714
-11,within mouse,3,B,gfp_fraction,6,4,0.8567,,,0.9429
-11,within mouse,4,A,gfp_area_mm2,6,4,0.4529,,,0.2571
-11,within mouse,4,B,gfp_fraction,6,4,0.6375,,,0.4857
-11,within mouse,5,A,gfp_area_mm2,6,3,0.6331,,,0.4857
-11,within mouse,5,B,gfp_fraction,6,3,0.754,,,0.4857
-11,within mouse,6,A,gfp_area_mm2,6,7,0.6049,,,0.9429
-11,within mouse,6,B,gfp_fraction,6,7,0.6328,,,0.7714
-12,pooled,,A,gfp_area_mm2_rel,36,34,0.5583,0.331,0.7243,0.6636
-12,pooled,,B,gfp_fraction,36,34,0.5215,0.284,0.6987,0.6481
-12,within mouse,1,A,gfp_area_mm2,6,4,0.755,,,0.7714
-12,within mouse,1,B,gfp_fraction,6,4,0.7481,,,0.7714
-12,within mouse,2,A,gfp_area_mm2,6,12,0.7929,,,0.9429
-12,within mouse,2,B,gfp_fraction,6,12,0.8152,,,0.9429
-12,within mouse,3,A,gfp_area_mm2,6,4,0.8408,,,0.7714
-12,within mouse,3,B,gfp_fraction,6,4,0.8567,,,0.9429
-12,within mouse,4,A,gfp_area_mm2,6,4,0.4529,,,0.2571
-12,within mouse,4,B,gfp_fraction,6,4,0.6375,,,0.4857
-12,within mouse,5,A,gfp_area_mm2,6,3,0.6331,,,0.4857
-12,within mouse,5,B,gfp_fraction,6,3,0.754,,,0.4857
-12,within mouse,6,A,gfp_area_mm2,6,7,0.6049,,,0.9429
-12,within mouse,6,B,gfp_fraction,6,7,0.6328,,,0.7714
+1,within mouse,3,A,gfp_area_mm2,6,1,0.8119,,,0.7714
+1,within mouse,3,B,gfp_fraction,6,1,0.7829,,,0.7714
+1,within mouse,4,A,gfp_area_mm2,6,1,0.8781,,,0.6
+1,within mouse,4,B,gfp_fraction,6,1,0.8902,,,0.6
+1,within mouse,5,A,gfp_area_mm2,6,1,0.6267,,,0.6
+1,within mouse,5,B,gfp_fraction,6,1,0.7495,,,0.7714
+1,within mouse,6,A,gfp_area_mm2,6,1,0.7959,,,0.7714
+1,within mouse,6,B,gfp_fraction,6,1,0.7088,,,0.7714
+2,pooled,,A,gfp_area_mm2_rel,36,12,0.6752,0.4884,0.8029,0.7318
+2,pooled,,B,gfp_fraction,36,12,0.562,0.3359,0.7269,0.662
+2,within mouse,1,A,gfp_area_mm2,6,2,0.7455,,,0.7714
+2,within mouse,1,B,gfp_fraction,6,2,0.7676,,,0.7143
+2,within mouse,2,A,gfp_area_mm2,6,2,0.5804,,,0.5429
+2,within mouse,2,B,gfp_fraction,6,2,0.5986,,,0.7714
+2,within mouse,3,A,gfp_area_mm2,6,2,0.809,,,0.7714
+2,within mouse,3,B,gfp_fraction,6,2,0.7533,,,0.7143
+2,within mouse,4,A,gfp_area_mm2,6,2,0.9198,,,0.4857
+2,within mouse,4,B,gfp_fraction,6,2,0.9112,,,0.6
+2,within mouse,5,A,gfp_area_mm2,6,2,0.6571,,,0.7143
+2,within mouse,5,B,gfp_fraction,6,2,0.783,,,0.7143
+2,within mouse,6,A,gfp_area_mm2,6,2,0.8107,,,0.9429
+2,within mouse,6,B,gfp_fraction,6,2,0.7356,,,0.8286
+3,pooled,,A,gfp_area_mm2_rel,36,18,0.623,0.4166,0.7683,0.6994
+3,pooled,,B,gfp_fraction,36,18,0.4648,0.2137,0.6583,0.6175
+3,within mouse,1,A,gfp_area_mm2,6,3,0.7208,,,0.7714
+3,within mouse,1,B,gfp_fraction,6,3,0.7372,,,0.7143
+3,within mouse,2,A,gfp_area_mm2,6,3,0.5853,,,0.5429
+3,within mouse,2,B,gfp_fraction,6,3,0.596,,,0.6
+3,within mouse,3,A,gfp_area_mm2,6,3,0.8427,,,0.9429
+3,within mouse,3,B,gfp_fraction,6,3,0.8133,,,0.9429
+3,within mouse,4,A,gfp_area_mm2,6,3,0.7271,,,0.4857
+3,within mouse,4,B,gfp_fraction,6,3,0.7841,,,0.4857
+3,within mouse,5,A,gfp_area_mm2,6,3,0.6996,,,0.4857
+3,within mouse,5,B,gfp_fraction,6,3,0.792,,,0.7143
+3,within mouse,6,A,gfp_area_mm2,6,3,0.7393,,,0.8857
+3,within mouse,6,B,gfp_fraction,6,3,0.6274,,,0.6
+4,pooled,,A,gfp_area_mm2_rel,36,23,0.589,0.3712,0.7454,0.679
+4,pooled,,B,gfp_fraction,36,23,0.4658,0.215,0.659,0.6358
+4,within mouse,1,A,gfp_area_mm2,6,4,0.7646,,,0.7714
+4,within mouse,1,B,gfp_fraction,6,4,0.7203,,,0.7714
+4,within mouse,2,A,gfp_area_mm2,6,4,0.6091,,,0.6571
+4,within mouse,2,B,gfp_fraction,6,4,0.6201,,,0.6571
+4,within mouse,3,A,gfp_area_mm2,6,4,0.839,,,0.7714
+4,within mouse,3,B,gfp_fraction,6,4,0.8533,,,0.9429
+4,within mouse,4,A,gfp_area_mm2,6,4,0.4917,,,0.2571
+4,within mouse,4,B,gfp_fraction,6,4,0.6878,,,0.4857
+4,within mouse,5,A,gfp_area_mm2,6,3,0.6996,,,0.4857
+4,within mouse,5,B,gfp_fraction,6,3,0.792,,,0.7143
+4,within mouse,6,A,gfp_area_mm2,6,4,0.7018,,,0.8857
+4,within mouse,6,B,gfp_fraction,6,4,0.7203,,,0.8857
+5,pooled,,A,gfp_area_mm2_rel,36,25,0.5732,0.3505,0.7346,0.6703
+5,pooled,,B,gfp_fraction,36,25,0.4643,0.2131,0.6579,0.6175
+5,within mouse,1,A,gfp_area_mm2,6,4,0.7646,,,0.7714
+5,within mouse,1,B,gfp_fraction,6,4,0.7203,,,0.7714
+5,within mouse,2,A,gfp_area_mm2,6,5,0.6076,,,0.5429
+5,within mouse,2,B,gfp_fraction,6,5,0.5932,,,0.6
+5,within mouse,3,A,gfp_area_mm2,6,4,0.839,,,0.7714
+5,within mouse,3,B,gfp_fraction,6,4,0.8533,,,0.9429
+5,within mouse,4,A,gfp_area_mm2,6,4,0.4917,,,0.2571
+5,within mouse,4,B,gfp_fraction,6,4,0.6878,,,0.4857
+5,within mouse,5,A,gfp_area_mm2,6,3,0.6996,,,0.4857
+5,within mouse,5,B,gfp_fraction,6,3,0.792,,,0.7143
+5,within mouse,6,A,gfp_area_mm2,6,5,0.6605,,,0.8857
+5,within mouse,6,B,gfp_fraction,6,5,0.6826,,,0.7714
+6,pooled,,A,gfp_area_mm2_rel,36,27,0.5621,0.336,0.7269,0.6736
+6,pooled,,B,gfp_fraction,36,27,0.469,0.2189,0.6613,0.6252
+6,within mouse,1,A,gfp_area_mm2,6,4,0.7646,,,0.7714
+6,within mouse,1,B,gfp_fraction,6,4,0.7203,,,0.7714
+6,within mouse,2,A,gfp_area_mm2,6,6,0.6594,,,0.7143
+6,within mouse,2,B,gfp_fraction,6,6,0.6672,,,0.8286
+6,within mouse,3,A,gfp_area_mm2,6,4,0.839,,,0.7714
+6,within mouse,3,B,gfp_fraction,6,4,0.8533,,,0.9429
+6,within mouse,4,A,gfp_area_mm2,6,4,0.4917,,,0.2571
+6,within mouse,4,B,gfp_fraction,6,4,0.6878,,,0.4857
+6,within mouse,5,A,gfp_area_mm2,6,3,0.6996,,,0.4857
+6,within mouse,5,B,gfp_fraction,6,3,0.792,,,0.7143
+6,within mouse,6,A,gfp_area_mm2,6,6,0.6061,,,0.8857
+6,within mouse,6,B,gfp_fraction,6,6,0.6817,,,0.7714
+7,pooled,,A,gfp_area_mm2_rel,36,29,0.5632,0.3375,0.7277,0.6728
+7,pooled,,B,gfp_fraction,36,29,0.4699,0.22,0.662,0.6198
+7,within mouse,1,A,gfp_area_mm2,6,4,0.7646,,,0.7714
+7,within mouse,1,B,gfp_fraction,6,4,0.7203,,,0.7714
+7,within mouse,2,A,gfp_area_mm2,6,7,0.6624,,,0.6571
+7,within mouse,2,B,gfp_fraction,6,7,0.6651,,,0.8286
+7,within mouse,3,A,gfp_area_mm2,6,4,0.839,,,0.7714
+7,within mouse,3,B,gfp_fraction,6,4,0.8533,,,0.9429
+7,within mouse,4,A,gfp_area_mm2,6,4,0.4917,,,0.2571
+7,within mouse,4,B,gfp_fraction,6,4,0.6878,,,0.4857
+7,within mouse,5,A,gfp_area_mm2,6,3,0.6996,,,0.4857
+7,within mouse,5,B,gfp_fraction,6,3,0.792,,,0.7143
+7,within mouse,6,A,gfp_area_mm2,6,7,0.5934,,,0.9429
+7,within mouse,6,B,gfp_fraction,6,7,0.6233,,,0.7714
+8,pooled,,A,gfp_area_mm2_rel,36,30,0.5662,0.3413,0.7298,0.6759
+8,pooled,,B,gfp_fraction,36,30,0.4889,0.2433,0.6756,0.6324
+8,within mouse,1,A,gfp_area_mm2,6,4,0.7646,,,0.7714
+8,within mouse,1,B,gfp_fraction,6,4,0.7203,,,0.7714
+8,within mouse,2,A,gfp_area_mm2,6,8,0.6976,,,0.8286
+8,within mouse,2,B,gfp_fraction,6,8,0.7214,,,0.8286
+8,within mouse,3,A,gfp_area_mm2,6,4,0.839,,,0.7714
+8,within mouse,3,B,gfp_fraction,6,4,0.8533,,,0.9429
+8,within mouse,4,A,gfp_area_mm2,6,4,0.4917,,,0.2571
+8,within mouse,4,B,gfp_fraction,6,4,0.6878,,,0.4857
+8,within mouse,5,A,gfp_area_mm2,6,3,0.6996,,,0.4857
+8,within mouse,5,B,gfp_fraction,6,3,0.792,,,0.7143
+8,within mouse,6,A,gfp_area_mm2,6,7,0.5934,,,0.9429
+8,within mouse,6,B,gfp_fraction,6,7,0.6233,,,0.7714
+9,pooled,,A,gfp_area_mm2_rel,36,31,0.5679,0.3435,0.7309,0.6718
+9,pooled,,B,gfp_fraction,36,31,0.5038,0.2619,0.6862,0.6461
+9,within mouse,1,A,gfp_area_mm2,6,4,0.7646,,,0.7714
+9,within mouse,1,B,gfp_fraction,6,4,0.7203,,,0.7714
+9,within mouse,2,A,gfp_area_mm2,6,9,0.7226,,,0.8286
+9,within mouse,2,B,gfp_fraction,6,9,0.7401,,,0.8286
+9,within mouse,3,A,gfp_area_mm2,6,4,0.839,,,0.7714
+9,within mouse,3,B,gfp_fraction,6,4,0.8533,,,0.9429
+9,within mouse,4,A,gfp_area_mm2,6,4,0.4917,,,0.2571
+9,within mouse,4,B,gfp_fraction,6,4,0.6878,,,0.4857
+9,within mouse,5,A,gfp_area_mm2,6,3,0.6996,,,0.4857
+9,within mouse,5,B,gfp_fraction,6,3,0.792,,,0.7143
+9,within mouse,6,A,gfp_area_mm2,6,7,0.5934,,,0.9429
+9,within mouse,6,B,gfp_fraction,6,7,0.6233,,,0.7714
+10,pooled,,A,gfp_area_mm2_rel,36,32,0.5707,0.3472,0.7329,0.6754
+10,pooled,,B,gfp_fraction,36,32,0.5119,0.2719,0.6919,0.6556
+10,within mouse,1,A,gfp_area_mm2,6,4,0.7646,,,0.7714
+10,within mouse,1,B,gfp_fraction,6,4,0.7203,,,0.7714
+10,within mouse,2,A,gfp_area_mm2,6,10,0.7644,,,0.9429
+10,within mouse,2,B,gfp_fraction,6,10,0.7761,,,0.9429
+10,within mouse,3,A,gfp_area_mm2,6,4,0.839,,,0.7714
+10,within mouse,3,B,gfp_fraction,6,4,0.8533,,,0.9429
+10,within mouse,4,A,gfp_area_mm2,6,4,0.4917,,,0.2571
+10,within mouse,4,B,gfp_fraction,6,4,0.6878,,,0.4857
+10,within mouse,5,A,gfp_area_mm2,6,3,0.6996,,,0.4857
+10,within mouse,5,B,gfp_fraction,6,3,0.792,,,0.7143
+10,within mouse,6,A,gfp_area_mm2,6,7,0.5934,,,0.9429
+10,within mouse,6,B,gfp_fraction,6,7,0.6233,,,0.7714
+11,pooled,,A,gfp_area_mm2_rel,36,33,0.5719,0.3488,0.7337,0.678
+11,pooled,,B,gfp_fraction,36,33,0.5217,0.2843,0.6988,0.6613
+11,within mouse,1,A,gfp_area_mm2,6,4,0.7646,,,0.7714
+11,within mouse,1,B,gfp_fraction,6,4,0.7203,,,0.7714
+11,within mouse,2,A,gfp_area_mm2,6,11,0.79,,,0.9429
+11,within mouse,2,B,gfp_fraction,6,11,0.8264,,,0.9429
+11,within mouse,3,A,gfp_area_mm2,6,4,0.839,,,0.7714
+11,within mouse,3,B,gfp_fraction,6,4,0.8533,,,0.9429
+11,within mouse,4,A,gfp_area_mm2,6,4,0.4917,,,0.2571
+11,within mouse,4,B,gfp_fraction,6,4,0.6878,,,0.4857
+11,within mouse,5,A,gfp_area_mm2,6,3,0.6996,,,0.4857
+11,within mouse,5,B,gfp_fraction,6,3,0.792,,,0.7143
+11,within mouse,6,A,gfp_area_mm2,6,7,0.5934,,,0.9429
+11,within mouse,6,B,gfp_fraction,6,7,0.6233,,,0.7714
+12,pooled,,A,gfp_area_mm2_rel,36,34,0.5722,0.3492,0.7339,0.6839
+12,pooled,,B,gfp_fraction,36,34,0.5304,0.2953,0.7049,0.6605
+12,within mouse,1,A,gfp_area_mm2,6,4,0.7646,,,0.7714
+12,within mouse,1,B,gfp_fraction,6,4,0.7203,,,0.7714
+12,within mouse,2,A,gfp_area_mm2,6,12,0.799,,,0.9429
+12,within mouse,2,B,gfp_fraction,6,12,0.8324,,,0.9429
+12,within mouse,3,A,gfp_area_mm2,6,4,0.839,,,0.7714
+12,within mouse,3,B,gfp_fraction,6,4,0.8533,,,0.9429
+12,within mouse,4,A,gfp_area_mm2,6,4,0.4917,,,0.2571
+12,within mouse,4,B,gfp_fraction,6,4,0.6878,,,0.4857
+12,within mouse,5,A,gfp_area_mm2,6,3,0.6996,,,0.4857
+12,within mouse,5,B,gfp_fraction,6,3,0.792,,,0.7143
+12,within mouse,6,A,gfp_area_mm2,6,7,0.5934,,,0.9429
+12,within mouse,6,B,gfp_fraction,6,7,0.6233,,,0.7714

@@ -1,37 +1,37 @@
 mouse,target,region,side,dose,n_sonications,in_fit,gfp_fraction,pixel_coverage,residual_cells,residual_pixels
-1,1,anterior striatum,right,2.4413,3,False,0.657,0.6176,,
-1,2,lateral striatum / cortex,right,1.1015,1,True,0.4387,0.4962,0.1872,0.4517
-1,3,thalamus,right,0.0,0,False,0.0102,0.0147,,
-1,4,anterior striatum,left,1.3457,1,True,0.7434,0.6123,1.2022,0.7041
-1,5,lateral striatum / cortex,left,0.9466,1,True,0.3378,0.3367,-0.016,-0.0452
-1,6,thalamus,left,1.3164,1,True,0.1759,0.2007,-1.3734,-1.1106
-2,1,anterior striatum,right,0.6247,1,True,0.1668,0.1828,-0.3333,-0.3429
-2,2,lateral striatum / cortex,right,1.0215,1,True,0.2466,0.2311,-0.5666,-0.5867
-2,3,thalamus,right,0.7665,1,True,0.4336,0.418,0.7064,0.5996
-2,4,anterior striatum,left,1.0703,1,True,0.4638,0.4398,0.3364,0.3223
-2,5,lateral striatum / cortex,left,0.3688,1,True,0.0998,0.1331,-0.1474,-0.1408
-2,6,thalamus,left,1.5973,1,True,0.5283,0.5058,0.0045,0.1485
-3,1,anterior striatum,right,0.8752,1,True,0.0191,0.039,-1.1699,-1.3255
-3,2,lateral striatum / cortex,right,0.4201,1,True,0.0145,0.0578,-0.3682,-0.108
-3,3,thalamus,right,1.7159,1,True,0.476,0.5518,1.6803,1.3476
-3,4,anterior striatum,left,1.1035,1,True,0.3019,0.3839,1.5889,1.1506
-3,5,lateral striatum / cortex,left,0.4233,1,True,0.0071,0.0532,-1.1009,-0.2052
-3,6,thalamus,left,1.0912,1,True,0.0442,0.0762,-0.6302,-0.8595
-4,1,anterior striatum,right,0.8726,1,True,0.0301,0.0478,-1.6557,-1.5195
-4,2,lateral striatum / cortex,right,0.6884,1,True,0.4722,0.5307,2.0552,1.8553
-4,3,thalamus,right,2.5889,1,True,0.5358,0.5122,0.3572,0.3287
-4,4,anterior striatum,left,0.4215,1,True,0.0391,0.0613,-0.3121,-0.4589
-4,5,lateral striatum / cortex,left,0.9591,1,True,0.2068,0.2229,0.3333,0.1198
-4,6,thalamus,left,1.0243,1,True,0.0864,0.1649,-0.7778,-0.3252
-5,1,anterior striatum,right,0.8286,1,True,0.0982,0.1303,-0.669,-0.8392
-5,2,lateral striatum / cortex,right,1.3097,1,True,0.2367,0.33,-0.2974,-0.1517
-5,3,thalamus,right,0.6767,1,True,0.2686,0.3721,0.8452,0.7578
-5,4,anterior striatum,left,0.6395,1,True,0.0985,0.1496,-0.2837,-0.3948
-5,5,lateral striatum / cortex,left,1.7665,1,True,0.3256,0.4213,-0.2958,-0.089
-5,6,thalamus,left,0.3422,1,True,0.1042,0.2122,0.7007,0.7168
-6,1,anterior striatum,right,1.0364,1,True,0.0956,0.1939,-0.0515,0.2168
-6,2,lateral striatum / cortex,right,0.4715,1,True,0.115,0.1754,1.3161,0.9572
-6,3,thalamus,right,2.02,1,True,0.246,0.3503,0.0918,0.292
-6,4,anterior striatum,left,0.9159,1,True,0.1564,0.1888,0.6926,0.3194
-6,5,lateral striatum / cortex,left,0.4275,1,True,0.0116,0.0281,-0.9439,-0.9305
-6,6,thalamus,left,3.3316,1,True,0.1709,0.2287,-1.105,-0.8549
+1,1,anterior striatum,right,2.4413,3,False,0.65,0.6267,,
+1,2,lateral striatum / cortex,right,1.1015,1,True,0.4374,0.497,0.22,0.4027
+1,3,thalamus,right,0.0,0,False,0.0127,0.0148,,
+1,4,anterior striatum,left,1.3457,1,True,0.7452,0.6429,1.2399,0.7747
+1,5,lateral striatum / cortex,left,0.9466,1,True,0.3617,0.3641,0.1345,0.0294
+1,6,thalamus,left,1.3164,1,True,0.1425,0.1949,-1.5944,-1.2068
+2,1,anterior striatum,right,0.6247,1,True,0.1799,0.1951,-0.2503,-0.278
+2,2,lateral striatum / cortex,right,1.0215,1,True,0.2521,0.2381,-0.5696,-0.5836
+2,3,thalamus,right,0.7665,1,True,0.421,0.4169,0.6365,0.5711
+2,4,anterior striatum,left,1.0703,1,True,0.4711,0.4464,0.331,0.3113
+2,5,lateral striatum / cortex,left,0.3688,1,True,0.101,0.1321,-0.1169,-0.1433
+2,6,thalamus,left,1.5973,1,True,0.533,0.5128,-0.0307,0.1224
+3,1,anterior striatum,right,0.8752,1,True,0.0187,0.0384,-1.1969,-1.3555
+3,2,lateral striatum / cortex,right,0.4201,1,True,0.0145,0.0578,-0.3378,-0.0897
+3,3,thalamus,right,1.7159,1,True,0.476,0.5518,1.6422,1.3078
+3,4,anterior striatum,left,1.1035,1,True,0.3114,0.3941,1.6169,1.172
+3,5,lateral striatum / cortex,left,0.4233,1,True,0.007,0.0531,-1.0852,-0.1882
+3,6,thalamus,left,1.0912,1,True,0.0445,0.0786,-0.6392,-0.8464
+4,1,anterior striatum,right,0.8726,1,True,0.0301,0.0478,-1.7415,-1.577
+4,2,lateral striatum / cortex,right,0.6884,1,True,0.4722,0.5307,1.9809,1.8076
+4,3,thalamus,right,2.5889,1,True,0.5848,0.5428,0.4175,0.3492
+4,4,anterior striatum,left,0.4215,1,True,0.0391,0.0613,-0.3625,-0.4864
+4,5,lateral striatum / cortex,left,0.9591,1,True,0.2113,0.2328,0.2701,0.1146
+4,6,thalamus,left,1.0243,1,True,0.1139,0.1914,-0.5645,-0.2081
+5,1,anterior striatum,right,0.8286,1,True,0.0971,0.1299,-0.6597,-0.8392
+5,2,lateral striatum / cortex,right,1.3097,1,True,0.2367,0.33,-0.2979,-0.1665
+5,3,thalamus,right,0.6767,1,True,0.2686,0.3722,0.8768,0.7704
+5,4,anterior striatum,left,0.6395,1,True,0.0982,0.1488,-0.2527,-0.3861
+5,5,lateral striatum / cortex,left,1.7665,1,True,0.3485,0.4533,-0.2083,0.0141
+5,6,thalamus,left,0.3422,1,True,0.0851,0.1882,0.5419,0.6074
+6,1,anterior striatum,right,1.0364,1,True,0.0975,0.2002,-0.0406,0.2382
+6,2,lateral striatum / cortex,right,0.4715,1,True,0.115,0.1754,1.3434,0.9713
+6,3,thalamus,right,2.02,1,True,0.246,0.3503,0.0484,0.2462
+6,4,anterior striatum,left,0.9159,1,True,0.1625,0.2001,0.7332,0.378
+6,5,lateral striatum / cortex,left,0.4275,1,True,0.0116,0.0281,-0.9118,-0.9123
+6,6,thalamus,left,3.3316,1,True,0.1709,0.2287,-1.1727,-0.9214
