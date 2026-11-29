@@ -43,6 +43,8 @@ Jupyter kernel: **Python 3.12 (fus-research .venv)**.
     data/processed/histology/Mouse_01/ds4/section_s*.ome.tif
 .venv/bin/python -m fus.histology measure data/processed/histology/Mouse_02/ds4/*.ome.tif \
     --orientation data/section_orientation.csv --csv results/histology/mouse02_template_slots.csv
+# with --orientation, measure uses each section's finetuned shapes (data/roi_locations.csv)
+# where saved, like the notebook's Measure cell; --template-only for plain template circles
 
 # join dose to delivery, and the README example figure
 .venv/bin/python scripts/mouse01_dose_vs_coverage.py
@@ -57,6 +59,8 @@ Jupyter kernel: **Python 3.12 (fus-research .venv)**.
 .venv/bin/python scripts/mouse_effect.py            # within-mouse trends, mouse-to-mouse levels, levels vs acoustics (reads the zip; ~10 s)
 (cd burst_ml && .venv/bin/python -m bml.encoder)    # exploratory: one encoder over every burst spectrum -> delivery (first run reads the zip, ~25 min; then ~20 min of fits)
 (cd burst_ml && .venv/bin/python -m bml.learners)   # exploratory: 8 standard learners x 3 feature sets -> delivery, per held-out mouse (~10 s; needs the encoder's cache)
+(cd burst_ml && .venv/bin/python -m bml.run)        # pre-registered burst models, LOAO on Mice 1-6 (~20 min; --force after labels change)
+(cd burst_ml && .venv/bin/python -m bml.external score)  # external test: frozen Mice 1-6 fits vs Mice 7-8 (plan_external.md); run once, after 7-8 are measured
 .venv/bin/python scripts/mouse02_reconstruction_3d.py  # 3D GIF (git-ignored); order assumed, spacing from atlas
 .venv/bin/python scripts/view_reconstruction_3d.py    # same, interactive (napari; GUI, run it yourself)
 .venv/bin/python scripts/sonication_eda.py           # design, controller, noise; all 24 mice from the zip (~6 min first run, then ~40 s)

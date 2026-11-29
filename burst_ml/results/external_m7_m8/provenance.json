@@ -1,0 +1,28 @@
+{
+  "made": "2026-11-29T12:47:15",
+  "git_head_when_made": "3738c86d6706a0c57ade3f771a68a2b33cb17f44",
+  "labels_csv": "results/histology/slices/cumulative_dose_delivery.csv",
+  "labels_mice_1_6_sha256": "9ee74cae36c7c5382a44083a0d70363f7dac634237e2cd9490c16f39fea2b922",
+  "n_nominal": 15085,
+  "s4_shared_slope": 1.5153507985621846,
+  "s4_levels_mice_1_6": {
+    "1": -0.6408707051087525,
+    "2": -0.551734141023748,
+    "3": -2.5617137466987634,
+    "4": -1.5241062629152395,
+    "5": -1.2853678128496888,
+    "6": -2.2387096932711326
+  },
+  "n_a": 200,
+  "seed": 0,
+  "max_draws": 1000,
+  "frozen_samples_sha256": {
+    "m1": "0a6c611f12aeade40b7d4772ea5a90c2aee39ad928dc95616d9481c41140fb8e",
+    "m2": "77f6505c872c9df073272b1bd276232cdb14491eecc09071b93ecbf99ed7b9a8",
+    "m3a": "9c38323fb8ec9f0df20b6b8769ff272d77eb4cba4d85845d0fda7ad9838faa35",
+    "m3b": "fc90719ec123d1fc5fdae1ed4e8fcbe61ed10b403419e80a5dd8b885021be285",
+    "m4": "9d117d6fa4de88a38787dbdef6017a1a9ed5d3c149c69b7d5bec481905eca6c3",
+    "m5a": "562ac129ed99e9206b85e48fb784d8c980ae5309ed1af43cfc1c5166d8102cc0",
+    "m5b": "ba189bf13cb5f2a1aa153767202317640efba90f5f2f3ee7077ccddb923bc9e9"
+  }
+}

@@ -100,10 +100,13 @@ plateau are shared. M3a is the special case `p0 = 0`, `pmax = 1`.
 
 ## Results
 
-Run 2026-11-16 with the settings above (`bml.run`, ~20 min on CPU). Every table is generated:
+First run 2026-11-16 with the settings above (`bml.run`, ~20 min on CPU). **Re-run 2026-11-29**
+on labels re-measured with the 11/17 zones and without Mouse 3's dropped slice; the numbers below
+are from that run (the first run's are in git history). The exploratory runs further down were not re-run and use
+the earlier labels. Every table is generated:
 [`results/README.md`](results/README.md) (by `bml/report.py`); CSVs beside it. All 49 fits
-converged (max R̂ 1.008); the LOAO fits had no divergent transitions, and M5b's full-data fit
-had 1 of 4,000.
+converged (max R̂ 1.009); one LOAO fit (M3a) had 1 divergent transition of 4,000, and the
+full-data fits had none.
 
 ### Verdict
 
@@ -112,17 +115,17 @@ AUC.** None of the three burst models meets the pre-registered rule, and none co
 
 | vs M3a (the AUC in a hierarchical model) | Δelpd | SE | Δ/SE |
 |---|---|---|---|
-| M4, learned time weighting | +0.27 | 1.25 | +0.22 |
-| M5a, per-burst power | −0.27 | 0.59 | −0.45 |
-| M5b, power + broadband/sub/ultraharmonic | −0.54 | 0.91 | −0.60 |
+| M4, learned time weighting | +0.41 | 1.39 | +0.29 |
+| M5a, per-burst power | −0.23 | 0.83 | −0.28 |
+| M5b, power + broadband/sub/ultraharmonic | −0.53 | 0.94 | −0.56 |
 
 The fitted burst parameters say the same thing. Each one's posterior covers the value that
 turns the model back into the plain dose (`burst_params.png`):
 
-- **γ (time weighting) = −0.78, 90% interval −1.74 to +0.09.** It leans towards early bursts
-  counting for more, but 0 (flat) is inside the interval, and M4's small gain comes from one
-  held-out mouse (Mouse 1, +0.95; the other five sum to −0.68).
-- **ρ (per-burst power) = 1.28, 0.80 to 2.04.** This is the lab's question: does the same dose
+- **γ (time weighting) = −0.83, 90% interval −1.78 to +0.01.** It leans towards early bursts
+  counting for more, but 0 (flat) is just inside the interval, and M4's small gain comes from one
+  held-out mouse (Mouse 1, +1.12; the other five sum to −0.71).
+- **ρ (per-burst power) = 1.33, 0.85 to 2.09.** This is the lab's question: does the same dose
   delivered as few intense bursts beat many weak ones? ρ = 1 (only the total matters) is well
   inside the interval. The data can't rule out a moderate advantage for intense bursts either,
   so the honest answer is "no detectable difference at n = 35", not "no difference".
@@ -133,23 +136,23 @@ turns the model back into the plain dose (`burst_params.png`):
 ### What the dose model itself shows
 
 - **Dose predicts delivery in an animal the model has never seen.** M3a beats the no-dose
-  model by Δelpd +7.11 (SE 1.38, Δ/SE 5.1). Within a held-out mouse the predicted order of its
-  targets matches the observed order with mean Spearman ρ +0.71.
-- **The animal effect is real but not decisive here.** Dropping it (M2) costs 3.12 (SE 2.55),
-  worse in 5 of 6 held-out mice. The animal SD is 0.61 on the logit scale (0.27–1.21).
-- **No evidence that a plateau helps prediction.** Emax (M3b) vs logit–log (M3a): −0.25
-  (SE 0.42). M3b puts the plateau at 61% GFP+ (41–86%) and EC50 at dose 1.41 (0.63–3.08), but
+  model by Δelpd +7.15 (SE 1.83, Δ/SE 3.9). Within a held-out mouse the predicted order of its
+  targets matches the observed order with mean Spearman ρ +0.74.
+- **The animal effect is real but not decisive here.** Dropping it (M2) costs 1.96 (SE 2.07),
+  worse in 5 of 6 held-out mice. The animal SD is 0.56 on the logit scale (0.21–1.16).
+- **No evidence that a plateau helps prediction.** Emax (M3b) vs logit–log (M3a): +0.03
+  (SE 0.64). M3b puts the plateau at 59% GFP+ (39–86%) and EC50 at dose 1.29 (0.58–2.75), but
   the logit–log curve predicts held-out mice just as well. The flattening at Mouse 6's high doses
   that motivated assumption A15 doesn't need a plateau in the model; a log-dose slope covers it.
-- **Calibration is good.** M3a's held-out 50% and 90% intervals contain 49% and 94% of the 35
-  targets; mean PIT 0.49.
+- **Calibration is good.** M3a's held-out 50% and 90% intervals contain 51% and 94% of the 35
+  targets; mean PIT 0.50.
 
 ### Dose for a delivery level
 
-For **20% GFP+ neurons in a new animal**, the required cumulative 2nd harmonic is **0.86 (90%
-interval 0.22–3.24)** under M3a and **0.77 (0.19–2.80)** under M3b. The interval spans about
-15-fold, and most of that is animal-to-animal spread. The dose reaching **90% of the Emax
-plateau** is 7.2 (1.4–53), more than twice the largest dose any target received (3.33), so it
+For **20% GFP+ neurons in a new animal**, the required cumulative 2nd harmonic is **0.82 (90%
+interval 0.25–2.61)** under M3a and **0.74 (0.21–2.32)** under M3b. The interval spans about
+10-fold, and most of that is animal-to-animal spread. The dose reaching **90% of the Emax
+plateau** is 6.1 (1.3–39), nearly twice the largest dose any target received (3.33), so it
 is extrapolation and shouldn't be used.
 
 **What this means for the controller.** Retargeting the controller from an acoustic setpoint
@@ -170,6 +173,15 @@ reference target's dose) explains the animal effect.
   It is in all fits, as planned.
 - Delivery is pipeline B (ΣGFP+ ÷ ΣNeuN), which no hand count has validated yet.
 - The firing-order confound, capsid and section depth are untouched (see *Not tested here*).
+
+### External test on Mice 7–8 (pre-registered 2026-11-29)
+
+Mice 7 and 8 are the first animals none of this analysis has seen, and the first from the second
+surgery day. Before their scans were downloaded, every model above was frozen as fitted to all
+35 targets of Mice 1–6, and its predictions for their 12 targets were committed:
+[`plan_external.md`](plan_external.md) (questions and how each is read),
+[`results/external_m7_m8/`](results/external_m7_m8/) (predictions, frozen draws, provenance),
+`bml/external.py` (`predict`, then `score` once they are measured). Not scored yet.
 
 ### Exploratory: without Mouse 1 T1 (not pre-registered)
 

@@ -78,3 +78,5 @@ docs/ES91r_Project_Proposal.pdf
 burst_ml/.venv/
 burst_ml/cache/
 burst_ml/results/**/*.npz
+# ...except the external test's frozen draws, which are its pre-registration (plan_external.md)
+!burst_ml/results/external_m7_m8/frozen/*.npz
