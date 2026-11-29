@@ -641,10 +641,12 @@ def extract(
     rec = load_recording(path)
     if n_baseline is not None:
         rec.n_baseline = int(n_baseline)
-    if rec.n_baseline >= rec.n_bursts:
+    # At least one baseline burst, or every normalised series is a division by
+    # the mean of nothing (all NaN, with only a RuntimeWarning to show for it).
+    if not 1 <= rec.n_baseline < rec.n_bursts:
         raise ValueError(
-            f"{rec.path.name}: n_baseline={rec.n_baseline} but the recording "
-            f"only has {rec.n_bursts} bursts"
+            f"{rec.path.name}: n_baseline={rec.n_baseline} must be at least 1 "
+            f"and below the recording's {rec.n_bursts} bursts"
         )
 
     harmonic = band_window(
