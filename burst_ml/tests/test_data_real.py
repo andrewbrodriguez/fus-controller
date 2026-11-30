@@ -25,6 +25,20 @@ def test_35_sonicated_targets(d):
     assert not ((d["mouse"] == 1) & (d["target"] == 3)).any()
 
 
+def test_default_design_is_the_preregistered_six_mice(d):
+    # The labels file also holds Mice 7-8 (the external test). A default fit must not see them,
+    # or bml.run would quietly refit the pre-registered models on eight mice.
+    assert set(d["mouse"].tolist()) == {1, 2, 3, 4, 5, 6}
+
+
+def test_every_mouse_on_request():
+    from bml.data import load_design
+    every = load_design(mice=None)
+    assert {7, 8} <= set(every["mouse"].tolist())
+    assert every["n_animals"] > 6
+    assert len(every["k"]) > 35
+
+
 def test_burst_sums_reproduce_dose(d):
     s = np.where(d["mask"], d["h2"], 0).sum(1) / 1e4
     # the baseline bursts (~1 each, 5 per recording) are the only part of the dose left out

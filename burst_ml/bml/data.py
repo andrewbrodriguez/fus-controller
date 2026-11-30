@@ -1,5 +1,8 @@
 """Labels and per-burst arrays for the 35 sonicated targets of mice 1-6.
 
+Mice 1-6 are the default everywhere (``PREREGISTERED_MICE``); the labels file also holds Mice
+7-8, the external test, which only ``bml.external`` reads, or a caller passing ``mice=None``.
+
 Everything a model needs is one ``dict`` of numpy arrays (the "design"), one row per target:
 
 ==========  ==========================  ==============================================
@@ -30,6 +33,11 @@ import pandas as pd
 from . import CACHE, LABELS
 
 BANDS = ("bb", "sub", "ultra")
+
+#: The mice the pre-registered models were designed and fitted on (README.md). Mice 7-8 joined
+#: the labels file on 2026-11-29 as the external test (plan_external.md), so every reader of the
+#: labels defaults to these six: a file that grows must not change a pre-registered fit.
+PREREGISTERED_MICE = (1, 2, 3, 4, 5, 6)
 
 #: Mouse 1 is the exception to TargetN = position N (lab, 2026-09-18; recording timestamps).
 #: Position 3 was never sonicated (the control) and has no recordings.
@@ -68,11 +76,16 @@ def constants(bursts: pd.DataFrame) -> dict:
     return {"h_ref": h_ref, "log_mean": log_mean, "log_sd": log_sd}
 
 
-def load_labels(labels=LABELS) -> pd.DataFrame:
-    """Labels for the 35 sonicated targets: columns mouse, target, k, n, dose.
-    Drop rows with ``n_sonications == 0`` (Mouse 1 T3, the control)."""
+def load_labels(labels=LABELS, mice=PREREGISTERED_MICE) -> pd.DataFrame:
+    """Labels for the sonicated targets of ``mice``: columns mouse, target, k, n, dose.
+    Drop rows with ``n_sonications == 0`` (Mouse 1 T3, the control).
+
+    ``mice`` defaults to the pre-registered Mice 1-6 (35 targets). ``mice=None`` keeps every
+    mouse in the file: the later, pooled eight-mouse step, which is not the external test."""
     df = pd.read_csv(labels)
     df = df[df["n_sonications"] != 0].copy()
+    if mice is not None:
+        df = df[df["mouse"].isin(tuple(mice))]
     return df[["mouse", "target", "gfp_cells", "cells", "dose"]].rename(
         columns={"gfp_cells": "k", "cells": "n"}
     )
@@ -198,7 +211,10 @@ def subset(d: dict, rows) -> dict:
     return out
 
 
-def load_design() -> dict:
-    """``design(load_labels(), bursts, constants(bursts))`` with ``bursts = load_bursts()``."""
+def load_design(mice=PREREGISTERED_MICE) -> dict:
+    """``design(load_labels(mice=mice), bursts, constants(bursts))`` with ``bursts = load_bursts()``.
+
+    Defaults to the pre-registered Mice 1-6, so ``bml.run`` and the figures keep fitting the 35
+    targets the plan froze. ``mice=None`` builds every mouse in the labels file."""
     bursts = load_bursts()
-    return design(load_labels(), bursts, constants(bursts))
+    return design(load_labels(mice=mice), bursts, constants(bursts))

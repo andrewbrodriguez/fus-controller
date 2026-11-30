@@ -13,7 +13,9 @@ Use `.venv/bin/python`. It is Python 3.12 with the project installed editable, s
 `PYTHONPATH` is needed. System `python3` is 3.9 and will not work.
 
 ```bash
-.venv/bin/python -m pytest tests -q          # 37 tests: geometry, orientation, ROIs, cells
+.venv/bin/python -m pytest tests -q          # 54 tests: archive, extraction, geometry, orientation, ROIs, cells
+.venv/bin/python -m pytest final_model -q    # 27 tests (the exploratory package, see Layout)
+(cd burst_ml && .venv/bin/python -m pytest -q)   # 63 tests; own environment
 ```
 
 Jupyter kernel: **Python 3.12 (fus-research .venv)**.
@@ -59,8 +61,10 @@ Jupyter kernel: **Python 3.12 (fus-research .venv)**.
 .venv/bin/python scripts/mouse_effect.py            # within-mouse trends, mouse-to-mouse levels, levels vs acoustics (reads the zip; ~10 s)
 (cd burst_ml && .venv/bin/python -m bml.encoder)    # exploratory: one encoder over every burst spectrum -> delivery (first run reads the zip, ~25 min; then ~20 min of fits)
 (cd burst_ml && .venv/bin/python -m bml.learners)   # exploratory: 8 standard learners x 3 feature sets -> delivery, per held-out mouse (~10 s; needs the encoder's cache)
-(cd burst_ml && .venv/bin/python -m bml.run)        # pre-registered burst models, LOAO on Mice 1-6 (~20 min; --force after labels change)
-(cd burst_ml && .venv/bin/python -m bml.external score)  # external test: frozen Mice 1-6 fits vs Mice 7-8 (plan_external.md); run once, after 7-8 are measured
+(cd burst_ml && .venv/bin/python -m bml.run)        # pre-registered burst models, LOAO on Mice 1-6 (~20 min; --force after labels change). bml.data is pinned to Mice 1-6 (PREREGISTERED_MICE) although the labels file now holds 8; mice=None is the later pooled step
+(cd burst_ml && .venv/bin/python -m bml.external score)  # external test: frozen Mice 1-6 fits vs Mice 7-8 (plan_external.md); scored once 2026-11-29. Never re-run `predict`
+.venv/bin/python scripts/external_template_sensitivity.py  # pipeline A on plain template circles, Mice 7-8: the plan's sensitivity (~1.5 min; writes mouse0[78]_template_only_slots.csv and burst_ml/results/external_m7_m8/template_only_*.csv)
+.venv/bin/python -m final_model.evaluate            # exploratory, post hoc: BubbleBeat/BubbleGPS vs 2nd-harmonic AUC, LOAO on Mice 1-8; rewrites final_model/results/ (final_model/SPEC.md)
 .venv/bin/python scripts/mouse02_reconstruction_3d.py  # 3D GIF (git-ignored); order assumed, spacing from atlas
 .venv/bin/python scripts/view_reconstruction_3d.py    # same, interactive (napari; GUI, run it yourself)
 .venv/bin/python scripts/sonication_eda.py           # design, controller, noise; all 24 mice from the zip (~6 min first run, then ~40 s)
@@ -93,6 +97,8 @@ segmentation_alpha/.venv-stardist/bin/python segmentation_alpha/run_stardist.py 
 | `src/fus/cells.py` | Pipeline B: per-ROI cell counts and GFP+ fraction (StarDist via `scripts/stardist_segment.py`) |
 | `notebooks/` | `ingest_new_histology.ipynb` (per-animal workflow), `cell_pipeline_one_slice.ipynb` (A vs B on one slice), `view_slice.ipynb` (full-resolution viewer) |
 | `segmentation_alpha/` | Cell segmentation pilot and the model environments: `.venv-stardist-gpu` (used by `fus.cells`), `.venv-stardist` (CPU), `.venv` (Cellpose). See its README |
+| `burst_ml/` | Pre-registered burst-level models (`README.md`, own `.venv`) and the Mice 7–8 external test (`plan_external.md`, frozen fits). `bml.data` defaults to Mice 1–6 |
+| `final_model/` | **Exploratory, post hoc, not pre-registered:** BubbleBeat/BubbleGPS against 2nd-harmonic AUC, built 2026-11-29 after the Mice 7–8 labels existed. Its Mice 7–8 "external" numbers refit only the coefficients on Mice 1–6; the features and models were chosen with all eight mice visible, so don't quote them as an external test (`notes/current.md`) |
 
 ## Ground rules
 

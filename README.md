@@ -31,23 +31,23 @@ One mouse, one AAV injection, six planned targets. At **target 1** the controlle
 
 That is the whole premise: where the acoustic signal says the BBB opened, the AAV got in. The open question, and the reason this project exists, is ***how much***.
 
-## Six animals, pooled
+## Eight animals, pooled
 
-Six brains are imaged and measured (Mice 1–6, 34 sections across the six animals). Each target's delivery is summed over every section of its animal, then plotted against acoustic dose (cumulative second harmonic) for all 36 targets on one axis:
+Eight brains are imaged and measured (Mice 1–8, 43 sections across the eight animals). Each target's delivery is summed over every section of its animal, then plotted against acoustic dose (cumulative second harmonic) for all 48 targets on one axis (47 sonicated, plus Mouse 1's no-FUS control):
 
 <p align="center">
-  <img src="results/histology/slices/cumulative_pooled.png" alt="Acoustic dose against cumulative GFP delivery for 36 targets from six mice, three delivery measures side by side" width="100%">
+  <img src="results/histology/slices/cumulative_pooled.png" alt="Acoustic dose against cumulative GFP delivery for 48 targets from eight mice, three delivery measures side by side" width="100%">
 </p>
 
-| Delivery measure (36 targets, 6 mice) | Pearson r with dose | Spearman ρ |
+| Delivery measure (48 targets, 8 mice) | Pearson r with dose | Spearman ρ |
 |---|---|---|
-| GFP+ fraction of neurons, ΣGFP+ ÷ ΣNeuN | **+0.53** | +0.66 |
-| GFP+ area ÷ the animal's mean target | +0.57 | +0.68 |
-| GFP+ cells ÷ the animal's mean target | +0.48 | +0.64 |
+| GFP+ fraction of neurons, ΣGFP+ ÷ ΣNeuN | **+0.62** | +0.69 |
+| GFP+ area ÷ the animal's mean target | +0.66 | +0.69 |
+| GFP+ cells ÷ the animal's mean target | +0.61 | +0.68 |
 
-Within each animal the relationship is steadier than the pooled number suggests: GFP+ fraction of neurons against dose gives r = +0.62 to +0.85 in every one of the six mice. Pooling is weaker because animals differ in overall level and because delivery flattens at the highest doses (Mouse 6's T6, dose 3.33, reads 17%). Adding Mouse 6 moved the pooled fraction r from +0.66 (five mice) to +0.52 (+0.53 after the 2026-11-29 re-measure). No single mouse drives the pooled pixel number: dropping any one moves it by at most 0.06. The most influential single point is that Mouse 6 T6, and only for a straight-line fit; the rank correlation barely changes without it ([`leave_one_out.png`](results/histology/slices/leave_one_out.png)).
+Within each animal the relationship is steadier than the pooled number suggests: GFP+ fraction of neurons against dose gives r = +0.62 to +0.95 in every one of the eight mice. Pooling is weaker because animals differ in overall level: at dose 1 the fitted GFP+ fraction runs from 7% (Mouse 3) to 36% (Mouse 2). Mouse 6 also flattened at its highest doses (its T6, dose 3.33, reads 17%), which moved the pooled fraction r from +0.66 (five mice) to +0.53 (six). Mice 7 and 8 did not flatten (their highest doses, 3.23 and 2.82, read 59–60%), and the pooled r is +0.62 at eight. No single mouse drives the pooled pixel number: dropping any one moves it by at most 0.06. On cells only Mouse 6 stands out (r +0.62 → +0.73 without it). The most influential single point is still Mouse 6 T6, and only for a straight-line fit: without it r moves by +0.10 but the rank correlation only from +0.69 to +0.71 ([`leave_one_out.png`](results/histology/slices/leave_one_out.png)).
 
-Within single sections the pattern holds too: the higher-dose targets carry more GFP in 21 of 21 sections with clear signal under the pixel measure (median ρ +0.60), and 20 of 21 under the cell count (+0.71). Which cross-animal measure to use is not settled yet, and the p-values treat targets as independent even though they come from six animals. Full tables and caveats: [`results/histology/slices/README.md`](results/histology/slices/README.md).
+Within single sections the pattern holds too: the higher-dose targets carry more GFP in 28 of 28 sections with clear signal under the pixel measure (median ρ +0.60), and 27 of 28 under the cell count (+0.71). Which cross-animal measure to use is not settled yet, and the p-values treat targets as independent even though they come from eight animals. Full tables and caveats: [`results/histology/slices/README.md`](results/histology/slices/README.md).
 
 ## From pixels to cells
 
@@ -61,7 +61,7 @@ Coverage counts GFP+ *pixels*, most of which are processes rather than cell bodi
 
 In a 3 × 3 mm square around that target, 16,723 neurons are segmented. 97–100% are tagged within 0.5 mm of the target centre, falling to under 1% beyond 1.25 mm. Normalising to each slice's own background keeps Mouse 1's unsonicated control at about 1% GFP+.
 
-This runs as **pipeline B** (`python -m fus.cells`) on every target ROI, about 1–1.5 min per slice, alongside the pixel pipeline (A). The two agree closely (r = 0.97 across 204 ROIs). It hasn't been checked against a hand count yet. Method, numbers and caveats: [`docs/gfp-cell-tagging.md`](docs/gfp-cell-tagging.md).
+This runs as **pipeline B** (`python -m fus.cells`) on every target ROI, about 1–1.5 min per slice, alongside the pixel pipeline (A). The two agree closely (r = 0.97 across 258 ROIs). It hasn't been checked against a hand count yet. Method, numbers and caveats: [`docs/gfp-cell-tagging.md`](docs/gfp-cell-tagging.md).
 
 ## Approach
 
@@ -89,12 +89,15 @@ The acoustic recordings were made with an **837 kHz** carrier (second harmonic a
 Current state, blockers and next steps: [`notes/current.md`](notes/current.md). Working
 conventions for anyone (or any agent) picking this up: [`AGENTS.md`](AGENTS.md).
 
-As of 2026-11-16:
+As of 2026-11-29:
 - **Acoustics:** feature extraction reproduces the lab's numbers; all 24 mice (4 sessions) are processed.
-- **Tissue:** 6 brains (Mice 1–6, all AAV9) are imaged, oriented by hand, measured with both pipelines and joined to dose. The lab reports imaging complete; whether any of Mice 7–24 will be stained is open.
-- **Region:** no brain-region effect once dose is accounted for; right anterior striatum (T1) reads below left (T4) at matched dose in 5/5 mice ([`results/histology/region/`](results/histology/region/README.md)).
+- **Tissue:** 8 brains (Mice 1–8, all AAV9) are imaged, oriented by hand, measured with both pipelines and joined to dose (43 sections, 47 sonicated targets). The lab sent Mice 7–8 on 2026-11-29; whether any of Mice 9–24 will be stained is open.
+- **Region:** no brain-region effect once dose is accounted for; right anterior striatum (T1) reads below left (T4) at matched dose in 7/7 mice ([`results/histology/region/`](results/histology/region/README.md)).
+- **Burst models:** a pre-registered comparison on Mice 1–6 found that per-burst acoustic detail adds nothing to the cumulative second harmonic ([`burst_ml/`](burst_ml/README.md)).
+- **External test:** the frozen Mice 1–6 predictions were scored once on Mice 7–8, animals from a second surgery day. Dose predicts delivery in the new mice, the intervals are calibrated (12 of 12 targets inside the 90% intervals), and the burst-record null replicated. [`burst_ml/plan_external.md`](burst_ml/plan_external.md) holds the results and the deviations from the plan.
+- **Exploratory:** [`final_model/`](final_model/) (BubbleBeat, BubbleGPS) adds within-mouse acoustic and target-site terms to the dose model. It was built after the Mice 7–8 labels existed and is not pre-registered, so it is a candidate rather than a result.
 - **Plan:** analysis wraps up by 2026-11-30; from 2026-12-01 the work is the journal-style write-up.
-- **Still open:** which cross-animal delivery measure to use, a hand count to validate pipeline B, and the section order and depth.
+- **Still open:** which cross-animal delivery measure to use, a hand count to validate pipeline B, review verdicts and exclusion reasons for Mice 7–8, and the section order and depth.
 
 The limiting factor is still tissue.
 
@@ -107,6 +110,8 @@ scripts/        Helper scripts, incl. QuPath Groovy
 tests/          pytest suite
 notebooks/      Per-animal ingest (orient, measure, review), full-resolution slice viewer
 segmentation_alpha/  Cell segmentation pilot and its environments (StarDist CPU/GPU, Cellpose)
+burst_ml/       Pre-registered burst-level models and the Mice 7–8 external test (own environment)
+final_model/    Exploratory BubbleBeat/BubbleGPS models (post hoc, not pre-registered)
 results/        Generated CSVs and aggregate (all-mice) figures
 docs/           Method write-ups, decisions, lab materials (docs/lab/), papers (docs/literature/)
 notes/          Meeting notes and working log (`current.md` = state of play)

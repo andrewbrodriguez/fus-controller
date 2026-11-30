@@ -49,29 +49,37 @@ data/
     │   │                     (per docs/lab/IF_Images_Table.xlsx): 10.1 and
     │   │                     11.1 have 4 sections, 10.2 and 11.2 have 2, so 12 in all
     │   │                     (4/2/4/2 large tile stacks). No Overview scans. Channels
-    │   │                     not yet checked. Export like Mouse 2, --prefix w<well>sl<slide>
+    │   │                     CY5/TRITC/FITC, no DAPI. Export like Mouse 2, --prefix w<well>sl<slide>
     │   └── _Image_Cntr 6.<well>.<slide>_01_/    tile stacks
     ├── Mouse_07/                 received 2026-11-29 (IF_Data.zip, below)
     │   ├── Image_Cntr_7_<a>_<b>_01.vsi   underscores, not dots: 7_10_1, 7_4_1, 7_4_2. One file
-    │   │                     per slide, 3-4 large tile stacks each (like Mouse 6). Sections and
-    │   │                     channels not yet checked
+    │   │                     per slide, 3-4 large tile stacks each (like Mouse 6): 10 sections in
+    │   │                     all (exports w10sl1_01_s2-s4, w4sl1_01_s2-s4, w4sl2_01_s2-s5).
+    │   │                     Channels DAPI, CY5, TRITC, FITC (export metadata, 2026-11-29)
     │   └── _Image_Cntr_7_*_01_/  tile stacks
     └── Mouse_08/                 received 2026-11-29
         ├── Image_0{1-9}.vsi      nine scans, no well or slide in the name, one tile stack each
+        │                         (exports img01_s0 ... img09_s0)
         ├── Image_0{1,4,7}_Overview.vsi   slide overviews (skipped on export)
-        ├── Image_Cntr_8_3_1_01.vsi       one slide scan, 3 large tile stacks
+        ├── Image_Cntr_8_3_1_01.vsi       one slide scan, 3 large tile stacks (w3sl1_01_s2-s4):
+        │                         12 sections in all. Channels DAPI, CY5, TRITC, FITC
         └── _<scan name>_/        tile stacks
 ```
 
-**Mice 7–8 names don't parse yet.** `histology.slide_prefix` reads neither pattern, so every
-Mouse 7–8 scan gets the prefix `section` and `find_vsi` can't tell them apart. Extend it before
-exporting these mice.
+**Mice 7–8 scan names** are parsed by `histology.slide_prefix` (extended 2026-11-29, checked on
+every real file name): `Image_Cntr_7_10_1_01.vsi` → `w10sl1_01`, `Image_Cntr_7_4_1_01` →
+`w4sl1_01`, `Image_Cntr_7_4_2_01` → `w4sl2_01`, `Image_Cntr_8_3_1_01` → `w3sl1_01`, and Mouse 8's
+`Image_0N.vsi` → `img0N`. The `*_Overview.vsi` slides are recognised and skipped.
 
 Imaging QC from the lab: `docs/lab/IF_Images_Table.xlsx` (one row per section, Mice 2-6; re-sent
 unchanged 2026-11-29, so no rows for Mice 7–8 yet).
 
-Sections: Mouse 3 has 7, Mouse 4 has 5, Mouse 5 has 3. Mouse 3's `_Image_Cntr_3.11.2_03_/` also
-holds a stray `_Image_Cntr 3.10.2_01_/` tile stack and a `.vsi` that won't open (asked the lab).
+Sections on disk: Mouse 3 has 7, Mouse 4 has 5, Mouse 5 has 7 (its two first scans, `5.10.1_01`
+and `5.10.2_01`, arrived 2026-11-29; both are excluded in `section_orientation.csv`), Mouse 7 has
+10 and Mouse 8 has 12. The lab's QC sheet lists 10, 9 and 7 imaged sections for Mice 3-5, so
+Mouse 3 is still 3 short and Mouse 4 is 4 short: the 2026-11-29 download did not add them.
+Mouse 3's `_Image_Cntr_3.11.2_03_/` also holds a stray `_Image_Cntr 3.10.2_01_/` tile stack and a
+`.vsi` that won't open (asked the lab).
 
 On disk: **all four acoustic sessions** (2026-10-19, `US_Data.zip`: 06-11 mice 1–6, 06-16
 mice 7–12, 07-01 mice 13–18, 07-07 mice 19–24; 145 sonication recordings) and **eight** imaged

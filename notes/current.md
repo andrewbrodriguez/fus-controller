@@ -7,35 +7,123 @@ Week ~11 of 13. This file is the moment-in-time picture; the durable method writ
 
 ## One-paragraph summary
 
-Both halves of the pipeline work, and **all six imaged brains are measured**, now with the
-11/17 zones. The acoustic side reproduces the lab's own numbers on all 138 targets of mice 2–24.
-The tissue side turns a whole-slide scan into delivery per target, two ways in the same
-hand-placed ROIs: **pixel coverage (pipeline A)** and the **fraction of NeuN cells tagged GFP+
-(pipeline B**, StarDist, GFP+ above 4.05× that slice's background). The two agree at r = 0.97
-over 204 ROIs. Mice 1–6: **34 sections, 36 targets**. Within every animal, higher-dose targets
-carry more delivery (ΣGFP+÷ΣNeuN vs dose r = +0.62 to +0.85 in all six). Pooled across animals
-that falls to r = +0.53 (ρ +0.66), because Mouse 6's two highest doses do not deliver
-proportionally more. **No single mouse drives the pooled result**; the one influential point is
-Mouse 6 T6, and only under a straight-line fit. A pre-registered, leave-one-mouse-out model
-comparison (`burst_ml/`, re-run 11/29) found that **per-burst acoustic detail adds nothing to
-the cumulative 2nd harmonic**, and neither an exploratory encoder nor standard learners (11/18)
-do: dose predicts delivery in an unseen mouse, but the mouse sets the level. **The lab has sent
-Mice 7 and 8** (AAV9, the second surgery day) plus some missing Mouse 4/5 scans; not downloaded
-yet. Their predictions were frozen and committed first, so they are a true held-out test
-(`burst_ml/plan_external.md`). The remaining gaps are validation, not throughput: no hand count
-has scored pipeline B, Mice 1–2 have no review ✓ on record, the cross-animal measure is still
-unsettled, and the 11/18 meeting isn't written up.
+Both halves of the pipeline work, and **all eight imaged brains are measured**. The acoustic side
+reproduces the lab's own numbers on all 138 targets of mice 2–24. The tissue side turns a
+whole-slide scan into delivery per target, two ways in the same hand-placed ROIs: **pixel
+coverage (pipeline A)** and the **fraction of NeuN cells tagged GFP+ (pipeline B**, StarDist,
+GFP+ above 4.05× that slice's background). The two agree at r = 0.97 over 258 ROIs. Mice 1–8:
+**43 sections, 48 targets** (47 sonicated). Within every animal, higher-dose targets carry more
+delivery (ΣGFP+÷ΣNeuN vs dose r = +0.62 to +0.95 in all eight). Pooled across animals r is
+**+0.62** (ρ +0.69): it fell to +0.53 at six mice because Mouse 6's two highest doses did not
+deliver proportionally more, and recovered because Mice 7–8's highest doses (3.23, 2.82) read
+59–60%. No single mouse drives the pooled result; the one influential point is still Mouse 6 T6,
+and only under a straight-line fit. **The pre-registered external test on Mice 7–8 was scored
+once (11/29, 17:37)**: dose predicts delivery in new mice (P1 supported), the intervals are
+calibrated (12/12 inside 90%), dose orders targets (P3 supported), and the burst-record null
+replicated (`burst_ml/plan_external.md`). It was scored before the plan's own conditions were met
+(no exclusion reasons and no review ✓ on Mice 7–8; the plan lists them as Deviations). A post hoc
+`final_model/` (BubbleBeat, BubbleGPS) found a within-mouse sideband-sync signal worth testing on
+new mice; it is exploratory and its "external" numbers are not an external test. The remaining
+gaps are validation, not throughput: no hand count has scored pipeline B, Mice 1–2 and 7–8 have
+no review ✓ on record, the cross-animal measure is still unsettled, and the 11/18 meeting isn't
+written up.
 
-**Deliverable plan: analysis finishes 2026-11-30 on Mice 1–6; from 2026-12-01 the work is the
-journal-style write-up, with Mice 7–8 added as its validation section when they are measured.**
+**Deliverable plan: analysis finishes 2026-11-30 on Mice 1–8; from 2026-12-01 the work is the
+journal-style write-up, with the Mice 7–8 external test as its validation section.**
 
-## Since 11/29
+## Since 11/29 (evening)
+
+- **Mice 7–8 downloaded, ingested and measured.** The lab's whole IF folder came down as one zip
+  (93.9 GB, CRC-checked, zip deleted) and replaced the raw copies of Mice 1–6; every existing `ds4`
+  export still resolves to its scan. `histology.slide_prefix` now parses the Mice 7–8 names
+  (`w10sl1_01`, `w4sl1_01`, `img01`, …; checked on every real file). Both mice export DAPI, CY5,
+  TRITC and FITC, so NeuN = CY5 and anti-GFP = TRITC applied unchanged.
+  - **Mouse 7: 5 kept of 10 sections** (`w10sl1_01_s2`–`s4`, `w4sl1_01_s3`, `w4sl2_01_s5`).
+    **Mouse 8: 4 kept of 12** (`img01`, `img03`, `img07`, `img09`). 43 kept sections in all, with
+    pipelines A and B on every one.
+  - **No exclusion has a written reason and no kept section has a review ✓.** The plan required both
+    before scoring (`plan_external.md`, Deviations 1–2). The 13 excluded sections have no clicks and no
+    measurements, so none was dropped after its numbers were seen (inferred from the outputs, not
+    recorded). **Open 0 is yours:** the reasons and the review.
+  - Mouse 5's two recovered first scans (`5.10.1_01`, `5.10.2_01`) arrived and are excluded, also
+    with no reason. Mice 3–4's missing scans did not arrive (3 and 4 short by the lab's sheet).
+  - Re-run at eight mice: `slices_dose_delivery.py`, `reference_target.py`, `region_delivery.py`,
+    `dose_delivery_by_region.py`, `leave_one_out.py`, `mouse_effect.py`. **Not** re-run:
+    `top_k_sections.py` (no quality ranks for Mice 7–8; its outputs are the six-mouse ones) and the
+    exploratory `bml.encoder` and `bml.learners`. `bml.run` stays at Mice 1–6 by design.
+- **Pre-registered external test scored (17:37), once.** The plan, scorer, predictions and the seven
+  frozen draw files are untouched since the pre-registration commit, and the Mice 1–6 label digest
+  still matches. Results are in `burst_ml/plan_external.md` (below the plan) and
+  `burst_ml/results/external_m7_m8/`:
+  - **P1 supported** (elpd over no-dose +1.24 in M7, +3.38 in M8). **P2 calibrated** (12/12 inside
+    90%, 7/12 inside 50%, mean PIT 0.49). **P3 supported** (ρ +0.49, +0.83).
+  - **S1: the burst-record null replicated** (M4, M5a, M5b negative in both mice).
+  - **S2: neither.** M7 T3 (3.23) and M8 T2 (2.82) read 59.4% and 59.6%, a little above M3a's medians
+    and well inside its intervals. Mouse 6's flattening (17% at 3.33) was not reproduced.
+  - **S3:** T1 < T4 as predicted in both mice (+1.87, +0.64); T6 < T3 as predicted in Mouse 8
+    (+0.57), reversed in Mouse 7 (−0.61). **S4:** levels 20% (M7) and 18% (M8) at dose 1, inside
+    Mice 1–6's 7–37%: no hint of a surgery-day effect.
+  - **Template-only sensitivity (pipeline A, run afterwards).** Mouse 7 is identical (ρ +0.26 both
+    ways). Mouse 8's ρ goes +0.83 → +0.77, from one target: the finetuned T4 zone in `img07_s0` sits
+    625 px (0.93 of the ROI radius) from its template position and reads 0.402 there against 0.058.
+    On pixels the sign of Mouse 8's T1-vs-T4 contrast depends on it (post hoc), so the scored S3 for
+    that pair rests on a hand placement. `fus.cells` can't run on template circles, so B was not
+    re-checked. `scripts/external_template_sensitivity.py`.
+- **Eight-mouse results** are in "Results at eight mice" below: pooled r +0.53 → **+0.62**, ρ +0.66
+  → +0.69. Leave-one-out: dropping any one mouse moves pixel r by at most 0.06; on cells only
+  Mouse 6 stands out (r +0.62 → +0.73 without it, p 0.046 against random six-target drops); Mouse 6
+  T6 is still the largest single-target mover (+0.10 on cells, +0.06 on pixels) and, without it, ρ
+  only goes +0.69 → +0.71. Mouse effect: shared slope 1.50 (90%: 1.06–1.93), so doubling the dose
+  ≈ 2.8× the odds; repeated-measures r +0.69 (df 38); levels at dose 1 from 7% (M3) to 36% (M2);
+  level vs the shared treatment's voltage r −0.03 and vs its dose r +0.20 (n = 8, exploratory).
+- **`final_model/` (BubbleBeat, BubbleGPS): post hoc, not pre-registered.** Built after the Mice 7–8
+  labels existed (final feature code saved 17:56, labels 17:36). Two within-mouse "sideband sync"
+  features (`dz7`, `dz8`: burst-to-burst correlation and coupling of the controller's harmonic and
+  wideband readings), an animal-level post-ramp plateau feature (`u3`), and for BubbleGPS a
+  target-site prior. Its README reports LOAO R² 0.369 (dose only) → 0.498 (BubbleBeat) → 0.545
+  (BubbleGPS) over 8 mice, and an "external" check on Mice 7–8. A review on 11/29 (agent; scratch
+  scripts, not committed):
+  - **What holds up.** dz7/dz8 correlate +0.41 with the dose-adjusted residual (N = 47). They are the
+    top two of the 8 screened features in Mice 1–6 alone (+0.42, +0.40), come out +0.40 and +0.49 in
+    Mice 7–8 alone (n = 12), are positive in 8/8 mice, survive a min-p correction for the 8-feature
+    screen (p ≈ 0.01; 0.06 on Mice 1–6 alone), and are not a burst-count proxy (partial r +0.39).
+  - **What doesn't.** The "external" numbers refit only coefficients on Mice 1–6; the features and the
+    models (best of at least ten candidates) were chosen with all eight mice visible. Elpd gains over
+    the dose-only baseline are +3.9 ± 2.8 (1.4 SE) and +6.0 ± 3.1 (1.9 SE); `burst_ml`'s own bar was
+    above 2 SE. "7/8 mice" is by RMSE (by elpd BubbleGPS wins 6/8). 54% of BubbleBeat's gain is the
+    animal-level `u3` term (8 animals, r +0.63, p 0.09, best of three candidates). BubbleBeat does not
+    improve within-mouse ranking (ρ 0.72 → 0.69; external 0.66 → 0.60). BubbleGPS's ranking gain comes
+    with a position prior (T1 < T4, confounded with firing order) and cannot be used at new
+    coordinates. The 90% intervals cover 85% (BubbleBeat) and 83% (BubbleGPS), against 89% for dose
+    only and 94% for M3a. Both centre their features on the mouse's whole session, so neither can run
+    online as specified. dz7 and dz8 are one signal (r = 0.82).
+  - **Treat it as a candidate.** A real test needs new mice with predictions frozen before any tissue
+    arrives, as for 7–8. Mice 9–12 (AAV9, the same 06-16 session) have recordings in the zip; ask the
+    lab whether they will be imaged.
+- **Tests:** `tests/` 54 pass, `final_model/` 27, `burst_ml/` 63. `burst_ml` was 57 of 58:
+  `test_35_sonicated_targets` failed because `bml.data.load_design()` had no mouse filter and
+  returned eight mice. It and `load_labels()` now default to Mice 1–6 (`PREREGISTERED_MICE`);
+  `mice=None` gives all, and both are tested.
+- **Disk: 12 GB free (98%), 16 GB (97%) after a cleanup.** Raw histology 88 GB, the acoustic zip
+  45 GB, exports 22 GB (19 GB now). The raw scans and the zip are the only copies. At Andrew's OK,
+  12 exports of Mice 1–6 sections excluded before any measurement were deleted (3.0 GB): Mouse 3
+  `w10sl1_03_s0`, `w11sl2_03_s0`; Mouse 4 `w10sl2_02_s0`; Mouse 5 `w10sl1_01_s0`, `w10sl1_03_s0`,
+  `w10sl2_01_s0`, `w11sl2_01_s3`; Mouse 6 `w10sl1_01_s2`, `w10sl1_01_s5`, `w10sl2_01_s2`,
+  `w10sl2_01_s3`, `w11sl1_01_s3`. Re-create one with `fus.histology export` from its raw `.vsi`
+  (QuPath) if it is ever needed. Kept on purpose: Mouse 1 `section_s3` (it is in the Mouse 1
+  reference CSV), Mouse 3 `w10sl1_02_s0` (measured, then excluded 11/17), and the 13 Mice 7–8
+  exports (their exclusion reasons still need a look; 4.8 GB can go once they are written).
+- **Not yet looked at by a person:** every regenerated figure (`slices/`, `region/`, `mouse_effect/`,
+  the four `burst_ml/results/*.png`, the five `final_model/results/figures/`) and the Mice 7–8 ROI
+  placements (that is the review).
+
+## Since 11/29 (morning)
 
 - **Lab email (11/29):** Mice 7 and 8 are in Dropbox, with decks ordered superior to inferior
   (sections are horizontal, so that is the cutting axis: the section order for these two). He
   also added missing data for Mouse 5 "or maybe 04". Mouse 3's missing first scans aren't
-  mentioned. Transcribed in `docs/lab/correspondence.md` (local). **Not downloaded yet**; disk
-  has ~27 GB free (Mouse 6 alone was 11 GB raw + 2.9 GB exports), so one mouse at a time.
+  mentioned. Transcribed in `docs/lab/correspondence.md` (local). Downloaded that
+  afternoon as one zip (see Since 11/29 (evening)).
 - **What Mice 7–8 bring** (from the recordings, `results/acoustic_eda/recordings.csv`):
   - first animals from the **second surgery day** (2026-06-16); all of Mice 1–6 were 06-11;
   - **high doses:** Mouse 7 T3 3.23 and Mouse 8 T2 2.82, near Mouse 6 T6 (3.33, the one
@@ -234,23 +322,26 @@ journal-style write-up, with Mice 7–8 added as its validation section when the
   against %GFP+ neurons, coloured by region. Human-checked 11/16. It shows the regions mixed
   throughout: thalamus sits further right (more dose), not higher at matched dose.
 
-### Results at six mice (34 sections; 11/17 zones, re-measured 11/29)
+### Results at eight mice (43 sections; 11/17 zones, re-measured 11/29; Mice 7–8 added 11/29)
 
-| Pooled over 36 targets | r | ρ |
+| Pooled over 48 targets | r | ρ |
 |---|---|---|
-| ΣGFP+ ÷ ΣNeuN | **+0.53** (was +0.66 at five mice) | +0.66 |
-| GFP+ area ÷ animal mean | +0.57 | +0.68 |
-| GFP+ cells ÷ animal mean | +0.48 | +0.64 |
+| ΣGFP+ ÷ ΣNeuN | **+0.62** (+0.53 at six mice, +0.66 at five) | +0.69 |
+| GFP+ area ÷ animal mean | +0.66 | +0.69 |
+| GFP+ cells ÷ animal mean | +0.61 | +0.68 |
 
-Per animal, ΣGFP+÷ΣNeuN vs dose: M1 +0.72, M2 +0.83, M3 +0.85, M4 +0.69, M5 +0.79, M6 +0.62.
-Within-slice ρ is positive in 21/21 clear slices (A, median +0.60) and 20/21 (B, +0.71).
+Per animal, ΣGFP+÷ΣNeuN vs dose: M1 +0.72, M2 +0.83, M3 +0.85, M4 +0.69, M5 +0.79, M6 +0.62,
+M7 +0.77, M8 +0.95. Within-slice ρ is positive in 28/28 clear slices (A, median +0.60) and 27/28
+(B, +0.71).
 
-**Why pooling got weaker:** without Mouse 6 the pooled r is +0.71, and most of that is its T6 alone (leave-one-out). Mouse 6 ranks its own
-targets fine, but its two big doses (T3 2.02, T6 3.33) read 24.6% and 17.1% — below a straight
-line. That is **assumption A15**: delivery is being fitted as linear in dose, and it looks like
-it saturates. **Done since (Since 11/16):** a log-dose fit scored leave-one-mouse-out handles
-it, and a plateau adds nothing. That fit is the "baseline predictive model" the proposal
-promised.
+**Why pooling got weaker at six mice, and recovered at eight:** without Mouse 6 the pooled cells r
+is +0.73 (+0.71 at six mice), and most of that was its T6 alone. Mouse 6 ranks its own targets fine,
+but its two big doses (T3 2.02, T6 3.33) read 24.6% and 17.1%, below a straight line. That is
+**assumption A15**: delivery fitted as linear in dose looked as if it saturates. The log-dose fit
+handles it (pre-registered `burst_ml`; a plateau adds nothing), and Mice 7–8 settle it for now: their
+two highest doses (3.23, 2.82) read 59–60%, on the log-dose line (S2: neither flattening nor a
+steeper rise). Mouse 6 looks like the exception; its slope is about 0.2× the others'. Quote ρ or the
+log-dose fit rather than linear r.
 
 **Mouse 6 as an out-of-sample test** of what the lab suggested on 11/09. Predictions were
 written in chat before measuring but **were never committed**, so this is weaker than a real
@@ -260,13 +351,17 @@ pre-registration — say so if it goes in the write-up.
 - ✗ T6 highest: T3 is (dose 2.02 → 24.6%) with T6 second (17.1%)
 - ✓ T1 < T4 on cells (9.7% vs 16.3% after the 11/29 re-measure) despite T1 getting *more* dose (1.04 vs 0.92); a tie on pixels
 
-**Region, at six mice** (`results/histology/region/README.md`):
-- **No region effect at matched dose.** Thalamus +0.02, p 0.95 (it has the most raw delivery
-  and the most dose). Numbers here are the 11/29 re-measure.
-- **T1 < T4 holds in 5/5 mice**, both measures: cells p 0.047, pixels p 0.067 (0.018 and 0.034
-  at five mice). Mouse 5's new section narrowed its gap.
-- **New**: T3 (right thalamus) > T6 (left) in 5/5 mice, p 0.072. So it is not "the right side
-  delivers less" — T1 vs T4 is specific.
+**Region, at eight mice** (`results/histology/region/README.md`):
+- **No region effect at matched dose.** Cells: thalamus +0.21 (p 0.50), anterior striatum +0.00
+  (0.99), lateral striatum / cortex −0.21 (0.50). Pixels: thalamus +0.30 (0.29), anterior
+  striatum −0.18 (0.54), lateral −0.12 (0.67).
+- **T1 < T4 holds in 7/7 mice**: cells p **0.024**, pixels p 0.077 (0.047 and 0.067 at six). It was
+  the pre-registered S3 prediction and came out as predicted in both new mice. Mouse 8's gap is
+  small (−0.19 at the shared cell slope) and, on pixels, depends on one hand-finetuned zone (Since
+  11/29 (evening)).
+- **T3 (right thalamus) > T6 (left) in 6/7 mice**, p 0.167 (Mouse 7 reversed, −1.36). **New: T2 > T5
+  in 6/8 mice**, cells p 0.049, pixels 0.029; one of six uncorrected pair and region tests per
+  measure, so don't lean on it.
 - Still confounded: T1 is always fired first, so side and firing order can't be separated.
 
 ## Since 11/11
@@ -327,9 +422,9 @@ pre-registration — say so if it goes in the write-up.
 | `src/fus/extract.py` | Python port of `nt_ExtractHarmonicData.m`. All 138 targets of mice 2–24 match the lab's sheet to 4 dp (`docs/acoustic-extraction.md`) |
 | `src/fus/histology.py` | `.vsi` → per-target GFP coverage. ROI r = 1.0 template mm (1.74 mm diameter on tissue). `export --prefix/--series`; `measure --orientation` uses finetuned shapes where saved (since 11/29), `--template-only` for circles |
 | `src/fus/orientation.py` | napari: `annotate` (centre, front, notch side) and `review` (✓/✗). Each window writes only its own fields |
-| `src/fus/rois.py` + `data/roi_locations.csv` | Hand-finetuned T1–T6 shapes per section. **All kept sections of Mice 1–6 finetuned**, re-finetuned 11/17, measured 11/29 |
-| `data/section_orientation.csv` | Clicks for all 36 sections of Mice 1–6. Review ✓ on every kept section of Mice 3–6; **none on record for Mice 1–2** (see Open 1) |
-| `src/fus/cells.py` | **Pipeline B**: per-ROI cell count and GFP+ fraction. Run on every kept section of Mice 1–6; ~1–1.5 min per section on `segmentation_alpha/.venv-stardist-gpu` |
+| `src/fus/rois.py` + `data/roi_locations.csv` | Hand-finetuned T1–T6 shapes per section. **All kept sections of Mice 1–8 finetuned** (Mice 1–6 re-finetuned 11/17, measured 11/29) |
+| `data/section_orientation.csv` | 70 rows for Mice 1–8, clicks on all 43 kept sections. Review ✓ on every kept section of Mice 3–6; **none on record for Mice 1–2 or 7–8**, and no exclusion reason for Mice 7–8 (Open 0, 1) |
+| `src/fus/cells.py` | **Pipeline B**: per-ROI cell count and GFP+ fraction. Run on every kept section of Mice 1–8; ~1–1.5 min per section on `segmentation_alpha/.venv-stardist-gpu` |
 | `src/fus/archive.py` | Reads recordings straight out of `data/acoustic/US_Data.zip` (48.6 GB, all 24 mice). **The only copy — don't unpack it** |
 | `src/fus/reconstruct.py` | Loose 3D stack of one animal: clicks for alignment, atlas spacing, Gaussian depth blending |
 | `notebooks/ingest_new_histology.ipynb` | Per-animal workflow: export → orient → measure → review |
@@ -339,28 +434,30 @@ pre-registration — say so if it goes in the write-up.
 | `scripts/mouse_effect.py` | Within-mouse trends, each mouse's level (shared-slope fit), and levels vs the shared treatment's acoustics → `results/histology/mouse_effect/` |
 | `burst_ml/bml/encoder.py` | Exploratory: autoencoder and PCA over every burst spectrum (label-free, 24 mice), then delivery from the latent, scored like burst_ml → `burst_ml/results/exploratory_encoder/` |
 | `burst_ml/bml/learners.py` | Exploratory: eight standard learners × three feature sets, sonication record → delivery, per held-out mouse → `burst_ml/results/exploratory_learners/` |
-| `tests/` | 37 tests, passing |
-| `burst_ml/` | Pre-registered burst-level models. Own environment `burst_ml/.venv` (jax, numpyro). Per-burst cache in `burst_ml/cache/` (git-ignored; rebuild with `.venv/bin/python -m bml.cache` from `burst_ml/`, reads the zip). Full run `.venv/bin/python -m bml.run` (~20 min; re-run 11/29); 58 tests. `bml/external.py` + `plan_external.md`: frozen Mice 1–6 fits and committed predictions for Mice 7–8 (`score` once they're measured) |
+| `tests/` | 54 tests, passing (`final_model/` 27, `burst_ml/` 63) |
+| `burst_ml/` | Pre-registered burst-level models. Own environment `burst_ml/.venv` (jax, numpyro). Per-burst cache in `burst_ml/cache/` (git-ignored; rebuild with `.venv/bin/python -m bml.cache` from `burst_ml/`, reads the zip). Full run `.venv/bin/python -m bml.run` (~20 min; re-run 11/29); 63 tests; `bml.data` defaults to Mice 1–6 (`PREREGISTERED_MICE`) although the labels file holds 8. `bml/external.py` + `plan_external.md`: frozen Mice 1–6 fits and committed predictions for Mice 7–8, scored once on 11/29 (results and deviations in the plan) |
+| `final_model/` | **Exploratory, post hoc** (11/29): BubbleBeat/BubbleGPS vs 2nd-harmonic AUC, LOAO on Mice 1–8; 27 tests. Not pre-registered (Since 11/29 (evening)) |
+| `scripts/external_template_sensitivity.py` | Pipeline A on plain template circles for Mice 7–8, the plan's sensitivity run after the score → `results/histology/mouse0[78]_template_only_slots.csv`, `burst_ml/results/external_m7_m8/template_only_*.csv` |
 
 ## Open — blocking or slowing
 
-0. **Ingest Mice 7–8 and the recovered scans** (blocked on the download).
-   - Download one mouse at a time (~27 GB free); check CRCs; diff the recovered Mouse 3–5 scans
-     against the missing list in `notes/meeting_11-18.md`, and reply to the lab about any still
-     missing (likely Mouse 3's three).
-   - Map each deck slide to its scan (decks are images; a person has to do it). That gives
-     section order for Mice 7–8.
-   - Per mouse, `notebooks/ingest_new_histology.ipynb`: export, click (decide exclusions here,
-     with a reason in `notes`), finetune by anatomy, measure, review ✓; `fus.cells --mouse N --all`.
-     Check the channel names first (NeuN = CY5, anti-GFP = TRITC).
-   - Then add 7 and 8 to `MICE`, run `slices_dose_delivery.py`, then
-     `(cd burst_ml && .venv/bin/python -m bml.external score)` **once**, and commit its output
-     as it comes. Pooled 8-mouse re-runs come after, and are not the external test.
-   - Recovered Mouse 3–5 scans change the Mice 1–6 labels. Ingest them too, but they don't
-     touch the frozen fits (the score notes the change).
-1. **Review verdicts.** Every kept section of Mice 3–6 is reviewed ✓ (Mice 5–6 recorded
-   11/17; all placements correct). Mice 1 and 2 have no verdict on record (4 and 12 kept
-   sections). The analysis only drops sections marked *wrong*, so they are included either way.
+0. **Mice 7–8: exclusion reasons and review ✓** (`plan_external.md`, Deviations 1–2). Yours to do.
+   - **Reasons** (the `notes` column of `data/section_orientation.csv`). Mouse 7: `w4sl1_01_s2`,
+     `w4sl1_01_s4`, `w4sl2_01_s2`, `w4sl2_01_s3`, `w4sl2_01_s4`. Mouse 8: `img02_s0`, `img04_s0`,
+     `img05_s0`, `img06_s0`, `img08_s0`, `w3sl1_01_s2`, `w3sl1_01_s3`, `w3sl1_01_s4`. Mouse 5 (recovered
+     scans): `w10sl1_01_s0`, `w10sl2_01_s0`. The plan's vocabulary: torn, one hemisphere only,
+     unstained, no tissue at the targets, lab QC not usable. Then fill in Deviation 1's reason.
+   - **Review ✓** on the 9 kept sections: `notebooks/ingest_new_histology.ipynb`, the review cell,
+     with `MOUSE = 7`, then `8`. Look at `img07_s0`'s T4 zone first. Then record the date and outcome
+     in Deviation 2 and re-run `scripts/slices_dose_delivery.py` if anything is marked wrong.
+   - **Recovered scans:** Mice 3 and 4 are still 3 and 4 sections short by the lab's sheet. Ask.
+   - Not needed for the analysis: the section order for Mice 7–8 (the decks are images; a person
+     maps slide to scan).
+   - A pooled eight-mouse `burst_ml` re-run (not the external test): `bml.run` has no mouse option
+     yet; `load_design(mice=None)` gives the data. Add one that requires `--out`, as `--exclude` does.
+1. **Review verdicts.** Every kept section of Mice 3–6 is reviewed ✓. Mice 1–2 (4 and 12 kept sections)
+   and Mice 7–8 (5 and 4) have no verdict on record. The analysis only drops sections marked *wrong*,
+   so they are included either way.
 2. **Hand count for pipeline B.** A blinded neuron and GFP+ count in a plume core, a plume edge
    and background. This is decision 001's pre-registered test and the biggest hole a reviewer
    would find. **Nothing else validates the delivery measure.**
@@ -404,6 +501,16 @@ Computed but **not yet scripted or written into `docs/`**. Re-derive before citi
 
 ## Traps for whoever picks this up
 
+- **`burst_ml/bml/data.py` is pinned to Mice 1–6** (`PREREGISTERED_MICE`), though the labels file holds
+  eight. `load_labels(mice=None)` and `load_design(mice=None)` give all. `bml.external` reads the CSV
+  itself and is unaffected.
+- **`final_model/` is post hoc.** Its Mice 7–8 "external" numbers refit only coefficients; don't quote
+  them as an external test (Since 11/29 (evening)).
+- **`fus.cells` has no template-only or output-path option** and writes straight to
+  `results/histology/cells/`, so re-running it on Mice 7–8 overwrites the scored cell counts.
+- **`mouseNN_template_slots.csv` holds finetuned shapes where saved** (its `placement` column says
+  which), whatever the name. The plain-circle sensitivity for Mice 7–8 is
+  `mouse0[78]_template_only_slots.csv`.
 - **`fus.histology measure` reads finetuned shapes only with `--orientation`** (fixed 11/29;
   before that it silently measured template circles). Without `--orientation` it fits the plan
   to the GFP, which is the Mouse 1 reference only (`mouse01_slots.csv`).
@@ -423,40 +530,45 @@ Computed but **not yet scripted or written into `docs/`**. Re-derive before citi
   `.venv-stardist-gpu` (what `fus.cells` uses), `.venv-stardist` (CPU), `.venv` (Cellpose).
 - **Pipeline B scores are fold over the slice's background**, not the pilot's 0.0575 percentile
   scale.
-- **Disk is tight (~27 GB free on 11/29).** Exports are ~0.4 GB per section; full-resolution exports are
-  ~7 GB each. Delete them when done.
+- **Disk is tight (~16 GB free, 97% full, after the 11/29 cleanup).** Exports are ~0.4 GB per section
+  (19 GB for all eight mice); full-resolution exports are ~7 GB each; a new mouse is 8–17 GB raw. Delete
+  full-resolution exports when done.
 - **Use `.venv/bin/python`**: system `python3` is 3.9.
 - **Agents here are text-only**: any regenerated figure needs a human to look at it.
 
 ## Next steps, in the order I would do them
 
 **Now:**
-- Look at the regenerated figures (Since 11/29) before showing or citing them.
+- **Mice 7–8: exclusion reasons and review ✓** (Open 0), then fill in `plan_external.md`
+  Deviations 1–2. The external result can't be cited cleanly until they are done.
+- Look at the regenerated figures before showing or citing them (Since 11/29 (evening), last bullet).
 - Write up the 11/18 meeting (open 7) while it can still be remembered.
-- Download Mice 7–8 and the recovered scans, then ingest (open 0). The predictions are already
-  committed, so looking at their decks is fine.
 
-**Analysis to finish by 11/30 (Mice 1–6):**
-1. ~~Re-measure with the 11/17 zones~~ (done 11/29).
+**Analysis to finish by 11/30 (now Mice 1–8):**
+1. ~~Re-measure with the 11/17 zones~~ (done 11/29). ~~Ingest Mice 7–8 and score the external test~~
+   (done 11/29, with the deviations above).
 2. **Hand count** (open 2) — the only validation of pipeline B.
 3. Decide the cross-animal measure, and whether the headline is ρ / the log-dose fit rather than
-   linear r. Write it into the scripts as the default.
-4. Decide the section rule: every kept section, or top-k by a quality ranking done blind to the
-   GFP with k fixed first.
+   linear r. At eight mice r and ρ are close (+0.62, +0.69) and Mouse 6 T6 no longer decides the
+   answer. Write the choice into the scripts as the default.
+4. Decide the section rule: every kept section, or top-k by a quality ranking done blind to the GFP
+   with k fixed first. (`top_k_sections.py` is six-mouse; Mice 7–8 have no ranks.)
 5. Freeze the dataset with a git tag and re-run every script from scratch, `burst_ml` included.
-6. Optional: re-run the 15-feature screen at 35 targets. `burst_ml` already covers bands,
-   timing and per-burst power, so expect nothing new.
+6. Optional: re-run the 15-feature screen at 47 targets. `burst_ml` already covers bands, timing and
+   per-burst power, so expect nothing new.
 
-**When Mice 7–8 are measured:** score the external test once, write the result into
-`burst_ml/plan_external.md`, then pool to eight mice.
+**Ask the lab:** whether Mice 9–12 (AAV9, the same 06-16 session; recordings are in the zip) will be
+imaged, and for Mouse 3's and Mouse 4's missing scans. If 9–12 are coming, freeze `final_model`
+predictions for them first, before any tissue arrives.
 
-**From 12/01: write-up.** Draft journal manuscript by end of reading period. On current data
-that is:
-- a validated pipeline;
-- a consistent within-animal dose–delivery relationship in six animals;
+**From 12/01: write-up.** Draft journal manuscript by end of reading period. On current data that is:
+- a validated pipeline (once the hand count is done);
+- a consistent within-animal dose–delivery relationship in eight animals;
 - a calibrated leave-one-mouse-out baseline (log dose with a per-mouse offset);
-- a pre-registered null for burst-level features;
-- an external test on two new mice from another surgery day, pre-registered (once scored).
+- a pre-registered null for burst-level features, replicated on two new mice;
+- a pre-registered external test on two new mice from another surgery day (scored 11/29, with the
+  deviations stated);
+- `final_model` as an exploratory candidate, labelled as such.
 
 It is not a controller that hits a delivery target in a new mouse. Say that in the design
 section rather than presenting it as a shortfall.

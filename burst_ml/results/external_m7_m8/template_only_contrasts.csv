@@ -1,0 +1,25 @@
+mouse,pair,placement,beta1,adjusted_logit_diff
+7,"T1 vs T4 (anterior striatum, right vs left)",finetuned,1.0,0.628
+7,"T1 vs T4 (anterior striatum, right vs left)",finetuned,1.2,0.605
+7,"T1 vs T4 (anterior striatum, right vs left)",finetuned,1.5,0.569
+7,"T1 vs T4 (anterior striatum, right vs left)",template_only,1.0,0.539
+7,"T1 vs T4 (anterior striatum, right vs left)",template_only,1.2,0.515
+7,"T1 vs T4 (anterior striatum, right vs left)",template_only,1.5,0.48
+7,"T6 vs T3 (thalamus, left vs right)",finetuned,1.0,-0.823
+7,"T6 vs T3 (thalamus, left vs right)",finetuned,1.2,-1.2
+7,"T6 vs T3 (thalamus, left vs right)",finetuned,1.5,-1.766
+7,"T6 vs T3 (thalamus, left vs right)",template_only,1.0,-0.823
+7,"T6 vs T3 (thalamus, left vs right)",template_only,1.2,-1.2
+7,"T6 vs T3 (thalamus, left vs right)",template_only,1.5,-1.766
+8,"T1 vs T4 (anterior striatum, right vs left)",finetuned,1.0,0.512
+8,"T1 vs T4 (anterior striatum, right vs left)",finetuned,1.2,0.288
+8,"T1 vs T4 (anterior striatum, right vs left)",finetuned,1.5,-0.049
+8,"T1 vs T4 (anterior striatum, right vs left)",template_only,1.0,-0.086
+8,"T1 vs T4 (anterior striatum, right vs left)",template_only,1.2,-0.31
+8,"T1 vs T4 (anterior striatum, right vs left)",template_only,1.5,-0.647
+8,"T6 vs T3 (thalamus, left vs right)",finetuned,1.0,0.292
+8,"T6 vs T3 (thalamus, left vs right)",finetuned,1.2,0.481
+8,"T6 vs T3 (thalamus, left vs right)",finetuned,1.5,0.764
+8,"T6 vs T3 (thalamus, left vs right)",template_only,1.0,0.345
+8,"T6 vs T3 (thalamus, left vs right)",template_only,1.2,0.534
+8,"T6 vs T3 (thalamus, left vs right)",template_only,1.5,0.817

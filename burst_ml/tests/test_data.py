@@ -195,6 +195,33 @@ class TestLoadLabels:
         with pytest.raises(FileNotFoundError):
             load_labels(p)
 
+    @staticmethod
+    def _csv(tmp_path):
+        """Mice 1-2 plus Mouse 7 (the external test), and Mouse 1's unsonicated control."""
+        p = tmp_path / "labels.csv"
+        pd.DataFrame({
+            "mouse": [1, 1, 2, 7, 7], "target": [1, 3, 1, 1, 2],
+            "n_sonications": [1, 0, 1, 1, 1],
+            "gfp_cells": [10, 0, 20, 30, 40], "cells": [100] * 5,
+            "dose": [1.0, 0.0, 1.5, 2.0, 2.5],
+        }).to_csv(p, index=False)
+        return p
+
+    def test_default_is_the_preregistered_mice(self, tmp_path):
+        out = load_labels(self._csv(tmp_path))
+        assert sorted(out["mouse"].unique()) == [1, 2]   # Mouse 7 is not in the default set
+        assert len(out) == 2                              # the n_sonications == 0 control is dropped
+
+    def test_mice_none_keeps_every_mouse(self, tmp_path):
+        out = load_labels(self._csv(tmp_path), mice=None)
+        assert sorted(out["mouse"].unique()) == [1, 2, 7]
+        assert len(out) == 4
+
+    def test_mice_can_name_a_subset(self, tmp_path):
+        out = load_labels(self._csv(tmp_path), mice=(7,))
+        assert out["target"].tolist() == [1, 2]
+        assert list(out.columns) == ["mouse", "target", "k", "n", "dose"]
+
 
 # ---------------------------------------------------------------------------
 # design
