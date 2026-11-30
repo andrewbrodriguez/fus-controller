@@ -1,20 +1,6 @@
-"""The constant treatment (120 bursts at goal 0.75) in every imaged mouse, on one plot.
+"""Compare the shared 120-burst / 0.75-goal reference target across imaged mice.
 
-    .venv/bin/python scripts/reference_target.py
-
-Every mouse got exactly one 120-burst, goal-0.75 sonication: the candidate internal standard
-for normalising delivery across animals. This plots its delivery -- the fraction of NeuN cells
-GFP+, summed over the mouse's kept slices (sum GFP+ / sum NeuN) -- against its acoustic dose,
-with each slice's own value behind it.
-
-Mouse 1 is drawn hollow: its reference shot went into position 1 together with two other
-sonications (lab, 2026-09-18), so that site's dose is all three summed.
-
-Inputs: ``results/histology/slices/slices_dose_delivery.csv`` (run
-``scripts/slices_dose_delivery.py`` first) and ``results/acoustic_eda/recordings.csv``.
-Writes ``results/histology/slices/reference_target.{png,csv}`` (the reference alone) and
-``reference_normalised.{png,csv}`` (every target of Mice 2-6 divided by its mouse's reference).
-"""
+    .venv/bin/python scripts/reference_target.py"""
 
 from __future__ import annotations
 
@@ -96,10 +82,7 @@ def figure(d: pd.DataFrame, m: pd.DataFrame):
 
 
 def normalised() -> pd.DataFrame:
-    """Every target's sum GFP+ / sum NeuN divided by its own mouse's reference target.
-
-    Mouse 1 is left out: its reference site also got two other sonications.
-    """
+    """Every target's sum GFP+ / sum NeuN divided by its own mouse's reference target."""
     c = pd.read_csv(OUT / "cumulative_dose_delivery.csv")
     c["fraction"] = c.gfp_cells / c.cells
     pos = reference_positions()

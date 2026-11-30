@@ -1,27 +1,6 @@
-"""Within-mouse dose trends, how much mice differ, and whether that tracks the acoustics.
+"""Within-mouse dose trends, between-mouse delivery levels, and levels vs. reference acoustics.
 
-    .venv/bin/python scripts/mouse_effect.py      # run after slices_dose_delivery.py
-
-Delivery is the fraction of neurons GFP+ (ΣGFP+ ÷ ΣNeuN over every kept section, pipeline B),
-on a logit scale, against log dose (cumulative 2nd harmonic), over the 35 sonicated targets.
-Mouse 1's no-FUS control (dose 0) is left out, since log dose is undefined there. This is the
-same fit as ``region_delivery.py``: one offset per mouse and one shared slope, least squares.
-
-* **Within each mouse:** r and ρ over its own targets, and its own slope. A test of whether
-  separate slopes fit better than the shared one (F test).
-* **Between mice:** each mouse's offset, shown as % GFP+ predicted at dose 1. The
-  repeated-measures correlation (dose vs delivery after removing each mouse's mean) and the
-  share of the variance that is between-mouse level.
-* **Exploratory, six points:** does a mouse's level track its acoustics? Both covariates come
-  from the one treatment every mouse got (120 bursts, goal band 0.70–0.80), read from the
-  recordings: its mean drive voltage over sonicating bursts, and its dose.
-
-GFP+ *area* isn't used for levels: it is summed over sections, and mice have 3 to 12, so its
-level is partly section count. It appears only as a within-mouse r.
-
-Writes ``results/histology/mouse_effect/``: ``within_mouse.csv``, ``mouse_level.csv``,
-``within_mouse_trend.png``, ``mouse_level_vs_acoustics.png`` and ``README.md``.
-"""
+    .venv/bin/python scripts/mouse_effect.py"""
 
 from __future__ import annotations
 
@@ -58,9 +37,7 @@ def expit(z):
     return 1 / (1 + np.exp(-z))
 
 
-# ---------------------------------------------------------------------------
 # Fits
-# ---------------------------------------------------------------------------
 
 
 def data() -> pd.DataFrame:
@@ -137,9 +114,7 @@ def shared_treatment() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-# ---------------------------------------------------------------------------
 # Figures
-# ---------------------------------------------------------------------------
 
 
 def _logit_axis(ax, lo, hi):
@@ -225,9 +200,7 @@ def covariate_figure(lv: pd.DataFrame, cors: pd.DataFrame):
     return fig
 
 
-# ---------------------------------------------------------------------------
 # README
-# ---------------------------------------------------------------------------
 
 
 def write_readme(s, fit, w, rm_cells, rm_px, shares, lv, cors):

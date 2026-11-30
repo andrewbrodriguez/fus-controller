@@ -1,8 +1,10 @@
 # Technical Specification: BubbleBeat & BubbleGPS vs. 2nd-Harmonic AUC (`final_model`)
 
-**Status:** Production Specification (2026-11-29)  
+**Status:** Exploratory / Post-Hoc Specification (2026-11-29; not pre-registered)  
 **Target Outcome:** Fraction of GFP+ neurons per target ($p_{ij} = k_{ij} / n_{ij}$, where $k_{ij} = \Sigma\text{GFP+}$ and $n_{ij} = \Sigma\text{NeuN}$ from Pipeline B)  
 **Cohort:** 47 sonicated targets across Mice 1–8 ([`results/histology/slices/cumulative_dose_delivery.csv`](../results/histology/slices/cumulative_dose_delivery.csv)); 143 sonicated targets across all 24 mice for label-free acoustic standardization ([`data/processed/acoustic/bursts.csv`](../data/processed/acoustic/bursts.csv)).
+
+> **Caveat (Controller-Confound Audit, 2026-11-29):** Follow-up checks showed that `dz7`/`dz8` is heavily confounded with the controller's wideband safety `interlock` ($r = +0.597$ / $+0.659$; `interlock` alone achieves $r = +0.400, p = 0.005$ and LOAO within-mouse RMSE `0.830` vs. `0.837` for `dz7`) and drive-voltage ramping (restricting to post-ramp bursts with `wb < 0.1` or controlling for `volt_t` collapses the correlation to $r = +0.17\text{–}0.19$). See [`final_model/README.md`](README.md) and [`notes/current.md`](../notes/current.md) for the full audit.
 
 ---
 

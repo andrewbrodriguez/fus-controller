@@ -1,36 +1,6 @@
-"""Finetune T1-T6 by hand on every kept section, in one napari window.
+"""Open kept sections in napari to adjust T1-T6 ROI shapes (writes data/roi_locations.csv).
 
-    .venv/bin/python scripts/finetune_rois.py              # every kept section of every mouse
-    .venv/bin/python scripts/finetune_rois.py --mouse 5 6  # only these animals
-
-"Kept" means the section's orientation clicks are complete and it isn't excluded in
-``data/section_orientation.csv``. Mice come from ``MICE`` in ``slices_dose_delivery.py``.
-
-The window shows one section at a time, front up and notch side left, with NeuN in grey and
-the GFP stain in green. T1-T6 are six yellow shapes. They start from the saved locations in
-``data/roi_locations.csv``, or from the template placed by the clicks if a section has none.
-With the targets layer selected and in select mode (S):
-
-- click a shape and drag it to **move** it
-- drag a corner handle to **resize** (hold Shift to keep it round)
-- drag the handle above the box to rotate
-- hold Space and drag to pan
-
-**Enter** (Save + next) saves the section and moves on, **B** goes back, **Reset section to
-template** starts a section over, and **Done** saves and closes. Every move between sections
-writes ``data/roi_locations.csv``, so closing the window loses at most the section on screen.
-The file is tracked in git: ``git diff data/roi_locations.csv`` shows what changed. When the
-window closes, this script prints how far each target moved.
-
-Two cautions:
-
-- Resizing changes the measurement. Coverage is the GFP+ fraction *inside the shape*, so a
-  smaller shape on a bright plume reads higher.
-- Placing shapes by eye on the GFP can pull a target onto its own signal. Anatomy is the
-  safer guide.
-
-New shapes change both delivery measures, so every downstream number has to be re-run.
-"""
+    .venv/bin/python scripts/finetune_rois.py [--mouse N]"""
 
 from __future__ import annotations
 

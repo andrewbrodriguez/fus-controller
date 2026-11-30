@@ -1,62 +1,64 @@
-# BubbleBeat & BubbleGPS: Predicting AAV Delivery Beyond 2nd-Harmonic AUC
+# BubbleBeat & BubbleGPS (`final_model`): Exploratory Post-Hoc Models vs. 2nd-Harmonic AUC
 
-For a long time, our best predictor of how many neurons focused ultrasound (FUS) transduced at a target was a single number: **cumulative 2nd-harmonic AUC**—the sum of the $1.674\text{ MHz}$ harmonic emissions over the course of the treatment.
+> [!IMPORTANT]
+> **Exploratory, post-hoc status (2026-11-29).** Both models in this folder were designed and selected *after* the Mice 7–8 histology labels existed. Their Mice 7–8 split refits only the regression coefficients on Mice 1–6 — it is **not** an independent external test (see [`burst_ml/plan_external.md`](../burst_ml/plan_external.md) for the pre-registered external test). Treat `BubbleBeat` and `BubbleGPS` as **exploratory leads awaiting prospective validation on new mice**, not confirmed results.
 
-Across all 8 imaged mice ($47$ sonicated targets), 2nd-harmonic AUC alone explains **36.9%** of the variation in AAV delivery to a new animal (with a prediction error of **17.0% GFP+ neurons**). Every standard machine learning model we tried on raw acoustic features actually did *worse* than that simple line, because the models used spectral quirks to memorize *which mouse* a recording came from rather than how well the blood–brain barrier opened.
+For the pre-registered baseline, cumulative **2nd-harmonic AUC** (`B0_linear_dose`) explains **36.9%** of out-of-sample logit delivery variance across all 8 imaged mice ($N = 47$ sonicated targets; `% GFP+` RMSE = **17.0%**, within-mouse RMSE = **0.910**, 90% interval coverage = **89%**).
 
-To beat 2nd-harmonic AUC on unseen animals, we built two sibling models that separate **animal-wide baseline efficiency** from **target-to-target contrast inside the same brain**: **BubbleBeat** (purely acoustic) and **BubbleGPS** (acoustics + brain coordinates).
+To investigate whether anything beyond 2nd-harmonic AUC improves prediction without memorizing mouse identity, we built two three-level decomposed models that separate animal-level baseline shifts from within-mouse target contrasts: **BubbleBeat** (purely acoustic) and **BubbleGPS** (acoustics + stereotactic target slot).
 
-![How Much Better BubbleBeat and BubbleGPS Predict AAV Delivery](../final_model/results/figures/simple_comparison_vs_auc.png)
-
----
-
-## 1. BubbleBeat — The Purely Acoustic Model (`M8_comod_animal_ridge`)
-
-**What it is:** A 100% coordinate-free model that listens only to the ultrasound controller's waveform logs. You can point the transducer anywhere in the brain and run **BubbleBeat** without knowing the stereotactic coordinates.
-
-**How it works in plain English:**
-2nd-harmonic AUC just adds up the $1.674\text{ MHz}$ signal across every burst, which means it cannot tell the difference between **true cavitating microbubbles** and **background receiver noise or skull reflections**. **BubbleBeat** checks whether the bubbles are actually dancing to the same beat:
-
-1. **Sideband Sync (Within the Brain):** When microbubbles in the focal zone genuinely oscillate and pry open the blood–brain barrier, their $1.674\text{ MHz}$ harmonic emission spills over into the immediate neighboring frequencies—specifically the controller's $1.700\text{ MHz}$ wideband monitor window. When real bubbles are cavitating, the $1.674\text{ MHz}$ harmonic and the $1.700\text{ MHz}$ sideband pulse up and down **in sync** from burst to burst. When the signal is mostly electronic noise or a static reflection, the two bands wander independently. Checking how tightly those two bands beat together (relative to the mouse's own average) predicts extra AAV delivery in **8 out of 8 mice** ($r = +0.41, p = 0.0039$).
-2. **Plateau Lock (Across Animals):** Some mice get a richer microbubble bolus or have more transparent skulls than others. Instead of guessing an animal's baseline from raw spectra, **BubbleBeat** looks at how close the controller's post-ramp harmonic emissions stayed to the requested goal plateau across the whole session ($r = +0.64$ with the mouse's overall delivery level).
-
-**How much better it is than 2nd-Harmonic AUC:**
-- Explains **49.8%** of delivery variance on unseen mice (up from **36.9%**—**1.35×** as much variance explained).
-- Cuts `% GFP+` prediction error from **17.0% $\to$ 15.1%** (**11.6% lower error**).
-- Beats 2nd-harmonic AUC in **7 out of 8 mice**, and beats it on both external test animals (Mice 7 and 8).
+![Comparison vs 2nd-Harmonic AUC](results/figures/simple_comparison_vs_auc.png)
 
 ---
 
-## 2. BubbleGPS — The Acoustics + Brain-Coordinates Model (`M11_full_pls1`)
+## 1. What the Two Models Use
 
-**What it is:** Our best overall model for the standard 6-site study. It takes everything in **BubbleBeat** and gives it a map of the brain—a built-in prior for which of the 6 stereotactic target slots (`T1` through `T6`) was sonicated.
+### BubbleBeat — Purely Acoustic (`M8_comod_animal_ridge`)
+Uses only the online controller's burst logs ([`data/processed/acoustic/bursts.csv`](../data/processed/acoustic/bursts.csv)):
+1. **Cumulative 2nd-harmonic log-dose** ($\log d_{ij}$).
+2. **Within-mouse centered harmonic–wideband correlation & slope** (`dz7_hh_wb_corr`, `dz8_wb_on_hh_slope`): the burst-to-burst correlation and regression slope between the controller's online harmonic (`1.674 MHz`) and wideband (`1.700 MHz`) readings, centered on each mouse's 6-target mean.
+3. **Animal post-ramp plateau tracking** (`u3_mean_hh_rel`): the animal's session-mean ratio of post-ramp harmonic emission to the programmed goal midpoint ($N = 8$ mice, $r = +0.63, p = 0.09$).
 
-**How it works in plain English:**
-Even when two brain targets receive the exact same acoustic dose, neighborhood matters: across our 8 mice, the medial posterior targets (`T3` and `T4`) consistently transduce more neurons per unit of acoustic dose than the anterior (`T1`) or far-posterior (`T5`) targets.
-
-For a new mouse, **BubbleGPS** looks up the average dose-adjusted performance of each target slot (`T1..T6`) across the *other* mice in the training set (shrunk toward zero via Empirical Bayes so it never over-trusts small samples). It then blends **BubbleBeat**'s two acoustic sync scores and this brain-coordinate score into **one single combined dial** using 1-component Partial Least Squares (`PLS1`). Blending them into a single dial prevents the model from overfitting when sample sizes are small.
-
-**How much better it is than 2nd-Harmonic AUC:**
-- Explains **54.5%** of delivery variance on unseen mice (up from **36.9%**—nearly **1.5×** as much variance explained).
-- Cuts `% GFP+` prediction error from **17.0% $\to$ 14.1%** (**17.4% lower error**, and **Logit RMSE drops below 1.00**).
-- Boosts target-ranking accuracy inside a single mouse's brain from **Spearman $\rho = 0.72 \to 0.84$**.
-- Beats 2nd-harmonic AUC in **7 out of 8 mice** and across the external Mice 7–8 test split.
+### BubbleGPS — Acoustics + Brain Target Slot (`M11_full_pls1`)
+Takes everything in **BubbleBeat** and adds a training-fold **Empirical-Bayes stereotactic target-position prior** for the 6 fixed target slots (`T1..T6`), blending `dz7`, `dz8`, and the site prior into a single 1D latent axis via 1-component Partial Least Squares (`PLS1`). Because `T1..T6` are always sonicated in the same order, the site prior is confounded with firing order and cannot be applied to arbitrary new coordinates.
 
 ---
 
-## Side-by-Side Scorecard (Tested Out-of-Sample on Unseen Mice, $N = 47$)
+## 2. Quantitative Comparison (8-Fold LOAO on Mice 1–8, $N = 47$)
 
-| Metric | 2nd-Harmonic AUC Only | **BubbleBeat** *(Purely Acoustic)* | **BubbleGPS** *(Acoustics + Brain Site)* |
+| Metric (8-Fold LOAO) | `B0_linear_dose` (2nd-Harmonic AUC) | `BubbleBeat` (Purely Acoustic) | `BubbleGPS` (Acoustics + Site) |
 |---|---|---|---|
-| **What goes into it?** | Cumulative $1.674\text{ MHz}$ dose | Dose + $1.674/1.700\text{ MHz}$ burst sync + plateau lock | **BubbleBeat** + stereotactic target slot (`T1..T6`) |
-| **Works at brand-new brain coordinates?** | Yes | **Yes** | No (uses `T1..T6` coordinate prior) |
-| **Delivery Variance Explained ($R^2$)** | **36.9%** | **49.8%** *(+12.9 pts / **1.35×**)* | **54.5%** *(+17.6 pts / **1.48×**)* |
-| **Prediction Error (% GFP+ RMSE)** | **17.0%** | **15.1%** *(**-11.6%** error)* | **14.1%** *(**-17.4%** error)* |
-| **Log-Odds Error (Logit RMSE)** | **1.18** | **1.05** *(**-10.8%** error)* | **1.00** *(**-15.1%** error)* |
-| **Within-Brain Error (Logit RMSE)** | **0.91** | **0.84** *(**-8.1%** error)* | **0.77** *(**-15.2%** error)* |
-| **Within-Brain Target Ranking ($\rho$)** | **0.72** | **0.69** *(Pearson $r = 0.74$)* | **0.84** *(**+0.12** rank gain)* |
-| **Mice Improved vs. 2nd-Harmonic AUC** | *Baseline* | **7 / 8 mice** | **7 / 8 mice** |
+| **Logit RMSE ($R^2$)** | `1.176` (`36.9%`) | `1.049` (`49.8%`) | `0.999` (`54.5%`) |
+| **% GFP+ Neurons RMSE** | `17.0%` | `15.1%` (`-1.9` pts) | `14.1%` (`-2.9` pts) |
+| **Within-Mouse Logit RMSE** | `0.910` | `0.836` | `0.772` |
+| **Within-Mouse Spearman $\rho$** | `+0.721` | `+0.686` | `+0.838` |
+| **Mice Better vs. `B0` (RMSE / elpd)** | baseline | `7/8` / `6/8` | `7/8` / `6/8` |
+| **$\Delta\text{elpd}$ vs. `B0` (± SE)** | `+0.00` | `+3.88 ± 2.76` *(1.4 SE)* | `+5.96 ± 3.06` *(1.9 SE)* |
+| **90% Interval Coverage** | `89%` | `85%` | `83%` |
 
-### Which One Should You Use?
-- Use **BubbleGPS** whenever you are predicting or analyzing the standard 6-target mouse protocol (`T1..T6`)—it explains **54.5%** of delivery variance and ranks targets within a brain at **$\rho = 0.84$**.
-- Use **BubbleBeat** whenever you want a pure ultrasound biomarker that works anywhere in the brain without knowing the stereotactic target slot—it still explains **49.8%** of delivery variance using the acoustic waveform alone.
+---
+
+## 3. Critical Caveats & Controller-Confound Findings
+
+Before citing or deploying either model, five empirical limitations from the 11/29 audit must be kept front and center:
+
+1. **Wideband safety-interlock confound (`dz7`/`dz8` is not steady-state cavitation sync):**
+   - Across the 47 targets, 9 tripped the controller's wideband safety `interlock`. That binary 0/1 flag alone correlates with `dz7` ($r = +0.597$), `dz8` ($r = +0.659$), and the within-mouse dose-adjusted delivery residual ($r = +0.400, p = 0.005$; interlock targets over-deliver by `+0.72` logit above the dose line vs. `-0.17` logit for non-interlock targets).
+   - In 8-fold LOAO, **`dose + interlock` alone achieves within-mouse RMSE = `0.830`**, slightly *beating* `dose + dz7` (`0.837`). Controlling for `interlock` drops `dz7`'s partial correlation from `+0.413` ($p = 0.0039$) to `+0.237` ($p = 0.109$).
+   - Restricting `corr(HH, WB)` to post-ramp bursts below the wideband threshold (`wb < 0.1`) collapses the correlation to $r = +0.166$ ($p = 0.265$); controlling for drive voltage `volt_t` burst-by-burst collapses it to $r = +0.192$ ($p = 0.195$, LOAO within-RMSE `0.904` vs. `0.910` dose-only); first differences collapse to $r = +0.222$ ($p = 0.134$, LOAO within-RMSE `0.908`).
+   - **Takeaway:** `dz7`/`dz8` is primarily capturing **wideband-interlock / near-interlock voltage-ramp events** (where strong cavitation pushes wideband up with voltage and trips the interlock, cutting cumulative 2nd-harmonic dose short while still driving strong BBB opening) — not steady-state burst-to-burst cavitation sync at fixed voltage.
+2. **Nested feature-selection check (`nested_check.py`):**
+   - Selecting inside the training folds from the 41-feature pool (`33` earlier level/shape features + `dz1..dz8`) picks `dz7` or `dz8` in 8/8 folds and cuts within-mouse RMSE from `0.910 → 0.851` (`p_perm = 0.066`, inconclusive by the pre-specified `0.05` rule; `p_perm = 0.047` on the 8-feature `dz` pool alone).
+3. **Small gains vs. noise & concentration in a few mice:**
+   - Neither model clears `burst_ml`'s `> 2 SE` bar on $\Delta\text{elpd}$ (`1.4 SE` and `1.9 SE`).
+   - Mice 2 and 6 account for ~70% of `BubbleBeat`'s squared-error gain; Mice 2, 3, and 6 account for ~80% of `BubbleGPS`'s.
+4. **Weak animal-level term (`u3`) & degraded interval coverage:**
+   - Over half (54%) of `BubbleBeat`'s gain comes from `u3_mean_hh_rel` fitted on just 8 mice ($p = 0.09$, best of 3 candidates), which also pulls 90% interval coverage down from `89%` (`B0`) to `85%` / `83%`.
+5. **Not online-ready:**
+   - Both models center `dz7`/`dz8` on the mouse's entire 6-target session. Using uncentered `z7`/`z8` preserves within-mouse RMSE (`0.837` / `0.851`) but worsens total LOAO RMSE (`1.190` / `1.258` vs. `1.176` dose-only).
+
+---
+
+## 4. What Would Settle It
+1. **Prospective test on new mice (e.g., Mice 9–12 if imaged):** Freeze predictions *before* histology is measured — including a simpler, `u3`-free `dose + interlock` / `dose + dz7` model alongside `B0_linear_dose` — and score against `burst_ml`'s `> 2 SE` bar.
+2. **Lab discussion on interlock events:** Ask Dr. Todd whether wideband-interlock targets represent deliberate high-cavitation BBB opening (with the interlock truncating the harmonic integral) or an unwanted regime to avoid.

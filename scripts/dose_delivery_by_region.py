@@ -1,14 +1,6 @@
-"""Every target on one plot: acoustic dose against delivery, coloured by brain region.
+"""Plot dose vs. delivery colored by brain region.
 
-x is the cumulative 2nd-harmonic AUC from the recordings; y is the fraction of neurons that
-are GFP+ (pipeline B), summed over each target's kept slices (ΣGFP+ ÷ ΣNeuN), which needs no
-per-animal rescale. Region is the planned target (T1/T4 anterior striatum, T2/T5 lateral
-striatum / cortex, T3/T6 thalamus). Mouse 1's T1 (three sonications) and T3 (no FUS) are drawn
-hollow.
-
-Run after ``scripts/slices_dose_delivery.py``. Writes
-``results/histology/region/dose_delivery_by_region.png``.
-"""
+    .venv/bin/python scripts/dose_delivery_by_region.py"""
 
 from __future__ import annotations
 

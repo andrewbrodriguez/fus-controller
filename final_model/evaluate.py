@@ -429,53 +429,49 @@ def fit_ladder_model(
         )
 
     canonical_name = {
-        "BubbleBeat": "M8_comod_animal_ridge",
-        "BubbleGPS": "M11_full_pls1",
+        "BubbleBeat": "BubbleBeat",
+        "M8_comod_animal_ridge": "BubbleBeat",
+        "BubbleGPS": "BubbleGPS",
+        "M11_full_pls1": "BubbleGPS",
     }.get(model_name, model_name)
 
-    if canonical_name.startswith(("M7_", "M8_", "M9_", "M10_", "M11_", "M12_", "M13_")):
-        # New ML Methods leveraging harmonic-wideband co-modulation, spatial EB, and post-ramp HH tracking
+    if canonical_name in ("BubbleBeat", "BubbleGPS"):
         dose_curve = fit_dose_curve(ell_tr, y_tr, mice_tr, saturate=False)
         r_tr = dose_curve.within_mouse_residuals(ell_tr, y_tr, mice_tr)
         a_obs_tr = np.array([dose_curve.mouse_offsets[int(m)] for m in mice_tr], dtype=np.float64)
-
-        custom_animal_fn: Callable[[pd.DataFrame], np.ndarray] | None = None
-        sigma_a_resid = float(dose_curve.sigma_a)
         meta: dict[str, Any] = {}
 
-        if canonical_name in ("M8_comod_animal_ridge", "M10_full_ridge", "M11_full_pls1", "M12_full_gp_rbf", "M13_full_svr_rbf"):
-            tr_m = df_tr[["mouse", U_TRACK_COL]].drop_duplicates("mouse").sort_values("mouse")
-            u_tr = tr_m[U_TRACK_COL].to_numpy(dtype=np.float64)
-            a_tr_m = np.array([dose_curve.mouse_offsets[int(m)] for m in tr_m["mouse"]], dtype=np.float64)
-            best_aa, best_mse_a = 4.0, np.inf
-            for aa in (1.0, 2.0, 4.0, 8.0, 16.0):
-                loo_err = []
-                for i_m in range(len(u_tr)):
-                    u_in = np.delete(u_tr, i_m)
-                    a_in = np.delete(a_tr_m, i_m)
-                    um = float(np.mean(u_in))
-                    uc = u_in - um
-                    g_in = float(np.dot(uc, a_in) / (np.dot(uc, uc) + aa))
-                    loo_err.append((a_tr_m[i_m] - (u_tr[i_m] - um) * g_in) ** 2)
-                if float(np.mean(loo_err)) < best_mse_a:
-                    best_mse_a = float(np.mean(loo_err))
-                    best_aa = aa
-            u_mean_fit = float(np.mean(u_tr))
-            uc_full = u_tr - u_mean_fit
-            gamma_track = float(np.dot(uc_full, a_tr_m) / (np.dot(uc_full, uc_full) + best_aa))
-            sigma_a_resid = float(np.sqrt(max(best_mse_a, 0.25**2)))
-            meta["gamma_track"] = gamma_track
-            meta["alpha_animal"] = best_aa
+        # Level 1: animal post-ramp plateau tracking calibration (u3)
+        tr_m = df_tr[["mouse", U_TRACK_COL]].drop_duplicates("mouse").sort_values("mouse")
+        u_tr = tr_m[U_TRACK_COL].to_numpy(dtype=np.float64)
+        a_tr_m = np.array([dose_curve.mouse_offsets[int(m)] for m in tr_m["mouse"]], dtype=np.float64)
+        best_aa, best_mse_a = 4.0, np.inf
+        for aa in (1.0, 2.0, 4.0, 8.0, 16.0):
+            loo_err = []
+            for i_m in range(len(u_tr)):
+                u_in = np.delete(u_tr, i_m)
+                a_in = np.delete(a_tr_m, i_m)
+                um = float(np.mean(u_in))
+                uc = u_in - um
+                g_in = float(np.dot(uc, a_in) / (np.dot(uc, uc) + aa))
+                loo_err.append((a_tr_m[i_m] - (u_tr[i_m] - um) * g_in) ** 2)
+            if float(np.mean(loo_err)) < best_mse_a:
+                best_mse_a = float(np.mean(loo_err))
+                best_aa = aa
+        u_mean_fit = float(np.mean(u_tr))
+        uc_full = u_tr - u_mean_fit
+        gamma_track = float(np.dot(uc_full, a_tr_m) / (np.dot(uc_full, uc_full) + best_aa))
+        sigma_a_resid = float(np.sqrt(max(best_mse_a, 0.25**2)))
+        meta["gamma_track"] = gamma_track
+        meta["alpha_animal"] = best_aa
 
-            def _pred_animal(sub_df: pd.DataFrame, um=u_mean_fit, g=gamma_track) -> np.ndarray:
-                return (sub_df[U_TRACK_COL].to_numpy(dtype=np.float64) - um) * g
-
-            custom_animal_fn = _pred_animal
+        def _pred_animal(sub_df: pd.DataFrame, um=u_mean_fit, g=gamma_track) -> np.ndarray:
+            return (sub_df[U_TRACK_COL].to_numpy(dtype=np.float64) - um) * g
 
         cols_c = list(COMOD_COLS)
         dz_tr = center_within_mouse(df_tr[cols_c].to_numpy(dtype=np.float64), mice_tr)
 
-        if canonical_name in ("M7_comod_ridge", "M8_comod_animal_ridge"):
+        if canonical_name == "BubbleBeat":
             best_ac, best_mse_c = 15.0, np.inf
             for ac in (2.0, 5.0, 10.0, 20.0, 40.0, 80.0):
                 se_c = 0.0
@@ -498,103 +494,9 @@ def fit_ladder_model(
                 dz_sub = center_within_mouse(sub_df[cols_c].to_numpy(dtype=np.float64), m_sub)
                 return dz_sub @ th
 
-            custom_within_fn = _pred_within_comod
-
-        elif canonical_name == "M9_spatial_eb":
-            best_lp, best_mse_p = 4.0, np.inf
-            for lp in (2.0, 4.0, 8.0, 16.0):
-                se_p = 0.0
-                for im in np.unique(mice_tr):
-                    vm = mice_tr == im
-                    pe = {
-                        pos: float(
-                            r_tr[(~vm) & (df_tr["target"] == pos)].sum()
-                            / (np.sum((~vm) & (df_tr["target"] == pos)) + lp)
-                        )
-                        for pos in range(1, 7)
-                    }
-                    pm = float(np.mean(list(pe.values())))
-                    s_v = np.array([pe[int(t)] - pm for t in df_tr.loc[vm, "target"]], dtype=np.float64)
-                    s_v -= float(np.mean(s_v))
-                    se_p += float(np.sum((r_tr[vm] - s_v) ** 2))
-                if se_p < best_mse_p:
-                    best_mse_p = se_p
-                    best_lp = lp
-            pe_fit = {
-                pos: float(r_tr[df_tr["target"] == pos].sum() / (np.sum(df_tr["target"] == pos) + best_lp))
-                for pos in range(1, 7)
-            }
-            pm_fit = float(np.mean(list(pe_fit.values())))
-            pos_map = {pos: pe_fit[pos] - pm_fit for pos in range(1, 7)}
-            meta["pos_map"] = pos_map
-            meta["lambda_pos"] = best_lp
-
-            def _pred_within_spatial(sub_df: pd.DataFrame, pmap=pos_map) -> np.ndarray:
-                m_sub = sub_df["mouse"].to_numpy(dtype=int)
-                s_raw = np.array([pmap[int(t)] for t in sub_df["target"]], dtype=np.float64)
-                return center_within_mouse(s_raw, m_sub)
-
-            custom_within_fn = _pred_within_spatial
-
-        elif canonical_name == "M10_full_ridge":
-            best_ac, best_mse_c = 15.0, np.inf
-            for ac in (2.0, 5.0, 10.0, 20.0, 40.0, 80.0):
-                se_c = 0.0
-                for im in np.unique(mice_tr):
-                    vm = mice_tr == im
-                    th = np.linalg.solve(
-                        dz_tr[~vm].T @ dz_tr[~vm] + ac * np.eye(len(cols_c)),
-                        dz_tr[~vm].T @ r_tr[~vm],
-                    )
-                    se_c += float(np.sum((r_tr[vm] - dz_tr[vm] @ th) ** 2))
-                if se_c < best_mse_c:
-                    best_mse_c = se_c
-                    best_ac = ac
-            th_c = np.linalg.solve(dz_tr.T @ dz_tr + best_ac * np.eye(len(cols_c)), dz_tr.T @ r_tr)
-            rem_tr = r_tr - dz_tr @ th_c
-            best_lp, best_mse_p = 4.0, np.inf
-            for lp in (2.0, 4.0, 8.0, 16.0):
-                se_p = 0.0
-                for im in np.unique(mice_tr):
-                    vm = mice_tr == im
-                    pe = {
-                        pos: float(
-                            rem_tr[(~vm) & (df_tr["target"] == pos)].sum()
-                            / (np.sum((~vm) & (df_tr["target"] == pos)) + lp)
-                        )
-                        for pos in range(1, 7)
-                    }
-                    pm = float(np.mean(list(pe.values())))
-                    s_v = np.array([pe[int(t)] - pm for t in df_tr.loc[vm, "target"]], dtype=np.float64)
-                    s_v -= float(np.mean(s_v))
-                    se_p += float(np.sum((rem_tr[vm] - s_v) ** 2))
-                if se_p < best_mse_p:
-                    best_mse_p = se_p
-                    best_lp = lp
-            pe_fit = {
-                pos: float(rem_tr[df_tr["target"] == pos].sum() / (np.sum(df_tr["target"] == pos) + best_lp))
-                for pos in range(1, 7)
-            }
-            pm_fit = float(np.mean(list(pe_fit.values())))
-            pos_map = {pos: pe_fit[pos] - pm_fit for pos in range(1, 7)}
-            meta["theta_comod"] = th_c
-            meta["alpha_comod"] = best_ac
-            meta["pos_map"] = pos_map
-            meta["lambda_pos"] = best_lp
-
-            def _pred_within_full_ridge(sub_df: pd.DataFrame, th=th_c, pmap=pos_map) -> np.ndarray:
-                m_sub = sub_df["mouse"].to_numpy(dtype=int)
-                dz_sub = center_within_mouse(sub_df[cols_c].to_numpy(dtype=np.float64), m_sub)
-                s_sub = center_within_mouse(
-                    np.array([pmap[int(t)] for t in sub_df["target"]], dtype=np.float64),
-                    m_sub,
-                )
-                return dz_sub @ th + s_sub
-
-            custom_within_fn = _pred_within_full_ridge
-
+            custom_within_fn: Callable[[pd.DataFrame], np.ndarray] = _pred_within_comod
         else:
-            # M11_full_pls1, M12_full_gp_rbf, M13_full_svr_rbf
+            # BubbleGPS: 1-component PLS on demeaned co-modulation + EB target-position prior
             pe_fit = {
                 pos: float(r_tr[df_tr["target"] == pos].sum() / (np.sum(df_tr["target"] == pos) + 4.0))
                 for pos in range(1, 7)
@@ -606,19 +508,7 @@ def fit_ladder_model(
                 mice_tr,
             )
             X_tr_dm = np.column_stack([dz_tr, s_tr])
-
-            if canonical_name == "M11_full_pls1":
-                sk_mdl: Any = PLSRegression(n_components=1)
-            elif canonical_name == "M12_full_gp_rbf":
-                sk_mdl = GaussianProcessRegressor(
-                    ConstantKernel(0.5) * RBF(length_scale=2.0) + WhiteKernel(0.5),
-                    random_state=0,
-                )
-            elif canonical_name == "M13_full_svr_rbf":
-                sk_mdl = SVR(kernel="rbf", C=0.5, epsilon=0.1)
-            else:
-                raise ValueError(f"Unknown model {model_name}")
-
+            sk_mdl: Any = PLSRegression(n_components=1)
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 sk_mdl.fit(X_tr_dm, r_tr)
@@ -655,149 +545,18 @@ def fit_ladder_model(
             traj_gate=None,
             sigma_a_resid=sigma_a_resid,
             bb_predictive=bb,
-            custom_animal_fn=custom_animal_fn,
+            custom_animal_fn=_pred_animal,
             custom_within_fn=custom_within_fn,
             meta=meta,
         )
 
-    saturate = model_name != "B0_linear_dose"
-    dose_curve = fit_dose_curve(ell_tr, y_tr, mice_tr, saturate=saturate)
+    if model_name != "B0_linear_dose":
+        raise ValueError(f"Unknown model {model_name!r}")
 
-    use_animal = model_name in (
-        "B2_sat_animal",
-        "M6_full_decomposed",
-        "M6_gate_decomposed",
-        "M6_unconstrained_ridge",
-    )
-    animal_model: AnimalCalibrationModel | None = None
-    if use_animal:
-        animal_rows = (
-            df_tr[["mouse", *U_COLS]]
-            .drop_duplicates("mouse")
-            .sort_values("mouse")
-            .reset_index(drop=True)
-        )
-        u_tr = animal_rows[list(U_COLS)].to_numpy(dtype=np.float64)
-        a_tr = np.array(
-            [dose_curve.mouse_offsets[int(m)] for m in animal_rows["mouse"]],
-            dtype=np.float64,
-        )
-        animal_model = fit_animal_calibration(u_tr, a_tr)
-        sigma_a_resid = float(animal_model.sigma_a_resid)
-    else:
-        sigma_a_resid = float(dose_curve.sigma_a)
-
-    traj_ridge: WithinMouseTrajectoryRidge | None = None
-    traj_gate: PhysicsGatedBurstModel | None = None
-
-    r_tr = dose_curve.within_mouse_residuals(ell_tr, y_tr, mice_tr)
-    z_tr = df_tr[list(Z_COLS)].to_numpy(dtype=np.float64)
-
-    if model_name in ("B3_sat_traj", "M6_full_decomposed"):
-        traj_ridge = fit_trajectory_ridge(z_tr, r_tr, mice_tr)
-    elif model_name == "M6_unconstrained_ridge":
-        traj_ridge = fit_trajectory_ridge(
-            z_tr,
-            r_tr,
-            mice_tr,
-            alpha_grid=np.array([UNCONSTRAINED_RIDGE_ALPHA], dtype=np.float64),
-        )
-        # Ensure unconstrained fixed-alpha Ridge always retains its raw Ridge weights
-        dz_tr = demean_by_mouse(z_tr, mice_tr)
-        gram = dz_tr.T @ dz_tr + UNCONSTRAINED_RIDGE_ALPHA * np.eye(dz_tr.shape[1])
-        theta_fixed = np.linalg.solve(gram, dz_tr.T @ r_tr)
-        dz_std = np.where(np.std(dz_tr, axis=0) > 1e-12, np.std(dz_tr, axis=0), 1.0)
-        traj_ridge = WithinMouseTrajectoryRidge(
-            theta=theta_fixed,
-            alpha=UNCONSTRAINED_RIDGE_ALPHA,
-            feature_importances=np.abs(theta_fixed) * dz_std,
-            inner_cv_gain=traj_ridge.inner_cv_gain,
-            shrinkage_weight=1.0,
-            alpha_grid=traj_ridge.alpha_grid,
-            cv_mse_grid=traj_ridge.cv_mse_grid,
-            mse_null=traj_ridge.mse_null,
-        )
-    elif model_name == "M6_gate_decomposed":
-        seqs_tr = [
-            burst_seq_map[(int(r["mouse"]), int(r["target"]))]
-            for _, r in df_tr.iterrows()
-        ]
-        # Inner Leave-One-Mouse-Out CV over lambda_psi in [5.0, 25.0, 100.0] with null gate
-        unique_m = np.unique(mice_tr)
-        mse_null_gate = float(np.mean(r_tr ** 2))
-        best_lam = np.inf
-        best_cv_mse = mse_null_gate
-
-        for lam_cand in (5.0, 25.0, 100.0):
-            sq_err = 0.0
-            for m_val in unique_m:
-                val_idx = [i for i, m in enumerate(mice_tr) if m == m_val]
-                tr_idx = [i for i, m in enumerate(mice_tr) if m != m_val]
-                seqs_inner_tr = [seqs_tr[i] for i in tr_idx]
-                seqs_inner_val = [seqs_tr[i] for i in val_idx]
-                y_inner_tr = y_tr[tr_idx]
-                r_inner_val = r_tr[val_idx]
-
-                g_fold = PhysicsGatedBurstModel(
-                    lambda_psi=lam_cand,
-                    phi_fn=lambda l_arr, t_val: phi_sat(
-                        l_arr,
-                        tau=t_val,
-                        ell_c=dose_curve.ell_c,
-                        tau_scale=dose_curve.tau_scale,
-                    ),
-                ).fit(
-                    seqs_inner_tr,
-                    y_inner_tr,
-                    beta1=dose_curve.beta1,
-                    tau=dose_curve.tau,
-                    lambda_psi=lam_cand,
-                )
-                pred_r_val = g_fold.predict_residual(seqs_inner_val)
-                sq_err += float(np.sum((r_inner_val - pred_r_val) ** 2))
-            cv_mse_lam = sq_err / float(len(y_tr))
-            if cv_mse_lam < best_cv_mse - 1e-12:
-                best_cv_mse = cv_mse_lam
-                best_lam = lam_cand
-
-        traj_gate = PhysicsGatedBurstModel(
-            lambda_psi=best_lam if np.isfinite(best_lam) else 25.0,
-            phi_fn=lambda l_arr, t_val: phi_sat(
-                l_arr,
-                tau=t_val,
-                ell_c=dose_curve.ell_c,
-                tau_scale=dose_curve.tau_scale,
-            ),
-        )
-        if np.isfinite(best_lam):
-            traj_gate.fit(
-                seqs_tr,
-                y_tr,
-                beta1=dose_curve.beta1,
-                tau=dose_curve.tau,
-                lambda_psi=best_lam,
-            )
-        else:
-            traj_gate.beta1 = dose_curve.beta1
-            traj_gate.tau = dose_curve.tau
-            traj_gate.psi = np.zeros(3, dtype=np.float64)
-
-    # Compute training fitted linear predictor (including observed training mouse offset a_m
-    # so Beta-Binomial dispersion phi reflects within-mouse count overdispersion around the curve)
+    dose_curve = fit_dose_curve(ell_tr, y_tr, mice_tr, saturate=False)
+    sigma_a_resid = float(dose_curve.sigma_a)
     a_obs_tr = np.array([dose_curve.mouse_offsets[int(m)] for m in mice_tr], dtype=np.float64)
-    f_tr = dose_curve.f_sat(ell_tr)
-    if traj_ridge is not None:
-        g_tr = traj_ridge.predict_residual(z_tr, mice_tr)
-    elif traj_gate is not None:
-        seqs_tr = [
-            burst_seq_map[(int(r["mouse"]), int(r["target"]))]
-            for _, r in df_tr.iterrows()
-        ]
-        g_tr = traj_gate.predict_residual(seqs_tr)
-    else:
-        g_tr = np.zeros(len(df_tr), dtype=np.float64)
-
-    eta_tr_fitted = dose_curve.beta0 + a_obs_tr + f_tr + g_tr
+    eta_tr_fitted = dose_curve.beta0 + a_obs_tr + dose_curve.f_sat(ell_tr)
     bb = BetaBinomialPredictive(
         sigma_a_resid=sigma_a_resid,
         n_posterior_draws=1000,
@@ -809,9 +568,9 @@ def fit_ladder_model(
         model_name=model_name,
         y_train_mean=y_mean,
         dose_curve=dose_curve,
-        animal_model=animal_model,
-        traj_ridge=traj_ridge,
-        traj_gate=traj_gate,
+        animal_model=None,
+        traj_ridge=None,
+        traj_gate=None,
         sigma_a_resid=sigma_a_resid,
         bb_predictive=bb,
     )

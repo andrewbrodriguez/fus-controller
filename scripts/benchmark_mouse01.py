@@ -1,32 +1,6 @@
-"""Benchmark a placement method on Mouse 1, the one animal with an answer key.
+"""Benchmark hand-clicked orientation against the Mouse 1 GFP-fit reference.
 
-    .venv/bin/python scripts/benchmark_mouse01.py
-
-Mouse 1 is the reference because three things about it are known independently of
-any placement method:
-
-* target 3 was never sonicated, so it should read near zero;
-* the front of the brain faces the image left in every section;
-* the leave-one-out GFP fit (``results/histology/mouse01_slots.csv``) is validated
-  section by section, and every Mouse 1 number in ``docs/`` comes from it.
-
-This script places ROIs on the same four sections -- s2, s4, s5, s6; s3 is half
-a section -- the way later animals are placed, and scores them against that
-reference: finetuned shapes (``data/roi_locations.csv``) where a section has them,
-otherwise the template from its clicks (``data/section_orientation.csv``). Mouse 2 and later animals can only be
-placed by template, so the template earns trust here or nowhere.
-
-Checks (thresholds are provisional, set before running):
-
-B1  control      T3 coverage <= 0.05 in every section
-B2  placement    median ROI-centre offset from the fit <= 0.5 mm (half the ROI
-                 radius), and none > 1.0 mm
-B3  delivery     each target's mean coverage within 0.10 of the fit's
-B4  ranking      Spearman rho of the six target means vs the fit >= 0.9
-B5  mirroring    the notch clicks reproduce the mirroring known from target 3
-
-Writes ``results/histology/mouse01_benchmark.csv`` (one row per section x target).
-"""
+    .venv/bin/python scripts/benchmark_mouse01.py"""
 
 from __future__ import annotations
 

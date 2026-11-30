@@ -119,6 +119,17 @@ journal-style write-up, with the Mice 7–8 external test as its validation sect
     coordinates. The 90% intervals cover 85% (BubbleBeat) and 83% (BubbleGPS), against 89% for dose
     only and 94% for M3a. Both centre their features on the mouse's whole session, so neither can run
     online as specified. dz7 and dz8 are one signal (r = 0.82).
+  - **Controller-confound check (11/29, late evening).** The `dz7`/`dz8` signal is largely a proxy for
+    wideband safety-interlock events and voltage-ramp co-variation, not steady-state burst-to-burst sync.
+    The binary `interlock` flag (`9/47` targets) correlates with `dz7` (+0.597), `dz8` (+0.659), and the
+    within-mouse dose-adjusted residual (+0.400, p 0.005; interlock targets over-deliver by +0.72 logit vs.
+    −0.17 for non-interlock). In 8-fold LOAO, `dose + interlock` alone gives within-mouse RMSE 0.830
+    (beating `dose + dz7`'s 0.837), and controlling for `interlock` drops `dz7`'s partial r to +0.237
+    (p 0.109). On post-ramp bursts with `wb < 0.1`, `corr(HH, WB)` collapses to r +0.166 (p 0.265);
+    controlling for drive voltage `volt_t` burst-by-burst gives r +0.192 (p 0.195, LOAO within-RMSE 0.904
+    vs. 0.910 dose-only); first differences give r +0.222 (p 0.134, LOAO within-RMSE 0.908). Uncentered
+    `z7`/`z8` (online-feasible) preserves within-mouse RMSE (0.837/0.851) but worsens total LOAO RMSE
+    (1.190/1.258 vs. 1.176 dose-only). Updated `final_model/README.md` and `SPEC.md` accordingly.
   - **Treat it as a candidate.** A real test needs new mice with predictions frozen before any tissue
     arrives, as for 7–8. Mice 9–12 (AAV9, the same 06-16 session) have recordings in the zip; ask the
     lab whether they will be imaged.

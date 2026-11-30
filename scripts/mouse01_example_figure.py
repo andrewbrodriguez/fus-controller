@@ -1,18 +1,6 @@
-"""README example: one sonicated target vs the no-FUS control, Mouse 1.
+"""Generate the Mouse 1 example figure for README.md (docs/figures/mouse01-example.png).
 
-    PYTHONPATH=src python scripts/mouse01_example_figure.py
-
-Section s4 with two ROIs -- target 1 (sonicated) and target 3 (the no-FUS
-control) -- plus, per target, the acoustic emission recorded during sonication
-and a close-up of the GFP it produced. Writes ``docs/figures/mouse01-example.png``.
-
-Needs ``results/histology/mouse01_slots.csv`` (``python -m fus.histology
-measure``) for ROI positions and coverage. s4 is used as scanned, so slot k is
-target k. That, and target 3 being the no-FUS control, are assumptions A1/A2 in
-``docs/mouse01-dose-delivery.md``. Target 1 was sonicated more than once; the
-trace shown is its first run, ``Target1.mat``, which both candidate
-recording-to-target mappings place at target 1.
-"""
+    .venv/bin/python scripts/mouse01_example_figure.py"""
 
 from __future__ import annotations
 

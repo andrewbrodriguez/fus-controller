@@ -1,52 +1,6 @@
-"""Dose vs delivery: cumulative across slices (headline), per slice, and pooled.
+"""Join acoustic doses to Pipeline A (pixels) and Pipeline B (cells) across all imaged mice (MICE).
 
-    .venv/bin/python scripts/slices_dose_delivery.py
-
-Runs once per delivery measure, on the same ROIs:
-
-* **pixels** (pipeline A) -- anti-GFP coverage, ``results/histology/mouseNN_template_slots.csv``
-* **cells** (pipeline B) -- fraction of NeuN cells tagged GFP+,
-  ``results/histology/cells/mouseNN_cell_rois.csv`` (``python -m fus.cells``)
-
-Other inputs: the section sheet (exclusions and review verdicts), and each target's acoustic dose
-(cumulative 2nd harmonic, from the recordings; Mouse 1 target 1 is the sum of its
-three sonications and target 3 is the no-FUS control at 0).
-
-Slices are dropped if excluded or marked wrong in review. Of the rest, a slice is
-**low-signal** when its mean *pixel* coverage over the six targets is below
-`LOW_SIGNAL_MEAN` (the same slices for both measures) -- most likely cut outside most targets' focal column. That
-cutoff was chosen *after* looking at the per-slice table (2026-09-30), so every
-aggregate is reported with and without low-signal slices.
-
-**Cumulative across slices (the headline, per the lab, 2026-10-02).** Each target's
-delivery is summed over every slice of its animal, giving one number per target that
-approximates the transduced volume: total GFP+ cells (B) and total GFP+ area in mm²
-(A: pixel coverage × ROI tissue area). Low-signal slices stay in, since a slice that
-misses a target's focal column simply contributes little; no post hoc cutoff applies.
-Raw totals aren't comparable between animals (slice counts, staining and section depth
-differ), so the pooled fit uses either each target's total divided by its animal's mean
-target total (1.0 = that animal's average target), or the GFP+ fraction of neurons summed
-over slices (sum GFP+ / sum NeuN), which needs no rescale. Which one to use across animals
-is still open.
-
-Standardising within a slice (z-score over its six targets) removes what a slice
-shares -- depth, staining, exposure -- and leaves how targets rank against each
-other, which is what dose should explain. Statistics treat slices, not
-slice x target points, as the replicates: within each slice, Spearman rho of
-coverage vs dose; then how many slices are positive.
-
-Writes to ``results/histology/slices/``:
-
-  cumulative_dose_delivery.csv  one row per mouse x target, delivery summed over slices
-  cumulative_pooled.png         all mice on one axis: two rescaled measures and the GFP+ fraction
-  pooled_gfp_fraction.png       the GFP+ fraction of neurons alone (sum GFP+ / sum NeuN), all mice
-  cumulative.png                raw totals, one panel per mouse and pipeline
-  slices_dose_delivery.csv      long table: one row per slice x target, both measures
-  aggregate_standardized.png    within-slice z-scores pooled over all slices, pipeline A (pixels)
-  aggregate_standardized_cells.png                                   same, pipeline B (cells)
-  pixels_vs_cells.png           B against A for every slice x target
-  README.md                     what each figure shows, with the headline numbers
-"""
+    .venv/bin/python scripts/slices_dose_delivery.py"""
 
 from __future__ import annotations
 
@@ -96,9 +50,7 @@ MOUSE_COLOR = {
 }
 
 
-# ---------------------------------------------------------------------------
 # Data
-# ---------------------------------------------------------------------------
 
 
 def doses() -> pd.DataFrame:
@@ -240,9 +192,7 @@ def per_slice_rho(d: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-# ---------------------------------------------------------------------------
 # Figures
-# ---------------------------------------------------------------------------
 
 
 def _style():

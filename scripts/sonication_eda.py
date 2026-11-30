@@ -1,25 +1,6 @@
-"""Exploratory look at the sonication data: study design, controller behaviour, noise.
+"""Acoustic EDA (design, controller behavior, noise floor) across all 24 mice from US_Data.zip.
 
-    .venv/bin/python scripts/sonication_eda.py
-
-Two sources, two levels:
-
-* **Summary sheet, mice 2-24** (``data/Mouse_Controller_Data.xlsx``): one row per target.
-  Mouse 1 is left out here, because its rows 3-6 are rotated by one run (data/README.md).
-  This level covers the design (programmed bursts x harmonic goal), how much of the
-  realised dose the design explains, animal-level vs target-level variation, firing
-  order, and the reference target.
-* **Raw recordings, mice 1-24** (``data/acoustic/US_Data.zip``, read without unpacking via
-  ``fus.archive``): one row per burst. This level
-  covers what the controller did: its own online harmonic reading (``posx.data.HH``, the
-  value it compares with the goal band), drive voltage, the online wideband reading
-  against the interlock threshold, and the receiver noise floor from the zero-volt
-  bursts. Burst tables are cached in ``data/processed/acoustic/`` (~2.5 s per recording,
-  ~6 min for all 145; only recordings missing from the cache are read).
-
-Writes ``results/acoustic_eda/``: figures, ``recordings.csv`` (one row per recording) and
-``README.md`` with the numbers quoted.
-"""
+    .venv/bin/python scripts/sonication_eda.py"""
 
 from __future__ import annotations
 
@@ -74,9 +55,7 @@ def title(fig, text, sub=None):
         fig.text(0.01, 0.955, sub, ha="left", va="top", fontsize=8, color=INK_2)
 
 
-# ---------------------------------------------------------------------------
 # Summary sheet (mice 2-24)
-# ---------------------------------------------------------------------------
 
 
 def sheet() -> pd.DataFrame:
@@ -234,9 +213,7 @@ def analyse_sheet(d: pd.DataFrame) -> dict:
     return facts
 
 
-# ---------------------------------------------------------------------------
 # Raw recordings (mice 1-6)
-# ---------------------------------------------------------------------------
 
 
 def _datenum(x: float) -> dt.datetime:
@@ -249,18 +226,14 @@ MISNAMED = {(17, "Target5Repeat"): 6}
 
 
 def _position(mouse: int, name: str) -> int:
-    """Recording -> brain position. TargetN = position N except Mouse 1 (data/README.md)
-    and the misnamed Mouse 17 file above."""
+    """Recording -> brain position. TargetN = position N except Mouse 1 (data/README.md)."""
     if (mouse, name) in MISNAMED:
         return MISNAMED[(mouse, name)]
     return MOUSE1_POSITION[name] if mouse == 1 else int(name[len("Target")])
 
 
 def burst_tables() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(bursts, recordings), cached. One row per burst / per recording.
-
-    The cache is filled incrementally: only archive recordings not already in it are read,
-    and it is saved after each one, so an interrupted run resumes."""
+    """(bursts, recordings), cached. One row per burst / per recording."""
     bpath, rpath = CACHE / "bursts.csv", CACHE / "recordings.csv"
     have_b = pd.read_csv(bpath) if bpath.exists() else pd.DataFrame()
     have_r = pd.read_csv(rpath) if rpath.exists() else pd.DataFrame()
@@ -404,8 +377,7 @@ def controller_summary_figure(cm: pd.DataFrame, path: Path):
 
 
 def dose_vs_exposure(b: pd.DataFrame, cm: pd.DataFrame, mpa_per_v: float) -> pd.DataFrame:
-    """Per sonication: applied exposure (peak pressure summed over sonicating bursts) and the
-    2nd-harmonic dose. Pressure is drive voltage x the sheet's fixed MPa/V conversion."""
+    """Per sonication: applied exposure (peak pressure summed over sonicating bursts) and the."""
     s = b[~b["baseline"]].groupby(["mouse", "recording"])["volt"].sum().rename("cum_v").reset_index()
     d = cm.merge(s, on=["mouse", "recording"])
     d["exposure_mpa"] = d["cum_v"] * mpa_per_v
@@ -448,8 +420,7 @@ def dose_vs_exposure_figure(d: pd.DataFrame, path: Path) -> dict:
 
 
 def controller_headline_figure(cm: pd.DataFrame, path: Path):
-    """One figure for the lab: where the controller settles vs its goal, and how often it ran
-    out of headroom (voltage ceiling) or tripped the interlock, per session."""
+    """One figure for the lab: where the controller settles vs its goal, and how often it ran."""
     fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.9), facecolor=SURFACE,
                                gridspec_kw={"width_ratios": [1.45, 1]})
     goal = ((cm["goal_lo"] + cm["goal_hi"]) / 2).round(2)
@@ -534,9 +505,6 @@ def noise_figure(cm: pd.DataFrame, path: Path):
     fig.tight_layout(rect=(0, 0, 1, 0.9))
     fig.savefig(path, dpi=130, facecolor=SURFACE)
     plt.close(fig)
-
-
-# ---------------------------------------------------------------------------
 
 
 def dose_line(dc: pd.DataFrame) -> str:

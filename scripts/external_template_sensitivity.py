@@ -1,26 +1,6 @@
-"""Pipeline A with plain template circles, for the external test on Mice 7-8.
+"""Pipeline A sensitivity check on plain template circles for Mice 7-8.
 
-burst_ml/plan_external.md ("How Mice 7-8 are measured", item 2) asked for pipeline A re-measured
-with ``fus.histology measure --template-only`` -- circles from the orientation clicks that cannot
-be pulled onto the GFP -- to be reported beside the score. It was not run with the score
-(2026-11-29 17:37); this runs it afterwards and the plan's Deviations section says so.
-
-The statistic was fixed before the first run (2026-11-29): a target's pixel delivery is its mean
-TRITC (anti-GFP) coverage over the mouse's kept sections; per mouse, Spearman rho of that against
-dose for each placement (the finetuned zones that were scored, and template circles), and the
-per-ROI change in coverage between the two. Pipeline B (the scored outcome) is not re-run.
-
-    .venv/bin/python scripts/external_template_sensitivity.py
-
-Measures into ``results/histology/mouse0N_template_only_slots.csv`` and writes
-``burst_ml/results/external_m7_m8/template_only_{targets,summary,contrasts}.csv``. Only kept
-sections are measured: an excluded section has no clicks to place a template from.
-
-**Post hoc, added after the first run** (the per-target table showed Mouse 8 T4 moving most):
-``template_only_contrasts.csv`` repeats the plan's S3 contrast on pixel coverage instead of
-neuron fractions, for each placement, at a few slopes. It is descriptive, not a registered
-question: it asks only whether the direction of S3 depends on the hand-finetuned zones.
-"""
+    .venv/bin/python scripts/external_template_sensitivity.py"""
 
 from __future__ import annotations
 
@@ -62,9 +42,7 @@ def measure_template_only(mouse: int, paths: list[Path]) -> Path:
 
 
 def tritc_by_target(path: Path, mouse: int, sheet: dict) -> pd.Series:
-    """TRITC pixel coverage indexed by (section, target). Template-placed rows leave ``target``
-    blank, so it is mapped from the slot with the notch click, as scripts/slices_dose_delivery.py
-    does (the finetuned file's own ``target`` column is checked against the same mapping)."""
+    """TRITC pixel coverage indexed by (section, target). Template-placed rows leave ``target``."""
     plus_x = orientation.plus_x_side(sheet)
     d = pd.read_csv(path)
     if "target" not in d.columns:  # a --template-only run writes no target column at all
@@ -84,8 +62,7 @@ def logit(p: float) -> float:
 
 
 def contrasts(per_target: pd.DataFrame, mouse: int) -> list[dict]:
-    """logit(hi) - logit(lo) - beta * (log d_hi - log d_lo) on pixel coverage, per placement.
-    Positive means the pair is ordered as predicted. ``per_target`` is indexed by target."""
+    """logit(hi) - logit(lo) - beta * (log d_hi - log d_lo) on pixel coverage, per placement."""
     rows = []
     for name, (lo, hi) in PAIRS.items():
         a, b = per_target.loc[lo], per_target.loc[hi]

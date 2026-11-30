@@ -1,34 +1,6 @@
-"""Delivery by brain region, with dose taken out first.
+"""Dose-adjusted delivery by brain region and stereotactic target pair.
 
-    .venv/bin/python scripts/region_delivery.py      # after scripts/slices_dose_delivery.py
-
-The lab suggested (2026-11-09), from looking at the IF images, that thalamic targets get much
-stronger delivery and that right anterior striatum (T1) gets less than left (T4). Regions come
-from the lab's target mask (``docs/lab/README.md``): T1/T4 anterior striatum, T2/T5 lateral
-striatum and cortex, T3/T6 thalamus; T1-T3 on the animal's right.
-
-Region and dose are tangled: whichever region happened to get more dose will look stronger.
-So each target's delivery is first put on a logit scale and fitted against log dose with one
-offset per mouse and one common slope; the **residual** is delivery above or below what that
-mouse's dose-response predicts. Regions and left/right pairs are compared on the residuals,
-and the p-values come from shuffling target labels within each mouse (doses stay with their
-targets), so animal differences can't drive them.
-
-Targets used: one sonication each. Mouse 1's T1 (three sonications) and T3 (no-FUS control)
-are left out of the fit and the tests, and drawn hollow where shown.
-
-Caveats (also in the README this writes):
-- The lab's suggestions came from viewing these same animals, so agreement here is not an
-  independent replication. Mouse 6 (measured 2026-11-16) is the only clean test.
-- "Region" is the planned target, not the tissue in the section: sections sit ~1.7-2.7 mm
-  deep (``fus.reconstruct``, removed 2026-11-29; git tag ``pre-simplification-2026-11-29``), above most focal centres (2.9-3.7 mm).
-- n is 5-6 mice per contrast.
-
-Inputs: ``results/histology/slices/{cumulative_dose_delivery,slices_dose_delivery}.csv`` and
-``results/acoustic_eda/recordings.csv``. Writes ``results/histology/region/``:
-``region_delivery.csv`` (per target), ``region_tests.csv``, ``dose_by_position.csv``,
-``region_delivery.png`` and ``README.md``.
-"""
+    .venv/bin/python scripts/region_delivery.py"""
 
 from __future__ import annotations
 
@@ -153,9 +125,7 @@ def dose_by_position() -> tuple[pd.DataFrame, float, pd.DataFrame]:
     return t.reset_index(), p, r
 
 
-# ---------------------------------------------------------------------------
 # Figure
-# ---------------------------------------------------------------------------
 
 def figure(d: pd.DataFrame, tt: pd.DataFrame, rec: pd.DataFrame, kw_p: float):
     sdd._style()
@@ -244,9 +214,7 @@ def figure(d: pd.DataFrame, tt: pd.DataFrame, rec: pd.DataFrame, kw_p: float):
     return fig
 
 
-# ---------------------------------------------------------------------------
 # README
-# ---------------------------------------------------------------------------
 
 def write_readme(d, tt, slopes, pos, kw_p):
     f = d[d.in_fit]

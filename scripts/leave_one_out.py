@@ -1,24 +1,6 @@
-"""Leave-one-out sensitivity of the pooled dose-delivery result: each mouse, then each target.
+"""Leave-one-mouse-out and leave-one-target-out sensitivity on cumulative dose vs. delivery.
 
-    .venv/bin/python scripts/leave_one_out.py
-
-Uses every kept section, summed per target (``slices_dose_delivery.cumulative``), and the two
-pooled measures: A, GFP+ area ÷ the animal's mean target; B, ΣGFP+ ÷ ΣNeuN.
-
-**Each mouse.** Drop it and recompute pooled Pearson r on the other 30 targets. A mouse
-moves r more than any 6 points would if dropping it shifts r further than dropping 6 random
-targets does (20,000 draws; ``p_random6`` is the share of draws that move r at least as far).
-Also: fit the other five mice and predict the dropped one. ``resid_B_pp`` is its mean miss on
-B in percentage points (a level effect; A is rescaled to each mouse's mean, so it has none),
-and ``slope_ratio`` is its own dose slope over the others' (1 = same steepness).
-
-**Each target** (each dose given). Drop it and recompute r. ``cooks_d`` is Cook's distance
-in the pooled least-squares fit; above 4/n is the usual flag for an influential point.
-
-p-values and Cook's distance treat targets as independent. They are not (six per mouse).
-
-Writes ``results/histology/slices/leave_one_out.csv`` and ``leave_one_out.png``.
-"""
+    .venv/bin/python scripts/leave_one_out.py"""
 
 from __future__ import annotations
 

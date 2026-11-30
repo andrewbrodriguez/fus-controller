@@ -1,14 +1,4 @@
-"""Segment NeuN cells with StarDist, one label image per input crop.
-
-Runs in the StarDist environment, not the project's (TensorFlow lives only there):
-
-    segmentation_alpha/.venv-stardist-gpu/bin/python scripts/stardist_segment.py \\
-        --channel 3 crop1.ome.tif labels1.tif [crop2.ome.tif labels2.tif ...]
-
-`fus.cells` calls this; the model loads once for all crops. Settings match the
-pilot (docs/gfp-cell-tagging.md): 2D_versatile_fluo, default thresholds, input
-normalised to its 1st-99.8th percentile.
-"""
+"""Run StarDist 2D segmentation on a NeuN image (invoked by fus.cells via .venv-stardist-gpu)."""
 
 import argparse
 import json

@@ -1,29 +1,6 @@
-"""Mouse 1: acoustic dose vs GFP coverage, under explicit assumptions.
+"""Join Mouse 1 acoustic doses to GFP coverage and write results/histology/mouse01_dose_vs_coverage.csv.
 
-    PYTHONPATH=src python scripts/mouse01_dose_vs_coverage.py
-
-Reads the per-slot histology table (``python -m fus.histology measure``) and
-the seven Mouse_Cntr_01 recordings and joins them per target. Writes
-``results/histology/mouse01_dose_vs_coverage.csv`` (both dose measures x both GFP
-channels). Mouse 1 also appears in the all-mice figures of
-``scripts/slices_dose_delivery.py``; there is no per-mouse figure.
-
-This is exploratory. Every join below rests on an assumption that has not been
-confirmed with the lab:
-
-A1  Section orientation: s2 and s4 as scanned, s5 and s6 mirrored. Confirmed
-    9/18: sections carry a notch (bottom right on Mouse 1) and target 3 was
-    never sonicated, so a flipped section is identifiable.
-A2  The empty site is target 3 -- confirmed by the lab.
-A3  Coverage per target is the mean over s2, s4, s5, s6; bars span min-max.
-A4  Recording -> position, **confirmed** by the lab (9/18) and by the
-    acquisition timestamps in each file: the first three sonications all went
-    to position 1 (Target1, Target2, Target3), then positions 4, 5, 6 in turn,
-    then a 7th back at position 2 (Target2_Repeat). Position 3 was never
-    sonicated. For every other mouse, TargetN was fired at position N.
-A5  Repeat sonications at one position add: doses are summed.
-A6  The no-FUS control has zero dose.
-"""
+    .venv/bin/python scripts/mouse01_dose_vs_coverage.py"""
 
 from __future__ import annotations
 
@@ -45,7 +22,6 @@ MAPPINGS = {
     "confirmed": {1: ["Target1", "Target2", "Target3"], 2: ["Target2_Repeat"], 3: [],
                   4: ["Target4"], 5: ["Target5"], 6: ["Target6"]},
 }
-
 
 
 def section_coverage() -> pd.DataFrame:
