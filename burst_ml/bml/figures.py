@@ -157,12 +157,13 @@ def _fig_loao_predictions(results: Path, out: Path) -> None:
         best_model = others.idxmax()
 
     # Also make a combined figure with two panels
+    mouse_order = sorted(targets["mouse"].astype(int).unique().tolist())
     fig, axes = plt.subplots(1, 2, figsize=(10, 5))
     for ax, model in zip(axes, ["m3a", best_model]):
         mdata = targets[targets["model"] == model].copy()
-        palette = dict(zip(_MOUSE_ORDER, plt.get_cmap("tab10").colors))
+        palette = dict(zip(mouse_order, plt.get_cmap("tab10").colors))
 
-        for mouse in _MOUSE_ORDER:
+        for mouse in mouse_order:
             msub = mdata[mdata["mouse"] == mouse]
             color = palette.get(mouse, "C0")
             ax.errorbar(
@@ -214,7 +215,8 @@ def _fig_dose_response(samples: Path, out: Path) -> None:
 
     fig, ax = plt.subplots(figsize=(7, 5))
 
-    palette = dict(zip(_MOUSE_ORDER, plt.get_cmap("tab10").colors))
+    mouse_order = sorted(labels["mouse"].astype(int).unique().tolist())
+    palette = dict(zip(mouse_order, plt.get_cmap("tab10").colors))
 
     # --- m3a predictive curves ---
     # For each posterior draw: draw a_new ~ Normal(0, sigma_a), then

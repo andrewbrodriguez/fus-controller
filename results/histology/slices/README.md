@@ -15,7 +15,7 @@ animal instead of treating each slice as its own measurement: total GFP+ cells (
 and total GFP+ area (pipeline A, coverage × ROI tissue area). All slices that aren't excluded
 or marked wrong are summed, including the low-signal ones, so no post hoc cutoff enters.
 
-Raw totals aren't comparable between animals (kept slices: Mouse 1 4, Mouse 2 12, Mouse 3 4, Mouse 4 4, Mouse 5 3, Mouse 6 7; staining and
+Raw totals aren't comparable between animals (kept slices: Mouse 1 4, Mouse 2 12, Mouse 3 4, Mouse 4 4, Mouse 5 3, Mouse 6 7, Mouse 7 5, Mouse 8 4; staining and
 section depth differ too). Two ways round that are shown side by side; which one to use across
 animals is **not settled** (discussed with the lab, 2026-10-28):
 
@@ -28,14 +28,14 @@ Figure: **`cumulative_pooled.png`**; table: `cumulative_dose_delivery.csv`.
 
 | Pipeline | Measure | Targets | n | Slope (relative units per unit dose) | Pearson r | p | Spearman ρ |
 |---|---|---|---|---|---|---|---|
-| A | gfp_area_mm2_rel | all | 36 | 0.557 | +0.57 | 0.00027 | +0.68 |
-| A | gfp_area_mm2_rel | all, no control | 35 | 0.531 | +0.54 | 0.00076 | +0.66 |
-| B | gfp_cells_rel | all | 36 | 0.549 | +0.48 | 0.003 | +0.64 |
-| B | gfp_cells_rel | all, no control | 35 | 0.521 | +0.45 | 0.0067 | +0.61 |
-| B | gfp_fraction | all | 36 | 0.155 | +0.53 | 0.00088 | +0.66 |
-| B | gfp_fraction | all, no control | 35 | 0.151 | +0.51 | 0.0019 | +0.63 |
+| A | gfp_area_mm2_rel | all | 48 | 0.604 | +0.66 | 3.9e-07 | +0.69 |
+| A | gfp_area_mm2_rel | all, no control | 47 | 0.591 | +0.64 | 1.2e-06 | +0.67 |
+| B | gfp_cells_rel | all | 48 | 0.661 | +0.61 | 4.3e-06 | +0.68 |
+| B | gfp_cells_rel | all, no control | 47 | 0.649 | +0.59 | 1.1e-05 | +0.66 |
+| B | gfp_fraction | all | 48 | 0.168 | +0.62 | 2.4e-06 | +0.69 |
+| B | gfp_fraction | all, no control | 47 | 0.166 | +0.61 | 5.9e-06 | +0.67 |
 
-The 36 points come from 6 animals, and the relative scale forces each
+The 48 points come from 8 animals, and the relative scale forces each
 animal's mean to 1, so p-values are optimistic: they treat targets as independent.
 
 Per animal, on raw totals (`cumulative.png`, n = 6 each):
@@ -48,12 +48,16 @@ Per animal, on raw totals (`cumulative.png`, n = 6 each):
 | A | gfp_area_mm2 | Mouse 4 | 1.25 | +0.49 | 0.32 | +0.26 |
 | A | gfp_area_mm2 | Mouse 5 | 1.26 | +0.70 | 0.12 | +0.49 |
 | A | gfp_area_mm2 | Mouse 6 | 0.903 | +0.59 | 0.21 | +0.94 |
+| A | gfp_area_mm2 | Mouse 7 | 1.7 | +0.77 | 0.072 | +0.26 |
+| A | gfp_area_mm2 | Mouse 8 | 2.09 | +0.96 | 0.0024 | +0.83 |
 | B | gfp_cells | Mouse 1 | 2.35e+03 | +0.74 | 0.094 | +0.83 |
 | B | gfp_cells | Mouse 2 | 1.4e+04 | +0.63 | 0.18 | +0.94 |
 | B | gfp_cells | Mouse 3 | 5.47e+03 | +0.79 | 0.064 | +0.94 |
 | B | gfp_cells | Mouse 4 | 1.53e+03 | +0.34 | 0.52 | +0.26 |
 | B | gfp_cells | Mouse 5 | 2.41e+03 | +0.92 | 0.0088 | +0.94 |
 | B | gfp_cells | Mouse 6 | 504 | +0.32 | 0.54 | +0.37 |
+| B | gfp_cells | Mouse 7 | 2.72e+03 | +0.85 | 0.031 | +0.49 |
+| B | gfp_cells | Mouse 8 | 4.46e+03 | +0.97 | 0.0011 | +0.83 |
 
 Mouse 1 without its no-FUS control (T3), 5 targets: A r = +0.48; B r = +0.55.
 
@@ -68,14 +72,14 @@ how its targets rank against each other. Small dots are slice × target; big dot
 are each target's mean ± SE across slices, placed at that target's dose.
 
 **`pixels_vs_cells.png`: the two pipelines against each other**, one dot per
-slice × target. Pearson r = 0.97 over 204 ROIs.
+slice × target. Pearson r = 0.97 over 258 ROIs.
 
 ## Headline numbers
 
 | Within-slice ρ with dose | Pipeline A: pixels | Pipeline B: cells |
 |---|---|---|
-| All mice, excluding low-signal slices | median ρ +0.60, positive in 21/21 | median ρ +0.71, positive in 20/21 |
-| All mice, all slices | median ρ +0.49, positive in 30/34 | median ρ +0.49, positive in 29/34 |
+| All mice, excluding low-signal slices | median ρ +0.60, positive in 28/28 | median ρ +0.71, positive in 27/28 |
+| All mice, all slices | median ρ +0.49, positive in 38/43 | median ρ +0.49, positive in 37/43 |
 | Mouse 1, excluding low-signal slices | median ρ +0.69, positive in 4/4 | median ρ +0.66, positive in 4/4 |
 | Mouse 1, all slices | median ρ +0.69, positive in 4/4 | median ρ +0.66, positive in 4/4 |
 | Mouse 2, excluding low-signal slices | median ρ +0.54, positive in 7/7 | median ρ +0.60, positive in 6/7 |
@@ -88,13 +92,17 @@ slice × target. Pearson r = 0.97 over 204 ROIs.
 | Mouse 5, all slices | median ρ +0.37, positive in 3/3 | median ρ +0.37, positive in 3/3 |
 | Mouse 6, excluding low-signal slices | median ρ +0.77, positive in 3/3 | median ρ +0.77, positive in 3/3 |
 | Mouse 6, all slices | median ρ +0.43, positive in 5/7 | median ρ +0.31, positive in 5/7 |
+| Mouse 7, excluding low-signal slices | median ρ +0.26, positive in 3/3 | median ρ +0.49, positive in 3/3 |
+| Mouse 7, all slices | median ρ +0.26, positive in 4/5 | median ρ +0.49, positive in 4/5 |
+| Mouse 8, excluding low-signal slices | median ρ +0.83, positive in 4/4 | median ρ +0.77, positive in 4/4 |
+| Mouse 8, all slices | median ρ +0.83, positive in 4/4 | median ρ +0.77, positive in 4/4 |
 
-Across the six target means (z), ρ with dose: A (pixels): Mouse 1 +0.77, Mouse 2 +0.83, Mouse 3 +0.94, Mouse 4 +0.49, Mouse 5 +0.71, Mouse 6 +0.89; B (cells): Mouse 1 +0.77, Mouse 2 +0.83, Mouse 3 +0.94, Mouse 4 +0.49, Mouse 5 +0.83, Mouse 6 +0.71.
+Across the six target means (z), ρ with dose: A (pixels): Mouse 1 +0.77, Mouse 2 +0.83, Mouse 3 +0.94, Mouse 4 +0.49, Mouse 5 +0.71, Mouse 6 +0.89, Mouse 7 +0.26, Mouse 8 +0.83; B (cells): Mouse 1 +0.77, Mouse 2 +0.83, Mouse 3 +0.94, Mouse 4 +0.49, Mouse 5 +0.83, Mouse 6 +0.71, Mouse 7 +0.49, Mouse 8 +0.83.
 
 ## Read with care
 
 - **Low signal** means a slice mean *pixel* coverage below 0.2, a cutoff chosen
-  after looking at the data. It flags 13 slice(s), probably cut outside most targets'
+  after looking at the data. It flags 15 slice(s), probably cut outside most targets'
   focal column, and the same slices are set aside for both pipelines.
   No measured slice is excluded or marked wrong in `data/section_orientation.csv` (sections excluded at the click step are never measured).
 - **Pipeline B's threshold** (4.05× the slice's background, its median anti-GFP over tissue) was
@@ -113,7 +121,7 @@ Across the six target means (z), ρ with dose: A (pixels): Mouse 1 +0.77, Mouse 
   slices probably miss its focal column.
 - **Mice 3-5 (imaged 2026-10-26) have fewer slices** and no DAPI channel. Their slice
   names are `w<well>sl<slide>_<scan>_s<series>`. Mouse 6's files were empty.
-- **Slices are not independent**: they come from 6 animals. The sign-test p-values
+- **Slices are not independent**: they come from 8 animals. The sign-test p-values
   on the figures describe consistency within these animals, not a population effect.
 - **Doses aren't calibrated between animals**; the z-scores compare targets within a
   slice, not absolute delivery across mice.

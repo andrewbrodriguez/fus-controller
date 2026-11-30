@@ -1,0 +1,11 @@
+question,value,reading
+P1 dose predicts in a new mouse,"M3a - M1: +1.24 (M7), +3.38 (M8)",supported
+P2 intervals honest,"7/12 in 50%, 12/12 in 90%, mean PIT 0.49",calibrated
+P3 dose orders targets,"M7 rho +0.49, M8 rho +0.83",supported
+S1 burst record adds nothing,m4 -1.13/-0.55; m5a -0.61/-0.41; m5b -0.86/-0.46,replicated
+S2 saturation,"M3b - M3a -0.20/-0.31; PIT M7 T3 0.60, M8 T2 0.66",neither
+"S3 M7 T1 vs T4 (anterior striatum, right vs left)",+1.87,as predicted
+"S3 M7 T6 vs T3 (thalamus, left vs right)",-0.61,not as predicted
+"S3 M8 T1 vs T4 (anterior striatum, right vs left)",+0.64,as predicted
+"S3 M8 T6 vs T3 (thalamus, left vs right)",+0.57,as predicted
+S4 mouse level vs Mice 1-6,"M7 -1.39 (inside; range -2.56 to -0.55), M8 -1.53 (inside; range -2.56 to -0.55)",no hint

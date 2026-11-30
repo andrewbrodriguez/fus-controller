@@ -203,3 +203,57 @@ w11sl2_01_s3,3,0.3022,finetuned,6,0.1741,2901,505,2.211,True,,2.02,1,well 11 · 
 w11sl2_01_s3,4,0.0046,finetuned,6,0.0004,2673,1,1.933,True,,0.9159,1,well 11 · slide 2 · 01
 w11sl2_01_s3,5,0.0153,finetuned,6,0.0019,3141,6,2.165,True,,0.4275,1,well 11 · slide 2 · 01
 w11sl2_01_s3,6,0.092,finetuned,6,0.0168,3640,61,2.071,True,,3.3316,1,well 11 · slide 2 · 01
+w10sl1_01_s2,1,0.1858,finetuned,7,0.0568,1109,63,2.045,False,,1.192,1,well 10 · slide 1 · 01
+w10sl1_01_s2,2,0.3515,finetuned,7,0.3272,2622,858,2.345,False,,0.7259,1,well 10 · slide 1 · 01
+w10sl1_01_s2,3,0.5959,finetuned,7,0.5937,1777,1055,2.316,False,,3.2271,1,well 10 · slide 1 · 01
+w10sl1_01_s2,4,0.1401,finetuned,7,0.3371,875,295,1.897,False,,1.3415,1,well 10 · slide 1 · 01
+w10sl1_01_s2,5,0.0156,finetuned,7,0.0203,2463,50,2.035,False,,0.984,1,well 10 · slide 1 · 01
+w10sl1_01_s2,6,0.2617,finetuned,7,0.1806,1910,345,2.36,False,,0.4894,1,well 10 · slide 1 · 01
+w10sl1_01_s3,1,0.0928,finetuned,7,0.0965,2518,243,1.519,True,,1.192,1,well 10 · slide 1 · 01
+w10sl1_01_s3,2,0.0779,finetuned,7,0.0326,2331,76,2.276,True,,0.7259,1,well 10 · slide 1 · 01
+w10sl1_01_s3,3,0.015,finetuned,7,0.0026,2722,7,2.208,True,,3.2271,1,well 10 · slide 1 · 01
+w10sl1_01_s3,4,0.0079,finetuned,7,0.0038,1329,5,1.867,True,,1.3415,1,well 10 · slide 1 · 01
+w10sl1_01_s3,5,0.0079,finetuned,7,0.0065,2298,15,2.101,True,,0.984,1,well 10 · slide 1 · 01
+w10sl1_01_s3,6,0.1931,finetuned,7,0.2149,1680,361,2.007,True,,0.4894,1,well 10 · slide 1 · 01
+w10sl1_01_s4,1,0.1295,finetuned,7,0.0931,4524,421,2.322,False,,1.192,1,well 10 · slide 1 · 01
+w10sl1_01_s4,2,0.1886,finetuned,7,0.2488,2540,632,2.378,False,,0.7259,1,well 10 · slide 1 · 01
+w10sl1_01_s4,3,0.8475,finetuned,7,0.7777,3923,3051,2.378,False,,3.2271,1,well 10 · slide 1 · 01
+w10sl1_01_s4,4,0.4174,finetuned,7,0.4071,2977,1212,1.98,False,,1.3415,1,well 10 · slide 1 · 01
+w10sl1_01_s4,5,0.0476,finetuned,7,0.026,3303,86,2.378,False,,0.984,1,well 10 · slide 1 · 01
+w10sl1_01_s4,6,0.4538,finetuned,7,0.3051,2183,666,2.325,False,,0.4894,1,well 10 · slide 1 · 01
+w4sl1_01_s3,1,0.2625,finetuned,7,0.2569,3640,935,1.887,True,,1.192,1,well 4 · slide 1 · 01
+w4sl1_01_s3,2,0.0934,finetuned,7,0.0925,3720,344,2.299,True,,0.7259,1,well 4 · slide 1 · 01
+w4sl1_01_s3,3,0.4929,finetuned,7,0.3835,2793,1071,2.378,True,,3.2271,1,well 4 · slide 1 · 01
+w4sl1_01_s3,4,0.0281,finetuned,7,0.0263,1257,33,1.775,True,,1.3415,1,well 4 · slide 1 · 01
+w4sl1_01_s3,5,0.0204,finetuned,7,0.0122,2462,30,2.139,True,,0.984,1,well 4 · slide 1 · 01
+w4sl1_01_s3,6,0.2208,finetuned,7,0.0766,3383,259,2.378,True,,0.4894,1,well 4 · slide 1 · 01
+w4sl2_01_s5,1,0.0367,finetuned,7,0.0225,6046,136,2.378,False,,1.192,1,well 4 · slide 2 · 01
+w4sl2_01_s5,2,0.1742,finetuned,7,0.1239,3647,452,2.245,False,,0.7259,1,well 4 · slide 2 · 01
+w4sl2_01_s5,3,0.9126,finetuned,7,0.9245,4464,4127,2.378,False,,3.2271,1,well 4 · slide 2 · 01
+w4sl2_01_s5,4,0.6962,finetuned,7,0.668,6415,4285,2.378,False,,1.3415,1,well 4 · slide 2 · 01
+w4sl2_01_s5,5,0.2129,finetuned,7,0.1556,4973,774,2.37,False,,0.984,1,well 4 · slide 2 · 01
+w4sl2_01_s5,6,0.4532,finetuned,7,0.4336,3734,1619,2.378,False,,0.4894,1,well 4 · slide 2 · 01
+img01_s0,1,0.1467,finetuned,8,0.0962,4086,393,2.282,False,,0.4485,1,image 1 · s0
+img01_s0,2,0.679,finetuned,8,0.7301,4601,3359,2.378,False,,2.8213,1,image 1 · s0
+img01_s0,3,0.1634,finetuned,8,0.0889,3328,296,2.378,False,,0.488,1,image 1 · s0
+img01_s0,4,0.307,finetuned,8,0.2542,3332,847,2.009,False,,1.3772,1,image 1 · s0
+img01_s0,5,0.0034,finetuned,8,0.0032,3803,12,2.147,False,,0.5508,1,image 1 · s0
+img01_s0,6,0.2009,finetuned,8,0.1429,3843,549,2.378,False,,1.2537,1,image 1 · s0
+img03_s0,1,0.0789,finetuned,8,0.0621,4251,264,1.827,False,,0.4485,1,image 3 · s0
+img03_s0,2,0.5504,finetuned,8,0.5274,4716,2487,2.246,False,,2.8213,1,image 3 · s0
+img03_s0,3,0.2422,finetuned,8,0.2323,3125,726,2.378,False,,0.488,1,image 3 · s0
+img03_s0,4,0.4639,finetuned,8,0.4952,3104,1537,2.012,False,,1.3772,1,image 3 · s0
+img03_s0,5,0.0096,finetuned,8,0.0072,2218,16,2.378,False,,0.5508,1,image 3 · s0
+img03_s0,6,0.4572,finetuned,8,0.3409,3400,1159,2.378,False,,1.2537,1,image 3 · s0
+img07_s0,1,0.0847,finetuned,8,0.0648,5575,361,2.378,False,,0.4485,1,image 7 · s0
+img07_s0,2,0.6993,finetuned,8,0.6008,5183,3114,2.378,False,,2.8213,1,image 7 · s0
+img07_s0,3,0.0637,finetuned,8,0.0431,3576,154,2.378,False,,0.488,1,image 7 · s0
+img07_s0,4,0.4017,finetuned,8,0.3779,3289,1243,1.917,False,,1.3772,1,image 7 · s0
+img07_s0,5,0.0414,finetuned,8,0.033,3576,118,2.378,False,,0.5508,1,image 7 · s0
+img07_s0,6,0.2292,finetuned,8,0.1504,4955,745,2.378,False,,1.2537,1,image 7 · s0
+img09_s0,1,0.151,finetuned,8,0.1218,5033,613,2.221,False,,0.4485,1,image 9 · s0
+img09_s0,2,0.519,finetuned,8,0.5323,5108,2719,2.378,False,,2.8213,1,image 9 · s0
+img09_s0,3,0.2111,finetuned,8,0.1735,3475,603,2.378,False,,0.488,1,image 9 · s0
+img09_s0,4,0.4292,finetuned,8,0.3972,4428,1759,2.091,False,,1.3772,1,image 9 · s0
+img09_s0,5,0.0034,finetuned,8,0.0047,635,3,2.378,False,,0.5508,1,image 9 · s0
+img09_s0,6,0.2413,finetuned,8,0.1722,3555,612,2.378,False,,1.2537,1,image 9 · s0

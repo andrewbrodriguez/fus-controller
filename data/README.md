@@ -33,34 +33,53 @@ data/
     ├── Mouse_01/
     │   ├── Image.vsi             Olympus whole-slide scan, 5 sections — open in QuPath
     │   └── _Image_/              tile stacks (.ets) backing the .vsi
-    └── Mouse_02/
-        ├── Control_02_Slide_0{1-4}.vsi   one scan per slide, 3 sections each
-        ├── _Control_02_Slide_0{1-4}_/    tile stacks
-    ├── Mouse_0{3,4,5,6}_IF_Images.pptx   lab IF slide decks (images only, no text):
-    │                         7, 5 and 3 images for Mice 3-5 (2026-11-01); Mouse 6's is 12
-    │                         slides, re-sent 2026-11-11 (slides 9-10 label positions with
-    │                         bursts and harmonic goal)
+    ├── Mouse_02/
+    │   ├── Control_02_Slide_0{1-4}.vsi   one scan per slide, 3 sections each
+    │   └── _Control_02_Slide_0{1-4}_/    tile stacks
+    ├── Mouse_01_AAV_Images.pptx, Mouse_0{2-8}_IF_Images.pptx   lab IF slide decks, one per
+    │                         mouse, mostly images. A few slides carry text: Mouse 2's 7 and 13
+    │                         and Mouse 6's 9-10 label targets with bursts and harmonic goal.
+    │                         Mice 7-8's decks (9 and 12 slides) have no text
     ├── Mouse_0{3,4,5}/           received 2026-11-01
     │   ├── Image_Cntr[_ ]<mouse>.<well>.<slide>_<scan>.vsi   one section each, CY5/TRITC/FITC
     │   │                     (no DAPI); export prefix w<well>sl<slide>_<scan>
     │   └── *_01_Overview.vsi     slide overviews, no sections (skipped on export)
-    └── Mouse_06/                 received 2026-11-11 (Mouse_Cntr_06.zip; extraction CRC-checked)
-        ├── Image_Cntr 6.<well>.<slide>_01.vsi   ONE FILE PER SLIDE, several sections each
-        │                         (per docs/lab/IF_Images_Table.xlsx): 10.1 and
-        │                         11.1 have 4 sections, 10.2 and 11.2 have 2, so 12 in all
-        │                         (4/2/4/2 large tile stacks). No Overview scans. Channels
-        │                         not yet checked. Export like Mouse 2, --prefix w<well>sl<slide>
-        └── _Image_Cntr 6.<well>.<slide>_01_/    tile stacks
+    ├── Mouse_06/                 received 2026-11-11 (Mouse_Cntr_06.zip; extraction CRC-checked)
+    │   ├── Image_Cntr 6.<well>.<slide>_01.vsi   ONE FILE PER SLIDE, several sections each
+    │   │                     (per docs/lab/IF_Images_Table.xlsx): 10.1 and
+    │   │                     11.1 have 4 sections, 10.2 and 11.2 have 2, so 12 in all
+    │   │                     (4/2/4/2 large tile stacks). No Overview scans. Channels
+    │   │                     not yet checked. Export like Mouse 2, --prefix w<well>sl<slide>
+    │   └── _Image_Cntr 6.<well>.<slide>_01_/    tile stacks
+    ├── Mouse_07/                 received 2026-11-29 (IF_Data.zip, below)
+    │   ├── Image_Cntr_7_<a>_<b>_01.vsi   underscores, not dots: 7_10_1, 7_4_1, 7_4_2. One file
+    │   │                     per slide, 3-4 large tile stacks each (like Mouse 6). Sections and
+    │   │                     channels not yet checked
+    │   └── _Image_Cntr_7_*_01_/  tile stacks
+    └── Mouse_08/                 received 2026-11-29
+        ├── Image_0{1-9}.vsi      nine scans, no well or slide in the name, one tile stack each
+        ├── Image_0{1,4,7}_Overview.vsi   slide overviews (skipped on export)
+        ├── Image_Cntr_8_3_1_01.vsi       one slide scan, 3 large tile stacks
+        └── _<scan name>_/        tile stacks
 ```
 
-Imaging QC from the lab: `docs/lab/IF_Images_Table.xlsx` (one row per section, Mice 2-6).
+**Mice 7–8 names don't parse yet.** `histology.slide_prefix` reads neither pattern, so every
+Mouse 7–8 scan gets the prefix `section` and `find_vsi` can't tell them apart. Extend it before
+exporting these mice.
+
+Imaging QC from the lab: `docs/lab/IF_Images_Table.xlsx` (one row per section, Mice 2-6; re-sent
+unchanged 2026-11-29, so no rows for Mice 7–8 yet).
 
 Sections: Mouse 3 has 7, Mouse 4 has 5, Mouse 5 has 3. Mouse 3's `_Image_Cntr_3.11.2_03_/` also
 holds a stray `_Image_Cntr 3.10.2_01_/` tile stack and a `.vsi` that won't open (asked the lab).
 
 On disk: **all four acoustic sessions** (2026-10-19, `US_Data.zip`: 06-11 mice 1–6, 06-16
-mice 7–12, 07-01 mice 13–18, 07-07 mice 19–24; 145 sonication recordings) and **six** imaged
-mice (`Mouse_01`; `Mouse_02` from 2026-09-29; Mice 3–5 from 2026-11-01; Mouse 6 from 2026-11-11). The zip's `Mouse_Controller_Data.xlsx` and
+mice 7–12, 07-01 mice 13–18, 07-07 mice 19–24; 145 sonication recordings) and **eight** imaged
+mice. On 2026-11-29 the whole Dropbox IF folder was downloaded again as one zip (`IF_Data.zip`,
+93.9 GB, stored, every member CRC-checked on extraction; the zip is gone) and replaced the earlier
+copies of Mice 1–6 (first received 2026-09-29 to 2026-11-11). Every existing `ds4` export still
+resolves to its scan. Dropbox calls Mice 3–8 `Mouse_Cntr_NN`; here they are `Mouse_NN`, which the
+code expects. The acoustic zip's `Mouse_Controller_Data.xlsx` and
 `nt_ExtractHarmonicData.m` are byte-identical to the copies here. The previously unpacked
 `20260611/` folder was CRC-identical to the zip's 06-11 folder and was deleted on 2026-10-19,
 so there is one copy of every recording. Day-3 and day-4 baselines are named `_Baseline`

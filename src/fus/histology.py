@@ -218,8 +218,9 @@ def export_sections(
 
 
 #: Scan names from Mouse 3 on: ``Image_Cntr_<mouse>.<well>.<slide>_<scan>.vsi`` (lab,
-#: 2026-10-28: mouse.well.slide_section); some have a space for the first underscore.
-_CNTR_SCAN = re.compile(r"Image_Cntr[_ ](\d+)\.(\d+)\.(\d+)_(\d+)$")
+#: 2026-10-28: mouse.well.slide_section); some have a space for the first underscore,
+#: and from Mouse 7 on some use underscores instead of dots (``Image_Cntr_7_10_1_01.vsi``).
+_CNTR_SCAN = re.compile(r"Image_Cntr[_ ](\d+)[._](\d+)[._](\d+)_(\d+)$")
 
 
 def is_overview(vsi: str | Path) -> bool:
@@ -231,7 +232,8 @@ def slide_prefix(vsi: str | Path) -> str:
     """Export prefix for one ``.vsi``, unique within its animal and free of dots.
 
     ``Image.vsi`` (Mouse 1) -> ``section``; ``Control_02_Slide_01.vsi`` -> ``slide01``;
-    ``Image_Cntr_3.10.1_02.vsi`` -> ``w10sl1_02`` (well 10, slide 1, scan 02).
+    ``Image_Cntr_3.10.1_02.vsi`` / ``Image_Cntr_7_10_1_01.vsi`` -> ``w10sl1_02`` / ``w10sl1_01``;
+    ``Image_01.vsi`` (Mouse 8) -> ``img01``.
     `orientation.section_name` cuts at the first dot, so the prefix must not have one.
     """
     stem = Path(vsi).stem
@@ -240,6 +242,8 @@ def slide_prefix(vsi: str | Path) -> str:
         return f"w{int(well)}sl{int(slide)}_{scan}"
     if m := re.search(r"Slide_?0*(\d+)", stem):
         return f"slide{int(m.group(1)):02d}"
+    if m := re.fullmatch(r"Image[_ ]0*(\d+)", stem):
+        return f"img{int(m.group(1)):02d}"
     return "section"
 
 

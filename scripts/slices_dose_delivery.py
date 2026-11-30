@@ -66,7 +66,7 @@ from fus import extract, histology, orientation
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results/histology/slices"
 DOSES = OUT / "doses.csv"
-MICE = (1, 2, 3, 4, 5, 6)  # all imaged mice (Mouse 6 added 2026-11-16)
+MICE = (1, 2, 3, 4, 5, 6, 7, 8)  # all imaged mice (Mice 7-8 added 2026-11-29)
 
 LOW_SIGNAL_MEAN = 0.2  # post hoc -- see module docstring
 
@@ -85,10 +85,15 @@ RECORDINGS = {
     **{m: {t: [f"Target{t}"] for t in range(1, 7)} for m in range(2, 25)},
 }
 
-# Reference palette (dataviz skill), light mode: categorical slots 1-6 in fixed order, blue ramp.
+# Reference palette (dataviz skill), light mode: categorical slots in fixed order.
 SURFACE, INK, INK_2, MUTED = "#fcfcfb", "#0b0b0b", "#52514e", "#898781"
 GRID, AXIS = "#e1e0d9", "#c3c2b7"
-MOUSE_COLOR = {1: "#2a78d6", 2: "#eb6834", 3: "#1baf7a", 4: "#eda100", 5: "#e87ba4", 6: "#008300"}
+MOUSE_COLOR = {
+    1: "#2a78d6", 2: "#eb6834", 3: "#1baf7a", 4: "#eda100",
+    5: "#e87ba4", 6: "#008300", 7: "#7b4ea3", 8: "#0099b8",
+    **{m: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#7b4ea3", "#0099b8"][(m - 1) % 8]
+       for m in range(9, 25)},
+}
 
 
 # ---------------------------------------------------------------------------
@@ -163,13 +168,16 @@ def table(measure: str = "pixels") -> pd.DataFrame:
 
 
 def slice_name(mouse: int, section: str) -> str:
-    """section_s4 -> "s4"; slide01_s3 -> "slide 1 · s3"; w10sl1_02_s0 -> "well 10 · slide 1 · 02"."""
+    """section_s4 -> "s4"; slide01_s3 -> "slide 1 · s3"; w10sl1_02_s0 -> "well 10 · slide 1 · 02"; img01_s0 -> "image 1 · s0"."""
     if section.startswith("w") and "sl" in section:
         well, slide = section.split("_")[0][1:].split("sl")
         return f"well {well} · slide {slide} · {section.split('_')[1]}"
     if section.startswith("slide"):
         slide, sec = section.split("_")
         return f"slide {int(slide[5:])} · {sec}"
+    if section.startswith("img"):
+        img, sec = section.split("_")
+        return f"image {int(img[3:])} · {sec}"
     return section.removeprefix("section_")
 
 

@@ -1,0 +1,69 @@
+{
+  "B0_linear_dose": {
+    "beta0_intercept": -1.466533747867481,
+    "beta1_log_dose_slope": 1.4958423894463906,
+    "tau_saturation": 0.0,
+    "sigma_a_uncalibrated": 0.6936815504671031,
+    "sigma_a_resid_calibrated": 0.6936815504671031,
+    "sigma_within_resid": 0.9885137947402722,
+    "betabinomial_phi": 10.805394341139454,
+    "betabinomial_rho": 0.08470703909611885
+  },
+  "BubbleBeat": {
+    "beta0_intercept": -1.466533747867481,
+    "beta1_log_dose_slope": 1.4958423894463906,
+    "tau_saturation": 0.0,
+    "sigma_a_uncalibrated": 0.6936815504671031,
+    "sigma_a_resid_calibrated": 0.5171363792965038,
+    "sigma_within_resid": 0.9885137947402722,
+    "betabinomial_phi": 12.605724904284456,
+    "betabinomial_rho": 0.07349847266756798,
+    "animal_gamma_u3": [
+      0.3730182438404428
+    ],
+    "animal_alpha_reg": 1.0,
+    "within_theta_weights": [
+      0.17888252144231964,
+      0.16964927231894467
+    ],
+    "within_alpha_reg": 10.0
+  },
+  "BubbleGPS": {
+    "beta0_intercept": -1.466533747867481,
+    "beta1_log_dose_slope": 1.4958423894463906,
+    "tau_saturation": 0.0,
+    "sigma_a_uncalibrated": 0.6936815504671031,
+    "sigma_a_resid_calibrated": 0.5171363792965038,
+    "sigma_within_resid": 0.9885137947402722,
+    "betabinomial_phi": 16.133583051607086,
+    "betabinomial_rho": 0.058364908086531414,
+    "animal_gamma_u3": [
+      0.3730182438404428
+    ],
+    "animal_alpha_reg": 1.0,
+    "spatial_eb_lambda": 4.0,
+    "spatial_eb_target_effects_T1_to_T6": {
+      "T1": -0.3946478622761703,
+      "T2": 0.23626126173866024,
+      "T3": 0.3960174208975879,
+      "T4": 0.38156446508443803,
+      "T5": -0.4257922102772012,
+      "T6": -0.19340307516731464
+    },
+    "pls1_feature_names": [
+      "dz7_hh_wb_corr",
+      "dz8_wb_on_hh_slope",
+      "dpos_eb"
+    ],
+    "pls1_unit_latent_weights_w1": [
+      0.4968187107275596,
+      0.49073096066483474,
+      0.7157892796877957
+    ],
+    "pls1_effective_linear_coefficients": [
+      0.22525468623533929,
+      0.17810641586502826,
+      0.8618362362154784
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+mouse,pair,lower,higher,adjusted_logit_diff,as_predicted
+7,"T1 vs T4 (anterior striatum, right vs left)",T1,T4,1.872,True
+7,"T6 vs T3 (thalamus, left vs right)",T6,T3,-0.607,False
+8,"T1 vs T4 (anterior striatum, right vs left)",T1,T4,0.642,True
+8,"T6 vs T3 (thalamus, left vs right)",T6,T3,0.572,True

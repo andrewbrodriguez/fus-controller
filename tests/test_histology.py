@@ -79,3 +79,43 @@ def test_template_centre_and_direction():
     assert fit.col0 == pytest.approx(500.0 - 1.9 * ppm)
     pts = fit.points()
     assert pts[1][1] < pts[3][1]  # target 1 is anterior of target 3
+
+
+@pytest.mark.parametrize("vsi_name, expected_prefix", [
+    ("Image.vsi", "section"),
+    ("Control_02_Slide_01.vsi", "slide01"),
+    ("Image_Cntr_3.10.1_02.vsi", "w10sl1_02"),
+    ("Image_Cntr 5.10.1_01.vsi", "w10sl1_01"),
+    ("Image_Cntr_7_10_1_01.vsi", "w10sl1_01"),
+    ("Image_Cntr_7_4_1_01.vsi", "w4sl1_01"),
+    ("Image_Cntr_7_4_2_01.vsi", "w4sl2_01"),
+    ("Image_Cntr_8_3_1_01.vsi", "w3sl1_01"),
+    ("Image_01.vsi", "img01"),
+    ("Image_09.vsi", "img09"),
+])
+def test_slide_prefix_all_mouse_naming_conventions(vsi_name, expected_prefix):
+    assert h.slide_prefix(vsi_name) == expected_prefix
+
+
+def test_find_vsi_roundtrip_mouse07_and_mouse08(tmp_path):
+    m7 = tmp_path / "Mouse_07"
+    m7.mkdir()
+    for name in ("Image_Cntr_7_10_1_01.vsi", "Image_Cntr_7_4_1_01.vsi", "Image_Cntr_7_4_2_01.vsi"):
+        (m7 / name).touch()
+    prefixes_7 = [h.slide_prefix(p) for p in sorted(m7.glob("*.vsi"))]
+    assert len(set(prefixes_7)) == 3
+    for p in m7.glob("*.vsi"):
+        assert h.find_vsi(m7, h.slide_prefix(p)) == p
+
+    m8 = tmp_path / "Mouse_08"
+    m8.mkdir()
+    for name in (
+        "Image_01.vsi", "Image_01_Overview.vsi", "Image_02.vsi", "Image_09.vsi",
+        "Image_Cntr_8_3_1_01.vsi",
+    ):
+        (m8 / name).touch()
+    non_ov_8 = [p for p in sorted(m8.glob("*.vsi")) if not h.is_overview(p)]
+    prefixes_8 = [h.slide_prefix(p) for p in non_ov_8]
+    assert len(set(prefixes_8)) == len(non_ov_8)
+    for p in non_ov_8:
+        assert h.find_vsi(m8, h.slide_prefix(p)) == p
