@@ -14,7 +14,7 @@ Use `.venv/bin/python`. It is Python 3.12 with the project installed editable, s
 
 ```bash
 .venv/bin/python -m pytest tests -q          # 54 tests: archive, extraction, geometry, orientation, ROIs, cells
-.venv/bin/python -m pytest final_model -q    # 27 tests (the exploratory package, see Layout)
+.venv/bin/python -m pytest final_model -q    # 31 tests (the exploratory package, see Layout)
 (cd burst_ml && .venv/bin/python -m pytest -q)   # 63 tests; own environment
 ```
 
@@ -50,7 +50,6 @@ Jupyter kernel: **Python 3.12 (fus-research .venv)**.
 
 # join dose to delivery, and the README example figure
 .venv/bin/python scripts/mouse01_dose_vs_coverage.py
-.venv/bin/python scripts/mouse02_dose_vs_coverage.py   # stops until orientation is recorded
 .venv/bin/python scripts/benchmark_mouse01.py          # hand placement vs Mouse 1 answer key
 .venv/bin/python scripts/slices_dose_delivery.py       # per-slice + pooled dose vs coverage
 .venv/bin/python scripts/reference_target.py           # the constant 120-burst/0.75 treatment, all mice (run after the line above)
@@ -59,23 +58,20 @@ Jupyter kernel: **Python 3.12 (fus-research .venv)**.
 .venv/bin/python scripts/top_k_sections.py          # dose vs delivery from each mouse's top-k ranked sections (needs data/section_quality.csv)
 .venv/bin/python scripts/leave_one_out.py           # pooled dose vs delivery without each mouse, then without each target
 .venv/bin/python scripts/mouse_effect.py            # within-mouse trends, mouse-to-mouse levels, levels vs acoustics (reads the zip; ~10 s)
-(cd burst_ml && .venv/bin/python -m bml.encoder)    # exploratory: one encoder over every burst spectrum -> delivery (first run reads the zip, ~25 min; then ~20 min of fits)
-(cd burst_ml && .venv/bin/python -m bml.learners)   # exploratory: 8 standard learners x 3 feature sets -> delivery, per held-out mouse (~10 s; needs the encoder's cache)
 (cd burst_ml && .venv/bin/python -m bml.run)        # pre-registered burst models, LOAO on Mice 1-6 (~20 min; --force after labels change). bml.data is pinned to Mice 1-6 (PREREGISTERED_MICE) although the labels file now holds 8; mice=None is the later pooled step
 (cd burst_ml && .venv/bin/python -m bml.external score)  # external test: frozen Mice 1-6 fits vs Mice 7-8 (plan_external.md); scored once 2026-11-29. Never re-run `predict`
 .venv/bin/python scripts/external_template_sensitivity.py  # pipeline A on plain template circles, Mice 7-8: the plan's sensitivity (~1.5 min; writes mouse0[78]_template_only_slots.csv and burst_ml/results/external_m7_m8/template_only_*.csv)
 .venv/bin/python -m final_model.evaluate            # exploratory, post hoc: BubbleBeat/BubbleGPS vs 2nd-harmonic AUC, LOAO on Mice 1-8; rewrites final_model/results/ (final_model/SPEC.md)
-.venv/bin/python scripts/mouse02_reconstruction_3d.py  # 3D GIF (git-ignored); order assumed, spacing from atlas
-.venv/bin/python scripts/view_reconstruction_3d.py    # same, interactive (napari; GUI, run it yourself)
+.venv/bin/python -m final_model.nested_check        # does the sync gain survive choosing the feature inside the training folds? (~2 s; writes final_model/results/nested_check_{A,B}.csv)
 .venv/bin/python scripts/sonication_eda.py           # design, controller, noise; all 24 mice from the zip (~6 min first run, then ~40 s)
 
 # pipeline B: ROI -> StarDist cells -> GFP-tagged cells (needs segmentation_alpha/.venv-stardist-gpu)
 .venv/bin/python -m fus.cells --mouse 2 --section slide04_s3     # ~1-1.5 min per section
 .venv/bin/python -m fus.cells --mouse 2 --all                    # every clicked section
 
-# cell-level pilot (own environments; see docs/gfp-cell-tagging.md)
+# cell-level pilot (own environment; see docs/gfp-cell-tagging.md)
 .venv/bin/python segmentation_alpha/make_crop.py 3000
-segmentation_alpha/.venv-stardist/bin/python segmentation_alpha/run_stardist.py segmentation_alpha/<crop>.ome.tif
+segmentation_alpha/.venv-stardist-gpu/bin/python segmentation_alpha/run_stardist.py segmentation_alpha/<crop>.ome.tif
 .venv/bin/python segmentation_alpha/gfp_tagging.py segmentation_alpha/<crop>.ome.tif
 .venv/bin/python scripts/mouse01_example_figure.py
 ```
@@ -93,12 +89,14 @@ segmentation_alpha/.venv-stardist/bin/python segmentation_alpha/run_stardist.py 
 | `results/` | Generated CSVs and figures |
 | `src/fus/orientation.py`, `src/fus/rois.py` | napari tools: orientation clicks, review, finetuned target shapes |
 | `src/fus/archive.py` | Reads recordings straight out of `data/acoustic/US_Data.zip` (all 24 mice). The zip is the **only copy**: don't unpack it or keep extracted copies |
-| `src/fus/reconstruct.py` | Loose 3D stack of one animal's sections: alignment by clicks, spacing from the Allen atlas, Gaussian blending in depth |
 | `src/fus/cells.py` | Pipeline B: per-ROI cell counts and GFP+ fraction (StarDist via `scripts/stardist_segment.py`) |
 | `notebooks/` | `ingest_new_histology.ipynb` (per-animal workflow), `cell_pipeline_one_slice.ipynb` (A vs B on one slice), `view_slice.ipynb` (full-resolution viewer) |
-| `segmentation_alpha/` | Cell segmentation pilot and the model environments: `.venv-stardist-gpu` (used by `fus.cells`), `.venv-stardist` (CPU), `.venv` (Cellpose). See its README |
+| `segmentation_alpha/` | Cell segmentation pilot and its environment: `.venv-stardist-gpu` (used by `fus.cells` and the pilot); the CPU and Cellpose ones were removed 2026-11-29. See its README |
 | `burst_ml/` | Pre-registered burst-level models (`README.md`, own `.venv`) and the Mice 7–8 external test (`plan_external.md`, frozen fits). `bml.data` defaults to Mice 1–6 |
-| `final_model/` | **Exploratory, post hoc, not pre-registered:** BubbleBeat/BubbleGPS against 2nd-harmonic AUC, built 2026-11-29 after the Mice 7–8 labels existed. Its Mice 7–8 "external" numbers refit only the coefficients on Mice 1–6; the features and models were chosen with all eight mice visible, so don't quote them as an external test (`notes/current.md`) |
+| `final_model/` | **Exploratory, post hoc, not pre-registered:** BubbleBeat/BubbleGPS against 2nd-harmonic AUC, built 2026-11-29 after the Mice 7–8 labels existed. Its Mice 7–8 "external" numbers refit only the coefficients on Mice 1–6; the features and models were chosen with all eight mice visible, so don't quote them as an external test. `nested_check.py` tests the feature choice only (`notes/current.md`) |
+
+Code removed on 2026-11-29 (3D reconstruction, the 15-feature screen, the encoder and learners, the Cellpose
+comparison, the Mouse 2 join script) is in git tag `pre-simplification-2026-11-29`: `git show pre-simplification-2026-11-29:<path>`.
 
 ## Ground rules
 

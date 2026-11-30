@@ -10,6 +10,6 @@ never by hand.
 | `histology/mouse01_slots.csv` | Mouse 1, GFP-fit placement: every Mouse 1 number in `docs/` | `python -m fus.histology measure` |
 | `histology/mouse01_dose_vs_coverage.csv` | Mouse 1 dose join (GFP fit) | `scripts/mouse01_dose_vs_coverage.py` |
 | `histology/mouse01_benchmark.csv` | Hand placement scored against Mouse 1's answer key | `scripts/benchmark_mouse01.py` |
-| `histology/reconstruction/*.csv` | Mouse 2 section spacing from the atlas (the GIF it also makes is git-ignored) | `scripts/mouse02_reconstruction_3d.py` |
+| `histology/reconstruction/*.csv` | Mouse 2 section spacing from the atlas (the GIF it also makes is git-ignored) | removed 2026-11-29 (git tag `pre-simplification-2026-11-29`); kept as a record |
 | `acoustic_eda/` | Design, controller behaviour and noise floor over all 24 mice; its own README | `scripts/sonication_eda.py` |
-| `acoustic_features/` | Acoustic features vs delivery, model comparison; its own README | `scripts/acoustic_features_vs_delivery.py` |
+| `acoustic_features/` | Acoustic features vs delivery, model comparison; its own README | removed 2026-11-29 (git tag `pre-simplification-2026-11-29`); kept as a record |

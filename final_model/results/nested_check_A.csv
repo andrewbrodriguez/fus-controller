@@ -1,0 +1,4 @@
+pool,n_candidates,rmse_dose_only,rmse_selected,gain,null_mean,null_sd,p_perm,reading,apparent_dose_only,apparent_best,apparent_best_rmse,picks
+ALL (33 + dz1-8),41,0.91,0.851,0.0589,-0.0709,0.0993,0.0664,inconclusive,0.91,dz7_hh_wb_corr,0.8367,1:dz8_wb_on_hh_slope;2:dz7_hh_wb_corr;3:dz7_hh_wb_corr;4:dz7_hh_wb_corr;5:dz7_hh_wb_corr;6:dz7_hh_wb_corr;7:dz8_wb_on_hh_slope;8:dz7_hh_wb_corr
+DZ (final_model's 8),8,0.91,0.851,0.0589,-0.042,0.0551,0.0465,survives selection,0.91,dz7_hh_wb_corr,0.8367,1:dz8_wb_on_hh_slope;2:dz7_hh_wb_corr;3:dz7_hh_wb_corr;4:dz7_hh_wb_corr;5:dz7_hh_wb_corr;6:dz7_hh_wb_corr;7:dz8_wb_on_hh_slope;8:dz7_hh_wb_corr
+OLD (the 33),33,0.91,0.8971,0.0128,-0.0663,0.1007,0.1462,does not survive,0.91,frac_wb>1.1,0.8713,1:logsumex_wb;2:frac_wb>1.1;3:frac_wb>1.1;4:frac_wb>1.1;5:frac_wb>1.1;6:frac_wb>1.1;7:frac_wb>1.1;8:frac_wb>1.1

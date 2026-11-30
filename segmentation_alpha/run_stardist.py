@@ -1,6 +1,6 @@
 """StarDist (2D_versatile_fluo) on the NeuN channel of the pilot crop.
 
-    segmentation_alpha/.venv-stardist/bin/python segmentation_alpha/run_stardist.py [crop.ome.tif]
+    segmentation_alpha/.venv-stardist-gpu/bin/python segmentation_alpha/run_stardist.py [crop.ome.tif]
 
 Runs in its own environment (TensorFlow). With no argument it segments the 500 um
 crop into results/stardist_neun_labels.tif; given a crop, into

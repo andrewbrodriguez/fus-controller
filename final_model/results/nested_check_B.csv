@@ -1,0 +1,7 @@
+pool,chosen,inner_rmse_chosen,inner_rmse_dose_only,rank_dz7,rank_dz8,mouse,rmse_dose_only,rmse_chosen,replicates
+ALL,dz8_wb_on_hh_slope,0.8589,0.9267,2,1,7,0.9471,0.8493,True
+ALL,dz8_wb_on_hh_slope,0.8589,0.9267,2,1,8,0.8493,0.7798,True
+DZ,dz8_wb_on_hh_slope,0.8589,0.9267,2,1,7,0.9471,0.8493,True
+DZ,dz8_wb_on_hh_slope,0.8589,0.9267,2,1,8,0.8493,0.7798,True
+OLD,log_h2_top10,0.8904,0.9267,,,7,0.9471,1.1835,False
+OLD,log_h2_top10,0.8904,0.9267,,,8,0.8493,1.0114,False

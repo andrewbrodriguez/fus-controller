@@ -81,10 +81,39 @@ final_model/
 ├── dose_and_animal.py        # Piece 3: Dose curve & animal intercept calibration
 ├── trajectory_learner.py     # Piece 4: Within-mouse residual learners & Beta-Binomial predictive scorer
 ├── evaluate.py               # Piece 5: 8-fold LOAO + External M7-8 evaluation and comparison figures
+├── nested_check.py           # Selection check: does the sync gain survive choosing the feature inside the training folds (added 2026-11-29)
 └── results/
     ├── README.md             # Auto-generated quantitative summary report
     ├── ablation_scores.csv   # 8-fold LOAO headline metrics (B0 vs. BubbleBeat vs. BubbleGPS)
     ├── best_models_comparison.csv
     ├── best_models_fitted_params.json
+    ├── nested_check_A.csv    # Selection check, leave-one-mouse-out over Mice 1-8, with a permutation null
+    ├── nested_check_B.csv    # Selection check, choose on Mice 1-6, score Mice 7 and 8
     └── figures/              # Generated comparison plots (simple_comparison_vs_auc.png, fig1..fig4)
 ```
+
+---
+
+## 6. Does the sync gain survive selection? (`nested_check.py`, added 2026-11-29)
+
+`dz7` and `dz8` were found by screening 8 features on all 47 targets, so the LOAO numbers above do not pay for that
+choice. `python -m final_model.nested_check` repeats the within-mouse comparison with the feature chosen *inside the
+training folds*. The design and the reading rule are in the module docstring and were fixed before the first run. The
+numbers are in `results/nested_check_A.csv` (leave one mouse out over Mice 1-8, with a within-mouse permutation null of
+the whole procedure, 300 draws) and `results/nested_check_B.csv` (choose on Mice 1-6, score Mice 7 and 8).
+
+| Candidate pool | Within-mouse RMSE, dose only | + inner-selected | Gain | Permutation p | Reading (fixed in advance) |
+|---|---|---|---|---|---|
+| 41: the 33 earlier level/shape features + dz1-dz8 | 0.910 | 0.851 | +0.059 | 0.066 | inconclusive |
+| 8: dz1-dz8 | 0.910 | 0.851 | +0.059 | 0.047 | survives selection |
+| 33: the earlier features alone | 0.910 | 0.897 | +0.013 | 0.146 | does not survive |
+
+- `dz7` is chosen in 6 of the 8 outer folds and `dz8` in the other 2, in both pools that contain them.
+- The best single feature judged on the same data it was chosen on (`dz7`) scores 0.837, so selection costs about 0.014
+  here. For the earlier features on Mice 1-6 it cost 0.110 (best apparent 0.890, chosen inside the loop 1.000).
+- Chosen from Mice 1-6 alone among the 41, `dz8` ranks first and `dz7` second, and adding `dz8` improves both held-out
+  mice (Mouse 7 0.947 to 0.849, Mouse 8 0.849 to 0.780). The earlier features' pick (`log_h2_top10`) gets worse in both.
+
+**Scope.** This tests the choice of *feature*. It does not test the search over model forms (M6-M13), the ridge
+settings, the animal-level `u3` term or the site prior, and the dz family entered the pool because it had been flagged
+after looking at all eight mice. The gain is modest: within-mouse RMSE falls 6.5%.

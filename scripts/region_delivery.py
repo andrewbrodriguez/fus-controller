@@ -21,7 +21,7 @@ Caveats (also in the README this writes):
 - The lab's suggestions came from viewing these same animals, so agreement here is not an
   independent replication. Mouse 6 (measured 2026-11-16) is the only clean test.
 - "Region" is the planned target, not the tissue in the section: sections sit ~1.7-2.7 mm
-  deep (``fus.reconstruct``), above most focal centres (2.9-3.7 mm).
+  deep (``fus.reconstruct``, removed 2026-11-29; git tag ``pre-simplification-2026-11-29``), above most focal centres (2.9-3.7 mm).
 - n is 5-6 mice per contrast.
 
 Inputs: ``results/histology/slices/{cumulative_dose_delivery,slices_dose_delivery}.csv`` and
@@ -319,7 +319,7 @@ def write_readme(d, tt, slopes, pos, kw_p):
         "- The lab raised both questions after looking at these same animals' images, so agreement "
         "here is not independent. Mouse 6 was measured after the suggestion (2026-11-16) and is "
         "the only animal that tests them cleanly.",
-        "- \"Region\" is the planned target. Sections sit ~1.7-2.7 mm deep (`fus.reconstruct`), "
+        "- \"Region\" is the planned target. Sections sit ~1.7-2.7 mm deep (`fus.reconstruct`, removed 2026-11-29; git tag `pre-simplification-2026-11-29`), "
         "above most focal centres (2.9-3.7 mm; thalamic ones deepest), so the tissue in a T3/T6 ROI "
         "may not be thalamus.",
         "- From Mouse 2 on, position = firing order: T1 is always fired first and T4 fourth, so the "

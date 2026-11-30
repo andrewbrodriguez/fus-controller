@@ -196,7 +196,7 @@ still cover their no-effect values. Dose still beats no-dose (+5.77, SE 1.78), a
 ### Exploratory: one encoder over every burst spectrum (not pre-registered)
 
 Andrew's idea, 2026-11-18: compress the whole sonication record into a small latent space and
-predict delivery from that. The design is in the docstring of `bml/encoder.py`, written before
+predict delivery from that. The design was in the docstring of `bml/encoder.py` (removed 2026-11-29; git tag `pre-simplification-2026-11-29`), written before
 any model saw delivery, and run once as written
 ([`results/exploratory_encoder/`](results/exploratory_encoder/README.md)). Each sonicating
 burst's spectrum (80 bands over 0.2–2.5 MHz, band sum and peak, plus drive voltage: 161
@@ -232,7 +232,7 @@ cumulative 2nd harmonic, and the mouse sets the level.
 ### Exploratory: standard supervised learners (not pre-registered)
 
 The next question, also 2026-11-18: skip the latent and train ordinary learners straight on
-delivery. `bml/learners.py` fixes eight scikit-learn learners and three feature sets before the
+delivery. `bml/learners.py` (removed 2026-11-29; same tag) fixed eight scikit-learn learners and three feature sets before the
 first run and reports all of them
 ([`results/exploratory_learners/`](results/exploratory_learners/README.md)). The learners are a
 dose line, ridge, lasso, random forest, gradient boosting, a neural net (MLP 32-16), a Gaussian

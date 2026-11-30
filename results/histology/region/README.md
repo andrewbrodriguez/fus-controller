@@ -52,6 +52,6 @@ Over mice 2-24 dose doesn't differ by position (Kruskal-Wallis p = 0.76), but in
 ## Caveats
 
 - The lab raised both questions after looking at these same animals' images, so agreement here is not independent. Mouse 6 was measured after the suggestion (2026-11-16) and is the only animal that tests them cleanly.
-- "Region" is the planned target. Sections sit ~1.7-2.7 mm deep (`fus.reconstruct`), above most focal centres (2.9-3.7 mm; thalamic ones deepest), so the tissue in a T3/T6 ROI may not be thalamus.
+- "Region" is the planned target. Sections sit ~1.7-2.7 mm deep (`fus.reconstruct`, removed 2026-11-29; git tag `pre-simplification-2026-11-29`), above most focal centres (2.9-3.7 mm; thalamic ones deepest), so the tissue in a T3/T6 ROI may not be thalamus.
 - From Mouse 2 on, position = firing order: T1 is always fired first and T4 fourth, so the T1-T4 gap could be firing order rather than side. Their doses in the imaged mice are about equal (0.84 vs 0.98 mean).
 - 7-8 mice per contrast; three region contrasts and three pairs were tested per measure, uncorrected.

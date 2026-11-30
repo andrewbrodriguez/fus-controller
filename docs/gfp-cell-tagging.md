@@ -89,9 +89,10 @@ percentile suggests some of its extras are fragments or dim out-of-focus blobs.
 **StarDist was chosen for speed.** This compares the models with each other; neither has
 been scored against a hand count.
 
-Each model runs in its own environment inside `segmentation_alpha/`: `.venv` holds
-PyTorch and Cellpose, and `.venv-stardist` holds TensorFlow and StarDist. Both are
-git-ignored.
+The two models ran in their own environments inside `segmentation_alpha/` (`.venv` for PyTorch and
+Cellpose, `.venv-stardist` for TensorFlow and StarDist). Both were removed on 2026-11-29 to free disk; StarDist
+now runs in `.venv-stardist-gpu` (`segmentation_alpha/README.md`), and the Cellpose code is in git tag
+`pre-simplification-2026-11-29`.
 
 ## Caveats
 
@@ -153,14 +154,13 @@ On Mouse 2 `slide04_s3`, the cell counts per ROI are unchanged by the speedups (
 
 ```bash
 .venv/bin/python segmentation_alpha/make_crop.py 3000
-segmentation_alpha/.venv-stardist/bin/python segmentation_alpha/run_stardist.py \
+segmentation_alpha/.venv-stardist-gpu/bin/python segmentation_alpha/run_stardist.py \
     segmentation_alpha/mouse02_slide04_s3_T3_3000um.ome.tif
 .venv/bin/python segmentation_alpha/gfp_tagging.py segmentation_alpha/mouse02_slide04_s3_T3_3000um.ome.tif
 .venv/bin/python segmentation_alpha/export_figures.py        # the two images above
-.venv/bin/python segmentation_alpha/compare_models.py        # needs run_cellpose.py output
 ```
 
 `segmentation_alpha/gfp_tagging.ipynb` does the first three steps when anything is missing,
-and opens the result in napari. Setting up the two environments:
-`python3.12 -m venv segmentation_alpha/.venv && segmentation_alpha/.venv/bin/pip install cellpose packaging tifffile`,
-and the same with `.venv-stardist` and `stardist tensorflow tifffile`.
+and opens the result in napari. The environment is `segmentation_alpha/.venv-stardist-gpu` (setup in
+`segmentation_alpha/README.md`). The Cellpose comparison code (`run_cellpose.py`, `compare_models.py`) was removed on
+2026-11-29 (git tag `pre-simplification-2026-11-29`); its results stay in `segmentation_alpha/results/`.

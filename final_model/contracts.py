@@ -81,7 +81,7 @@ def smoothed_logit(k: np.ndarray | pd.Series, n: np.ndarray | pd.Series) -> np.n
 
 
 def clip_logit(frac: np.ndarray | pd.Series, eps: float = 1e-3) -> np.ndarray:
-    """Clipped logit ``logit(clip(frac, eps, 1 - eps))`` matching ``burst_ml/bml/learners.py``."""
+    """Clipped logit ``logit(clip(frac, eps, 1 - eps))`` matching the removed ``burst_ml/bml/learners.py`` (git tag ``pre-simplification-2026-11-29``)."""
     p = np.clip(np.asarray(frac, dtype=np.float64), eps, 1.0 - eps)
     return np.asarray(scipy.special.logit(p), dtype=np.float64)
 

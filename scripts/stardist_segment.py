@@ -2,7 +2,7 @@
 
 Runs in the StarDist environment, not the project's (TensorFlow lives only there):
 
-    segmentation_alpha/.venv-stardist/bin/python scripts/stardist_segment.py \\
+    segmentation_alpha/.venv-stardist-gpu/bin/python scripts/stardist_segment.py \\
         --channel 3 crop1.ome.tif labels1.tif [crop2.ome.tif labels2.tif ...]
 
 `fus.cells` calls this; the model loads once for all crops. Settings match the

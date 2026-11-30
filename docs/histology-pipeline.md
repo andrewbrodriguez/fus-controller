@@ -317,7 +317,7 @@ turned 180°.
    12 are probably two offset series of 6, with some sections adjacent.
    The order on the slides, the starting depth, and Mouse 1's protocol are still unknown, so
    which sections fall inside the 3 mm focal column is still unknown.
-   `fus.reconstruct` still uses its 250 µm default.
+   The 3D reconstruction (`fus.reconstruct`, removed 2026-11-29; git tag `pre-simplification-2026-11-29`) used a 250 µm default.
 2. **What the FITC-only signal is** at target 6 (autofluorescence, blood, or failed
    staining).
 3. **Imaging settings** — not fixed across slides or animals (accepted 2026-10-19). Compare
