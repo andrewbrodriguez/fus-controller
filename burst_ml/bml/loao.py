@@ -17,7 +17,7 @@ import pandas as pd
 from scipy.special import logsumexp
 
 from .data import subset
-from .models import MODELS, Spec, loglik, make_model
+from .models import Spec, loglik, make_model
 
 
 def fit(spec: Spec, d: dict, seed: int = 0, chains: int = 4, warmup: int = 1000,

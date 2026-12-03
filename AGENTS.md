@@ -37,7 +37,6 @@ Jupyter kernel: **Python 3.12 (fus-research .venv)**.
 # napari review). Finetuning is separate (napari; GUI, run it yourself):
 .venv/bin/python scripts/finetune_rois.py             # every kept section, all mice
 .venv/bin/python scripts/finetune_rois.py --mouse 6   # one animal
-.venv/bin/python scripts/rank_sections.py --mouse 6   # rank one animal's sections by quality
 # The pieces, for reference:
 .venv/bin/python -m fus.histology export data/histology/Mouse_02/Control_02_Slide_01.vsi \
     data/processed/histology/Mouse_02/ds4 --prefix slide01
@@ -55,7 +54,6 @@ Jupyter kernel: **Python 3.12 (fus-research .venv)**.
 .venv/bin/python scripts/reference_target.py           # the constant 120-burst/0.75 treatment, all mice (run after the line above)
 .venv/bin/python scripts/region_delivery.py           # delivery by brain region, dose-adjusted (run after slices_dose_delivery.py; ~1 min)
 .venv/bin/python scripts/dose_delivery_by_region.py   # every target on one axis, dose vs delivery, coloured by region (run after the two above)
-.venv/bin/python scripts/top_k_sections.py          # dose vs delivery from each mouse's top-k ranked sections (needs data/section_quality.csv)
 .venv/bin/python scripts/leave_one_out.py           # pooled dose vs delivery without each mouse, then without each target
 .venv/bin/python scripts/mouse_effect.py            # within-mouse trends, mouse-to-mouse levels, levels vs acoustics (reads the zip; ~10 s)
 (cd burst_ml && .venv/bin/python -m bml.run)        # pre-registered burst models, LOAO on Mice 1-6 (~20 min; --force after labels change). bml.data is pinned to Mice 1-6 (PREREGISTERED_MICE) although the labels file now holds 8; mice=None is the later pooled step

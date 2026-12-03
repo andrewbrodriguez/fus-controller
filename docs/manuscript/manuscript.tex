@@ -1,0 +1,365 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[margin=0.72in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+
+\setlength{\columnsep}{0.24in}
+\setlength{\emergencystretch}{2em}
+\captionsetup{font=small,labelfont=bf}
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 2pt}{4pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt minus 1pt}{2pt plus 1pt}
+\setlist{nosep,leftmargin=1.4em}
+
+\title{\Large\textbf{Mapping Acoustic Emissions to Neuronal AAV Transduction During Focused-Ultrasound Blood--Brain Barrier Opening: Dual-Pipeline Histology, Pre-Registered External Validation, and Closed-Loop Implications}}
+
+\author{
+  Andrew Rodriguez\textsuperscript{1,2} \quad and \quad Nicholas Todd\textsuperscript{2}\\[4pt]
+  \footnotesize\textsuperscript{1}School of Engineering and Applied Sciences, Harvard University, Cambridge, MA, USA\\
+  \footnotesize\textsuperscript{2}Focused Ultrasound Laboratory, Dept.\ of Radiology, Brigham and Women's Hospital, Harvard Medical School, Boston, MA, USA
+}
+\date{Draft Manuscript --- December 3, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent\textbf{Objective:} Focused ultrasound (FUS) combined with circulating microbubbles transiently opens the blood--brain barrier (BBB) for non-invasive adeno-associated virus (AAV) gene delivery, yet translating passive cavitation detector (PCD) emissions into quantitative neuronal transduction remains challenging. We developed an end-to-end acoustic-to-histology measurement pipeline, evaluated whether burst-level acoustic dynamics improve prediction beyond cumulative second-harmonic area under the curve (AUC) in a pre-registered external test, and audited exploratory post-hoc models for controller confounds.
+
+\noindent\textbf{Methods:} Across eight mice (43 histological sections, 48 stereotactic targets, 47 sonicated at 837\,kHz across two surgery days), we quantified anti-GFP delivery in identical hand-finetuned regions of interest (ROIs; 1.74\,mm tissue diameter) using both pixel coverage (Pipeline~A) and StarDist-segmented neuronal transduction fraction ($\Sigma\mathrm{GFP}^+ \div \Sigma\mathrm{NeuN}$, Pipeline~B). Seven hierarchical Beta-Binomial models spanning cumulative log-dose, Emax saturation, time-weighted bursts, per-burst power, and sub/ultra/broadband bands were fit on Mice~1--6 ($N=35$), frozen, and scored once on an untouched external cohort (Mice~7--8, $N=12$).
+
+\noindent\textbf{Results:} Pipelines~A and~B agreed closely ($r=0.97$, 258 ROIs). Higher second-harmonic dose predicted higher neuronal transduction within every animal ($r=+0.62$ to $+0.95$; pooled $r=+0.62$, Spearman $\rho=+0.69$; shared logit--log-dose slope $\beta_1=1.50$, repeated-measures $r=+0.69$), while between-mouse baseline transduction at unit dose spanned 7--36\%. On the pre-registered Mice~7--8 external test, hierarchical log-dose outperformed no-dose ($\Delta\mathrm{elpd}=+1.24$ and $+3.38$), achieved calibrated intervals (12/12 within 90\% predictive intervals; mean PIT $=0.49$), ordered targets ($\rho=+0.49, +0.83$), and replicated the burst-record null (all burst-level models scored negatively against log-dose). Exploratory post-hoc analysis identified apparent gains from within-mouse harmonic--wideband burst correlation ($r=+0.41$), but a controller-confound audit revealed this signal is largely a proxy for wideband safety-interlock events (9/47 targets; $+0.72$ logit over-delivery, $r=+0.400, p=0.005$) and voltage ramping rather than steady-state cavitation synchronization.
+
+\noindent\textbf{Conclusion:} Cumulative second-harmonic log-dose with a hierarchical animal offset provides a calibrated, externally validated baseline for FUS-mediated AAV delivery. While animal-to-animal baseline variability currently precludes guaranteeing an exact absolute transduction percentage in a new mouse, wideband-interlock over-delivery and stereotactic site contrasts represent concrete leads for prospective testing in next-generation closed-loop controllers.
+\end{abstract}
+
+% ============================================================================
+\section{Introduction}
+% ============================================================================
+
+Adeno-associated virus (AAV) vectors are a leading platform for central nervous system gene therapy, but systemic delivery is severely restricted by the blood--brain barrier (BBB). Low-intensity focused ultrasound (FUS) paired with intravenous microbubbles non-invasively and reversibly disrupts the BBB at targeted brain coordinates~\cite{mcdannold2006,oreilly2012,konofagou2012}. During sonication, oscillating microbubbles radiate acoustic emissions---harmonics ($2f_0, 3f_0$), sub- and ultraharmonics ($0.5f_0, 1.5f_0, 2.5f_0$), and broadband inertial cavitation noise---which are recorded by a passive cavitation detector (PCD) and used in real time to modulate drive voltage~\cite{sun2017}.
+
+In practice, closed-loop FUS controllers typically regulate the second harmonic ($2f_0$) within a target band while monitoring broadband/wideband emissions as a safety interlock against inertial cavitation and microhemorrhage. Cumulative second-harmonic emission---the area under the curve (AUC) summed across bursts---is widely used as an acoustic dose proxy. However, three practical questions remain open for quantitative AAV delivery:
+\begin{enumerate}
+  \item \textbf{Measurement consistency:} How closely do fast pixel-coverage histology metrics agree with single-neuron transduction fractions across whole-slide fluorescence scans?
+  \item \textbf{Beyond cumulative AUC:} Does the full burst-by-burst acoustic record---burst timing, per-burst intensity distribution, or secondary spectral bands---improve out-of-sample prediction of neuronal transduction in an unseen animal beyond cumulative second-harmonic AUC?
+  \item \textbf{Generalization across animals and days:} How well do hierarchical dose--delivery models calibrated on one cohort predict delivery, uncertainty intervals, and target rankings in new animals treated on a separate surgery day?
+\end{enumerate}
+
+To address these questions rigorously, we built a reproducible Python acoustic-and-histology pipeline, evaluated a pre-registered family of hierarchical Beta-Binomial burst models on Mice~1--6 with a frozen external test on Mice~7--8, and performed an exploratory post-hoc ML study accompanied by a controller-confound audit. Finally, we outline how the validated dose--delivery model and prospective telemetry integrate into the lab's next-generation MATLAB controller (\texttt{NewScopeTool/ScopeTool\_Decider.m}).
+
+% ============================================================================
+\section{Materials and Methods}
+% ============================================================================
+
+\subsection{FUS Sonication Protocol and Acoustic Extraction}
+Twenty-four mice underwent multi-target FUS-BBB opening using an 837\,kHz transducer across six fixed stereotactic coordinates (\texttt{T1--T6}: anterior striatum, lateral striatum/cortex, and bilateral thalamus) while receiving systemic microbubbles and AAV9-GFP. Each target was sonicated with a closed-loop PCD controller monitoring the second harmonic ($2f_0 = 1.674$\,MHz) and a wideband safety channel ($1.700$\,MHz; interlock threshold $0.1$). Target protocols varied burst count ($55$--$450$ bursts, median $100$) and harmonic goal ($0.4$--$1.5$) to span wide acoustic doses and contrast few-intense versus many-weak burst schedules (37 target pairs within 15\% of equal dose but $\ge 1.5\times$ apart in burst count). Every animal included one constant \textbf{reference target} (120 programmed bursts at harmonic goal $0.75$) to assess inter-animal variability. Eight brains from two surgery days (Mice~1--6 on Day~1; Mice~7--8 on Day~2) have been sectioned, stained, and quantified; Mouse~1 \texttt{T3} served as an unsonicated control ($0$ dose, $1.0\%$ GFP$^+$), leaving 47 sonicated targets across 48 total target measurements.
+
+Raw PCD recordings are stored in a single 48.6\,GB archive (\texttt{US\_Data.zip}) read directly in memory without unpacking (\texttt{src/fus/archive.py}). We ported the laboratory's MATLAB harmonic extraction routine (\texttt{nt\_ExtractHarmonicData.m}) to Python (\texttt{src/fus/extract.py}) and verified exact agreement to four decimal places across all 138 targets of Mice~2--24. Because the legacy summary spreadsheet contained rotated rows for Mouse~1 and fixed voltage-scaled constants for pressure and mechanical index ($\mathrm{MPa} = 4.05\,V$, $\mathrm{MI} = \mathrm{MPa}/\sqrt{0.837}$), all doses and burst features were extracted directly from raw waveforms. Recording-to-target mapping followed acquisition timestamps (\texttt{TargetN} $\to$ position $N$ for Mice~2--24; for Mouse~1's operator deviation, \texttt{T1} summed \texttt{Target1--3} and \texttt{T2} used \texttt{Target2\_Repeat}).
+
+\subsection{Dual-Pipeline Whole-Slide Histology Quantification}
+Coronal whole-slide fluorescence scans (\texttt{.vsi}, Olympus VS200; 250\,$\mu$m assumed section spacing) were exported via QuPath~0.7 into per-section OME-TIFFs at $4\times$ downsampling ($1.3\,\mu\text{m/px}$) for orientation and pixel analysis, and at native resolution ($0.325\,\mu\text{m/px}$) for cell segmentation. All delivery measurements used the anti-GFP stain (TRITC) rather than native GFP (FITC) to avoid autofluorescence and quenching artifacts; neuronal nuclei were stained with NeuN (CY5).
+
+Because mounted sections occur at arbitrary rotations and the six-target geometry is nearly $180^\circ$-symmetric, orientation cannot be inferred from GFP fluorescence without leaking the delivery outcome into ROI placement. Instead, a human operator clicked each section's \emph{center}, \emph{front}, and \emph{notch side} in a custom \texttt{napari} interface (\texttt{src/fus/orientation.py}), mapping template slots to stereotactic targets \texttt{T1--T6} via chirality (\texttt{is\_mirrored}). Target ellipses (nominal radius $1.0$\,template mm $\times 0.87$ tissue shrinkage $= 1.74$\,mm tissue diameter) were then hand-finetuned per section (\texttt{src/fus/rois.py}) across all 43 kept sections of Mice~1--8 (kept sections per mouse: M1~4, M2~12, M3~4, M4~4, M5~3, M6~7, M7~5, M8~4).
+
+Delivery was quantified two independent ways inside the exact same ROIs:
+\begin{itemize}
+  \item \textbf{Pipeline~A (Pixel coverage, \texttt{fus.histology}):} Fraction of tissue pixels inside each ROI exceeding $5\sigma_{\text{noise}}$ above local background in the TRITC channel, integrated across slices as $\Sigma(\text{coverage} \times \text{ROI tissue area})$.
+  \item \textbf{Pipeline~B (Single-neuron transduction, \texttt{fus.cells}):} Full-resolution ROI crops were segmented for NeuN$^+$ neurons using StarDist~2D~\cite{schmidt2018}. Each cell was scored by its mean TRITC intensity expressed as \emph{fold over that slice's tissue median background} (compensating for multi-fold inter-animal staining variation; a fixed absolute threshold falsely tagged 5--14\% of Mouse~1's unsonicated control). Cells exceeding $4.05\times$ slice background were classified as GFP$^+$. Summing across all kept sections of an animal yields the self-normalized neuronal transduction fraction:
+  \begin{equation}
+    p_{ij} = \frac{k_{ij}}{n_{ij}} = \frac{\sum_{s \in \mathcal{S}_j} \text{GFP}^+_{ijs}}{\sum_{s \in \mathcal{S}_j} \text{NeuN}_{ijs}},
+    \label{eq:gfp_frac}
+  \end{equation}
+  where $i \in \{1,\dots,6\}$ indexes target and $j \in \{1,\dots,8\}$ indexes animal.
+\end{itemize}
+
+\subsection{Pre-Registered Hierarchical Burst Models (\texttt{burst\_ml})}
+To test whether burst-level acoustic dynamics improve out-of-sample delivery prediction over cumulative second-harmonic AUC, we pre-registered seven Bayesian hierarchical Beta-Binomial models in NumPyro (\texttt{burst\_ml/bml/models.py}):
+\begin{equation}
+  k_{ij} \sim \mathrm{BetaBinomial}\!\left(n_{ij},\; p_{ij}\phi,\; (1 - p_{ij})\phi\right),
+  \label{eq:bb}
+\end{equation}
+with $\mathrm{logit}(p_{ij}) = \eta_{ij}$ parameterized across an explicit complexity ladder:
+\begin{itemize}
+  \item \textbf{M1 (Animal-only null):} $\eta_{ij} = \beta_0 + a_j$, $a_j \sim \mathcal{N}(0, \sigma_a^2)$.
+  \item \textbf{M2 (Pooled log-dose):} $\eta_{ij} = \beta_0 + \beta_1 \log d_{ij}$ (no animal offset).
+  \item \textbf{M3a (Hierarchical logit--log-dose baseline):} $\eta_{ij} = \beta_0 + a_j + \beta_1 \log d_{ij}$.
+  \item \textbf{M3b (Hierarchical Emax saturation):} Four-parameter Hill/Emax curve in $d_{ij}$ with animal offset $a_j$.
+  \item \textbf{M4 (Time-weighted bursts):} Replaces raw sum $\sum_t h_{2,t}$ with exponential time-weighted effective dose over burst index $t$.
+  \item \textbf{M5a (Per-burst power):} Replaces $\sum_t h_{2,t}$ with $\sum_t h_{2,t}^\gamma$ to test whether few intense bursts outperform many weak bursts at equal AUC.
+  \item \textbf{M5b (Per-burst power + secondary bands):} Adds subharmonic, ultraharmonic, and broadband burst energy terms.
+\end{itemize}
+
+All models were evaluated via strict Leave-One-Animal-Out (LOAO) cross-validation using joint expected log predictive density ($\mathrm{elpd}_{\mathrm{LOAO}}$), integrating over a fresh animal random effect $a_{\text{new}} \sim \mathcal{N}(0, \sigma_a^2)$ for each held-out mouse~\cite{vehtari2017}. Predictive calibration was assessed by 50\%/90\% posterior predictive interval coverage and the probability integral transform (PIT), defined as the predictive CDF evaluated at each observed count $k_{ij}$ (uniform on $[0,1]$ with mean $0.50$ under perfect calibration). By pre-registered decision rule, a model beats \textbf{M3a} only if $\Delta\mathrm{elpd} > 0$ and $\Delta / \mathrm{SE} > 2$.
+
+Prior to downloading Mice~7--8 histology, posterior draws from Mice~1--6 ($N=35$) and target-level predictions for Mice~7--8 ($N=12$) were frozen and committed (\texttt{burst\_ml/plan\_external.md}). Seven pre-registered questions were scored once upon measurement: primary tests \textbf{P1} (dose beats no-dose), \textbf{P2} (50\%/90\% interval calibration and PIT), and \textbf{P3} (within-mouse Spearman rank ordering), plus secondary tests \textbf{S1} (burst-record null replication), \textbf{S2} (high-dose saturation at M7~T3 and M8~T2), \textbf{S3} (site contrasts $\mathrm{T1}<\mathrm{T4}$ and $\mathrm{T6}<\mathrm{T3}$), and \textbf{S4} (surgery-day baseline shift). Two protocol deviations were documented transparently: written exclusion reasons for the 13 dropped Mice~7--8 sections (none of which were ever clicked or measured) and formal \texttt{napari} review~$\checkmark$ flags on the 9 kept sections were pending at the time of scoring; a post-hoc template-only sensitivity check (\texttt{scripts/external\_template\_sensitivity.py}) was run to assess sensitivity to hand-finetuned ROIs.
+
+\subsection{Exploratory Post-Hoc Models and Controller-Confound Audit (\texttt{final\_model})}
+Following Mice~7--8 scoring, we conducted an exploratory, non-pre-registered study (\texttt{final\_model/}) to investigate why standard pooled ML models lose to \textbf{M3a} and whether any additional signal exists in the full acoustic record. Because both features and model architectures were chosen with all eight mice visible, any Mice~7--8 split in \texttt{final\_model} refits only regression coefficients and is \emph{not} an independent external test; only \texttt{burst\_ml} constitutes the pre-registered external validation. Across Mice~1--8, between-mouse intercepts account for 26.6\% of total logit variance, causing uncentered multi-feature learners to memorize mouse identity. We therefore formulated an orthogonal three-level decomposition:
+\begin{equation}
+  \eta_{ij} = \underbrace{\beta_0 + \hat{a}_j(u_{3,j})}_{\text{Animal baseline}} + \underbrace{\beta_1 \log d_{ij}}_{\text{2nd-harm.\ AUC}} + \underbrace{g(\Delta \mathbf{x}_{ij})}_{\text{Within-mouse residual}},
+  \label{eq:decomp}
+\end{equation}
+where $\Delta \mathbf{x}_{ij} = \mathbf{x}_{ij} - \bar{\mathbf{x}}_j$ is centered on each mouse's six-target mean so the unknown animal intercept cancels algebraically. Two candidate models were compared against linear log-dose (\texttt{B0\_linear\_dose}):
+\begin{itemize}
+  \item \textbf{BubbleBeat} (purely acoustic): Adds within-mouse centered online harmonic--wideband burst correlation ($\Delta z_7 = \Delta\mathrm{corr}_t(\mathrm{HH}_t,\mathrm{WB}_t)$) and coupling slope ($\Delta z_8 = \Delta\log_{10}[\mathrm{Cov}(\mathrm{HH},\mathrm{WB})/\mathrm{Var}(\mathrm{HH})]$) via nested-LOAO Ridge regression, plus an animal-level post-ramp harmonic tracking term ($u_{3,j} = \text{mean}(\mathrm{HH}_{\text{plateau}}/\text{goal})$).
+  \item \textbf{BubbleGPS} (acoustics + stereotactic site): Combines $\Delta z_7$, $\Delta z_8$, and a training-fold Empirical-Bayes target-position prior ($\Delta\hat{\delta}_{\text{pos}(ij)}$, $\lambda_{\text{pos}}=4$) into a single latent dimension via 1-component Partial Least Squares (PLS1).
+\end{itemize}
+
+To guard against post-hoc optimism, we subjected both models to two strict internal audits: (i)~a nested 41-feature selection permutation test (\texttt{final\_model/nested\_check.py}; 300 residual permutations pooling $\Delta z_1$--$\Delta z_8$ with 33 earlier level/shape features) and (ii)~a \textbf{controller-confound audit} testing whether $\Delta z_7/\Delta z_8$ survive controlling for wideband safety-interlock triggers (\texttt{interlock}), post-ramp non-interlock bursts ($\mathrm{WB}<0.1$), burst-by-burst drive voltage ($V_t$), and first differences ($\Delta\mathrm{HH}_t, \Delta\mathrm{WB}_t$).
+
+% ============================================================================
+\section{Results}
+% ============================================================================
+
+\subsection{Dual-Pipeline Histology Agreement}
+Across 258 target ROIs spanning all 43 kept sections of Mice~1--8, Pipeline~A (anti-GFP pixel coverage) and Pipeline~B (StarDist NeuN$^+$ GFP$^+$ cell fraction) agreed tightly ($r = 0.97$, $p < 10^{-150}$; Fig.~\ref{fig:pipelines}). Within individual sections, Spearman rank correlation between dose and delivery was positive in 28/28 clear slices on Pipeline~A (median $\rho = +0.60$) and 27/28 on Pipeline~B (median $\rho = +0.71$). Because Pipeline~B's $\Sigma\mathrm{GFP}^+ \div \Sigma\mathrm{NeuN}$ directly measures transduced neuronal fraction without requiring per-animal rescaling, it serves as the primary biological outcome below.
+
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}[b]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{../../docs/figures/mouse01-example.png}
+    \caption{Representative coronal section with oriented T1--T6 ROIs and anti-GFP signal.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{../../results/histology/slices/pixels_vs_cells.png}
+    \caption{Pipeline~A (pixel coverage) vs.\ Pipeline~B (StarDist GFP$^+$ cell fraction), $r=0.97$.}
+  \end{subfigure}
+  \caption{\textbf{Dual-pipeline whole-slide histology quantification.} (a)~Representative whole-slide fluorescence section showing stereotactic target ROIs (\texttt{T1--T6}, 1.74\,mm tissue diameter) placed via human orientation clicks without fitting to GFP. (b)~Across 258 ROIs from 43 sections (Mice~1--8), anti-GFP pixel coverage (Pipeline~A) and StarDist-segmented neuronal transduction fraction (Pipeline~B) agree at $r=0.97$.}
+  \label{fig:pipelines}
+\end{figure*}
+
+\subsection{Cumulative Dose--Delivery Relationship Across Eight Mice}
+Across all 48 targets (Mice~1--8, including Mouse~1's unsonicated control \texttt{T3}), cumulative second-harmonic dose strongly predicted neuronal AAV delivery (Table~\ref{tab:eight_mice} and Fig.~\ref{fig:pooled}). Within every individual animal, $\Sigma\mathrm{GFP}^+ \div \Sigma\mathrm{NeuN}$ correlated positively with dose ($r = +0.62$ to $+0.95$; M1~$+0.72$, M2~$+0.83$, M3~$+0.85$, M4~$+0.69$, M5~$+0.79$, M6~$+0.62$, M7~$+0.77$, M8~$+0.95$). Pooled across all eight animals, $\Sigma\mathrm{GFP}^+ \div \Sigma\mathrm{NeuN}$ achieved Pearson $r = +0.62$ ($p = 2.4\times 10^{-6}$) and Spearman $\rho = +0.69$; animal-mean-rescaled pixel area ($r = +0.66, \rho = +0.69$) and rescaled GFP$^+$ cell counts ($r = +0.61, \rho = +0.68$) gave nearly identical relationships.
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Cumulative dose--delivery summary across Mice~1--8 (43 sections, 48 targets; 47 sonicated).}}
+  \label{tab:eight_mice}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    \textbf{Pipeline} & \textbf{Measure} & \textbf{$N$} & \textbf{$r$} & \textbf{$\rho$} \\
+    \midrule
+    A (pixels) & Area $\div$ animal mean & 48 & $+0.66$ & $+0.69$ \\
+    A (pixels) & Area $\div$ mean (no ctrl) & 47 & $+0.64$ & $+0.67$ \\
+    B (cells)  & GFP$^+$ $\div$ animal mean & 48 & $+0.61$ & $+0.68$ \\
+    \textbf{B (cells)} & \textbf{$\Sigma\mathrm{GFP}^+ \div \Sigma\mathrm{NeuN}$ (primary)} & \textbf{48} & \textbf{$+0.62$} & \textbf{$+0.69$} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}[b]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{../../results/histology/slices/pooled_gfp_fraction.png}
+    \caption{Pooled $\Sigma\mathrm{GFP}^+ \div \Sigma\mathrm{NeuN}$ vs.\ cumulative second-harmonic dose.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{../../results/histology/mouse_effect/within_mouse_trend.png}
+    \caption{Within-mouse logit--log-dose trends (shared slope $\beta_1 = 1.50$).}
+  \end{subfigure}
+  \caption{\textbf{Eight-mouse dose--delivery relationship (47 sonicated targets + 1 control).} (a)~Pooled neuronal transduction rises monotonically with cumulative second-harmonic dose ($r=+0.62, \rho=+0.69$); Mice~7--8 high-dose targets ($2.82, 3.23$) reach 59--60\% GFP$^+$, showing Mouse~6~T6 (17.1\% at dose 3.33) was an outlier rather than a general plateau. (b)~Within-mouse logit--log-dose fits share a consistent slope ($\beta_1 = 1.50$, 90\% CI $1.06$--$1.93$; repeated-measures $r=+0.69$), while between-mouse intercepts span 7\% (Mouse~3) to 36\% (Mouse~2) at unit dose.}
+  \label{fig:pooled}
+\end{figure*}
+
+In the hierarchical shared-slope fit (\texttt{scripts/mouse\_effect.py}), within-mouse logit transduction scaled steeply with log-dose ($\beta_1 = 1.50$, 90\% CI $1.06$--$1.93$; repeated-measures $r = +0.69$, $\mathrm{df}=38$), corresponding to $\approx 2.8\times$ higher transduction odds per doubling of cumulative second-harmonic dose. However, animal-level baseline transduction at unit dose ($d=1.0$) spanned more than a five-fold range from 7\% (Mouse~3) to 36\% (Mouse~2), accounting for 26.6\% of total logit variance. Across the eight mice, animal delivery level did not correlate significantly with the shared reference treatment's voltage ($r = -0.03$) or reference dose ($r = +0.20$). Leave-one-out sensitivity confirmed no single animal drove the pooled relationship on pixels ($|\Delta r| \le 0.06$); on cells, dropping Mouse~6---whose high-dose target \texttt{T6} ($d=3.33$) read 17.1\% and whose slope was $\approx 0.2\times$ the other animals---increased pooled linear $r$ from $+0.62$ to $+0.73$ ($p=0.046$), while $\rho$ moved only from $+0.69$ to $+0.71$.
+
+\subsection{Regional and Stereotactic Target Contrasts}
+Adjusting for acoustic dose across the 46 single-sonication targets of Mice~1--8 (excluding Mouse~1's three-sonication \texttt{T1} and unsonicated control \texttt{T3}; \texttt{scripts/region\_delivery.py}, 20{,}000 within-mouse permutations; Fig.~\ref{fig:region}), we found \textbf{no significant broad brain-region effect}: on Pipeline~B cells, dose-adjusted residuals were $+0.21$ logit in thalamus ($p=0.50$), $+0.00$ in anterior striatum ($p=0.99$), and $-0.21$ in lateral striatum/cortex ($p=0.50$), with consistent nulls on Pipeline~A ($p \ge 0.29$). By contrast, a specific stereotactic pair difference persisted: \textbf{T1 (right anterior striatum) delivered less than T4 (left anterior striatum) in 7/7 mice} with both single-sonication targets (cells $p=0.024$; pixels $p=0.077$). Because \texttt{T1} is always sonicated first in the session, anatomical hemisphere and firing order along the microbubble bolus remain confounded.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../../results/histology/region/region_delivery.png}
+  \caption{\textbf{Dose-adjusted delivery by brain region and stereotactic target pair (Mice~1--8).} Broad brain regions do not differ significantly at matched dose ($p \ge 0.29$), whereas \texttt{T1} delivers less than \texttt{T4} in 7/7 animals ($p=0.024$ cells).}
+  \label{fig:region}
+\end{figure}
+
+\subsection{Pre-Registered Burst Models and Mice 7--8 External Validation}
+On the Mice~1--6 training cohort ($N=35$, 6-fold LOAO; Table~\ref{tab:bml_loao} and Fig.~\ref{fig:bml}), the hierarchical logit--log-dose model (\textbf{M3a}) decisively beat the animal-only null (\textbf{M1}) by $\Delta\mathrm{elpd} = +7.15 \pm 1.83$ ($3.91\,\mathrm{SE}$). Crucially, \textbf{no more complex model beat M3a}: Emax saturation (\textbf{M3b}: $+0.03 \pm 0.64$), time-weighted bursts (\textbf{M4}: $+0.41 \pm 1.39$), per-burst power (\textbf{M5a}: $-0.23 \pm 0.83$), and per-burst power plus sub/ultra/broadband bands (\textbf{M5b}: $-0.53 \pm 0.94$) all fell well below the pre-registered $2\,\mathrm{SE}$ threshold.
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Pre-registered 6-fold LOAO comparison on Mice~1--6 ($N=35$, \texttt{burst\_ml}).} Decision rule: beats M3a only if $\Delta > 0$ and $\Delta/\mathrm{SE} > 2$.}
+  \label{tab:bml_loao}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Model} & \textbf{$\mathrm{elpd}_{\mathrm{LOAO}}$} & \textbf{$\Delta$ vs.\ M3a} & \textbf{SE} & \textbf{$\Delta/\mathrm{SE}$} \\
+    \midrule
+    M1 (animal only)        & $-329.81$ & $-7.15$ & $1.83$ & $-3.91$ \\
+    M2 (pooled log-dose)    & $-324.62$ & $-1.96$ & $2.07$ & $-0.94$ \\
+    \textbf{M3a (hier.\ log-dose)} & \textbf{$-322.66$} & \textbf{---} & \textbf{---} & \textbf{---} \\
+    M3b (hier.\ Emax)       & $-322.63$ & $+0.03$ & $0.64$ & $+0.05$ \\
+    M4 (time-weighted)      & $-322.25$ & $+0.41$ & $1.39$ & $+0.29$ \\
+    M5a (per-burst power)   & $-322.89$ & $-0.23$ & $0.83$ & $-0.28$ \\
+    M5b (power + bands)     & $-323.19$ & $-0.53$ & $0.94$ & $-0.56$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}[b]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{../../burst_ml/results/dose_response.png}
+    \caption{Hierarchical logit--log-dose curve (\textbf{M3a}) vs.\ Emax (\textbf{M3b}).}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{../../burst_ml/results/comparison.png}
+    \caption{Out-of-sample $\Delta\mathrm{elpd}$ relative to \textbf{M3a} across Mice~1--6.}
+  \end{subfigure}
+  \caption{\textbf{Pre-registered hierarchical Beta-Binomial models (\texttt{burst\_ml}).} (a)~Posterior dose--response curves for \textbf{M3a} and \textbf{M3b} show virtually identical fits across the observed dose range. (b)~None of the burst-level models (\textbf{M4}, \textbf{M5a}, \textbf{M5b}) or Emax (\textbf{M3b}) improves out-of-sample predictive density over cumulative second-harmonic log-dose (\textbf{M3a}).}
+  \label{fig:bml}
+\end{figure*}
+
+Scoring the frozen Mice~1--6 fits once on the untouched external cohort (Mice~7--8, second surgery day; Table~\ref{tab:external}) confirmed every primary hypothesis:
+\begin{itemize}
+  \item \textbf{P1 (Dose predicts in new mice) --- Supported:} \textbf{M3a} beat \textbf{M1} in both animals ($\Delta\mathrm{elpd} = +1.24$ in Mouse~7, $+3.38$ in Mouse~8).
+  \item \textbf{P2 (Honest uncertainty) --- Calibrated:} 7/12 targets fell inside the 50\% predictive interval and 12/12 inside the 90\% interval (mean PIT $= 0.49$).
+  \item \textbf{P3 (Target ordering) --- Supported:} Within-mouse rank correlation was $\rho = +0.49$ (M7) and $+0.83$ (M8).
+  \item \textbf{S1 (Burst-record null) --- Replicated:} \textbf{M4} ($-1.13, -0.55$), \textbf{M5a} ($-0.61, -0.41$), and \textbf{M5b} ($-0.86, -0.46$) all lost to \textbf{M3a} in both new mice.
+  \item \textbf{S2 (High-dose saturation) --- Neither:} High-dose targets M7~T3 ($d=3.23$) and M8~T2 ($d=2.82$) transduced 59.4\% and 59.6\% of neurons (PIT $=0.60$ and $0.66$), matching linear log-dose rather than Mouse~6's flattening (\textbf{M3b} $-$ \textbf{M3a} $= -0.20, -0.31$).
+  \item \textbf{S3 \& S4:} $\mathrm{T1}<\mathrm{T4}$ replicated in both mice ($+1.87, +0.64$ logit), though on Pipeline~A pixels Mouse~8's contrast depended on one hand-finetuned ROI (\texttt{img07\_s0} T4, shifted 0.93 ROI radius from template). Animal levels (20\% and 18\% at unit dose; $-1.39$ and $-1.53$ logit) sat squarely inside Mice~1--6's 7--37\% range ($-2.56$ to $-0.55$ logit; no surgery-day shift).
+\end{itemize}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Pre-registered external validation verdicts on Mice~7--8 ($N=12$, frozen Mice~1--6 fits).}}
+  \label{tab:external}
+  \footnotesize
+  \begin{tabular}{@{}p{2.3cm}p{3.8cm}l@{}}
+    \toprule
+    \textbf{Question} & \textbf{Observed Value} & \textbf{Verdict} \\
+    \midrule
+    P1: Dose vs.\ null & M3a$-$M1: $+1.24$ (M7), $+3.38$ (M8) & Supported \\
+    P2: Calibration    & 7/12 in 50\%, 12/12 in 90\%, PIT 0.49 & Calibrated \\
+    P3: Ordering       & M7 $\rho=+0.49$, M8 $\rho=+0.83$ & Supported \\
+    S1: Burst null     & M4/M5a/M5b all $<0$ in both mice & Replicated \\
+    S2: Saturation     & M3b$-$M3a: $-0.20/-0.31$; 59--60\% & Neither \\
+    S3: T1 vs.\ T4     & $+1.87$ (M7), $+0.64$ (M8) & Predicted \\
+    S4: Day shift      & M7 20\%, M8 18\% (in 7--37\% range) & No hint \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Exploratory Post-Hoc Models and Controller-Confound Audit}
+On 8-fold LOAO across Mice~1--8 ($N=47$; Table~\ref{tab:exploratory} and Fig.~\ref{fig:exploratory}), the exploratory decomposed models \textbf{BubbleBeat} and \textbf{BubbleGPS} reduced out-of-sample logit RMSE from $1.176$ (\texttt{B0\_linear\_dose}, $R^2=36.9\%$, GFP$^+$ RMSE $17.0\%$) to $1.049$ ($R^2=49.8\%$, GFP$^+$ RMSE $15.1\%$) and $0.999$ ($R^2=54.5\%$, GFP$^+$ RMSE $14.1\%$), respectively, with \textbf{BubbleGPS} lifting within-mouse Spearman $\rho$ from $+0.721$ to $+0.838$. However, neither model cleared \texttt{burst\_ml}'s $2\,\mathrm{SE}$ bar on joint predictive density ($\Delta\mathrm{elpd} = +3.88 \pm 2.76$ [$1.4\,\mathrm{SE}$] for BubbleBeat; $+5.96 \pm 3.06$ [$1.9\,\mathrm{SE}$] for BubbleGPS), 90\% interval coverage dropped from 89\% to 85\%/83\%, and 54\% of BubbleBeat's gain derived from the underpowered 8-mouse animal term $u_3$ ($r=+0.63, p=0.09$). In the nested 41-feature selection check (\texttt{nested\_check.py}), inner-fold selection picked $\Delta z_7$ or $\Delta z_8$ in 8/8 folds and reduced within-mouse RMSE from $0.910$ to $0.851$ ($p_{\text{perm}} = 0.066$ over all 41 features, inconclusive at $\alpha=0.05$; $p_{\text{perm}} = 0.047$ over $\Delta z_1$--$\Delta z_8$ alone).
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Exploratory 8-fold LOAO comparison (Mice~1--8, $N=47$, post-hoc).}}
+  \label{tab:exploratory}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    \textbf{Model} & \textbf{Logit} & \textbf{GFP$^+$} & \textbf{Within} & \textbf{$\rho$} & \textbf{$\Delta\mathrm{elpd}$} \\
+     & \textbf{RMSE} & \textbf{RMSE} & \textbf{RMSE} & & \textbf{($\pm$SE)} \\
+    \midrule
+    B0 (AUC only) & $1.176$ & $17.0\%$ & $0.910$ & $+0.72$ & $0.00$ \\
+    BubbleBeat    & $1.049$ & $15.1\%$ & $0.836$ & $+0.69$ & $+3.88 \pm 2.76$ \\
+    BubbleGPS     & $0.999$ & $14.1\%$ & $0.772$ & $+0.84$ & $+5.96 \pm 3.06$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../../final_model/results/figures/simple_comparison_vs_auc.png}
+  \caption{\textbf{Exploratory post-hoc comparison of BubbleBeat and BubbleGPS against cumulative second-harmonic AUC (8-fold LOAO, $N=47$).} Both models were designed after Mice~7--8 labels existed and remain below the $2\,\mathrm{SE}$ $\mathrm{elpd}$ threshold; see Table~\ref{tab:confound} for the wideband-interlock confound audit.}
+  \label{fig:exploratory}
+\end{figure}
+
+Crucially, the \textbf{controller-confound audit} (Table~\ref{tab:confound}) overturned the naive physical interpretation of $\Delta z_7/\Delta z_8$ as steady-state cavitation synchronization:
+\begin{enumerate}
+  \item \textbf{Wideband safety interlock explains most of the signal:} Nine of 47 targets tripped the controller's wideband safety interlock (\texttt{interlock} $=1$). This single binary flag correlated strongly with $\Delta z_7$ ($r=+0.597$), $\Delta z_8$ ($r=+0.659$), and the within-mouse dose-adjusted delivery residual ($r=+0.400, p=0.005$): interlock targets over-delivered by \textbf{$+0.72$ logit} above their cumulative second-harmonic dose (vs.\ $-0.17$ logit for non-interlock targets). In 8-fold LOAO, \texttt{dose + interlock} alone achieved within-mouse RMSE $=0.830$, marginally outperforming \texttt{dose + $\Delta z_7$} ($0.837$). Controlling for \texttt{interlock} dropped $\Delta z_7$'s partial correlation from $+0.413$ ($p=0.0039$) to $+0.237$ ($p=0.109$).
+  \item \textbf{Clean steady-state bursts carry little signal:} Restricting $\mathrm{corr}(\mathrm{HH}_t, \mathrm{WB}_t)$ to post-ramp bursts below the wideband threshold ($\mathrm{WB}<0.1$) collapsed the correlation to $r=+0.166$ ($p=0.265$). Controlling burst-by-burst for drive voltage $V_t$ collapsed it to $r=+0.192$ ($p=0.195$; LOAO within-RMSE $0.904$ vs.\ $0.910$ dose-only), and first differences collapsed to $r=+0.222$ ($p=0.134$; LOAO within-RMSE $0.908$).
+  \item \textbf{Offline centering limitation:} Removing whole-session centering (uncentered $z_7/z_8$) worsened total LOAO RMSE ($1.190/1.258$ vs.\ $1.176$ dose-only) because animal-mean $z_7/z_8$ added between-mouse noise.
+\end{enumerate}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Controller-confound audit of harmonic--wideband correlation ($\Delta z_7$) against within-mouse dose-adjusted residuals ($N=47$).}}
+  \label{tab:confound}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Feature / Burst Subset} & \textbf{$r$ vs.\ resid} & \textbf{$p$} & \textbf{Within RMSE} \\
+    \midrule
+    Dose only (\texttt{B0}) & --- & --- & $0.910$ \\
+    \textbf{Binary \texttt{interlock} (9/47)} & \textbf{$+0.400$} & \textbf{$0.0050$} & \textbf{$0.830$} \\
+    $\Delta z_7$ (all active bursts) & $+0.413$ & $0.0039$ & $0.837$ \\
+    $\Delta z_7 \mid \texttt{interlock}$ (partial) & $+0.237$ & $0.1085$ & --- \\
+    Post-ramp only & $+0.299$ & $0.0413$ & --- \\
+    Post-ramp, $\mathrm{WB} < 0.1$ & $+0.166$ & $0.2648$ & --- \\
+    Post-ramp, partial on $V_t$ & $+0.192$ & $0.1953$ & $0.904$ \\
+    First diffs ($\Delta\mathrm{HH}, \Delta\mathrm{WB}$) & $+0.222$ & $0.1341$ & $0.908$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Discussion}
+% ============================================================================
+
+\subsection{Why Cumulative Second-Harmonic AUC Remains Hard to Beat}
+Across 47 sonicated targets in eight mice---and confirmed prospectively in a frozen external test across surgery days---cumulative second-harmonic log-dose (\textbf{M3a}) captures nearly half of within-mouse delivery variance ($r_{\text{rm}}=+0.69$) with well-calibrated predictive intervals. Neither Emax saturation nor per-burst temporal or spectral-power models improved held-out predictive density. Two physical realities explain this result: first, within the stable-cavitation regime below the safety interlock, cumulative second-harmonic emission integrates both microbubble oscillation amplitude and treatment duration into a sufficient summary statistic; second, at $N=35$--$47$ targets across 6--8 animals, biological noise (vascular density, skull attenuation, systemic microbubble bolus, and AAV circulation) dominates subtle spectral variations, causing multi-feature learners to overfit.
+
+\subsection{Wideband-Interlock Over-Delivery: Efficacy vs.\ Safety}
+Our controller-confound audit revealed a more actionable physical lead than steady-state harmonic--wideband correlation: the 9/47 targets that tripped the controller's wideband safety interlock delivered $+0.72$ logit ($\approx 2\times$ the odds) more GFP$^+$ neurons than expected from their truncated cumulative second-harmonic AUC. Two mechanisms likely contribute: (i)~brief inertial/high-amplitude cavitation immediately prior to interlock shutdown opens the BBB more aggressively per unit harmonic emission, and (ii)~cutting the sonication early halts harmonic accumulation after the barrier is already open. Critically, wideband spikes are the primary clinical warning sign for red blood cell extravasation and microhemorrhage~\cite{mcdannold2006,sun2017}. Future studies should pair interlock-flagged targets with H\&E or NeuN-density safety checks before treating interlock over-delivery as a therapeutic lever rather than a safety boundary.
+
+\subsection{Implications for Closed-Loop Control (\texttt{NewScopeTool})}
+Inspection of the laboratory's next-generation MATLAB controller (\texttt{NewScopeTool/ScopeTool\_Decider.m} and \texttt{ScopeToolController.m}) reveals an immediate integration path. Because \texttt{ScopeToolController('sonication\_data')} dispatches every burst to a pluggable \texttt{parameters.CONTROLLERNAME} function and already supports cumulative harmonic stopping (\texttt{parameters.NMmaxHsum}), our validated hierarchical log-dose model (\textbf{M3a}) can be embedded directly into a custom decider function to:
+\begin{enumerate}
+  \item Convert \texttt{NewScopeTool}'s dB-scale harmonic emissions (\texttt{NMCavH2}, scaled by $20\log_{10}$ relative to the 0\,V dummy noise floor, versus the legacy $\log_{10}$ ratio scale used in Mice~1--24) into calibrated cumulative dose units and display live predicted median \%~GFP$^+$ alongside its 50\%/90\% predictive interval for a new animal.
+  \item Enable per-target dose stopping (setting \texttt{NextSSNVoltage(SSN) = 0} once a target reaches its desired dose, avoiding a beta bug in \texttt{ScopeToolController.m} line~596 where \texttt{parameters.status = 4} halts all remaining targets in a multi-target session).
+  \item Log online interlock triggers, voltage-ramp co-variation, and post-ramp plateau tracking automatically so future cohorts (e.g., Mice~9--12 if imaged) provide a clean, pre-registered prospective test.
+\end{enumerate}
+Importantly, because animal-to-animal baselines still vary from 7\% to 36\% at unit dose, such a controller should be framed as an \textbf{acoustic-dose and relative-ranking regulator with calibrated uncertainty}, not a closed-loop system that guarantees an exact absolute transduction percentage in an unseen mouse.
+
+\subsection{Limitations}
+Several limitations warrant explicit note. First, Mice~7--8 were scored prior to logging written exclusion reasons for 13 unmeasured dropped sections and formal \texttt{napari} review~$\checkmark$ flags on the 9 kept sections (Deviations~1--2 of \texttt{plan\_external.md}); additionally, Mouse~8's pixel-level $\mathrm{T1}<\mathrm{T4}$ contrast depended on one hand-finetuned ROI (\texttt{img07\_s0} T4). Second, while Pipeline~B segmentation was visually verified and agrees closely with Pipeline~A ($r=0.97$), a formal blinded manual cell count on plume-core, plume-edge, and background crops has not yet been performed. Third, the persistent $\mathrm{T1}<\mathrm{T4}$ contrast ($7/7$ mice) remains confounded with firing order because \texttt{T1} is always sonicated first. Fourth, histological section ordering and $250\,\mu\text{m}$ spacing remain assumed pending confirmation from the histology team, and Mice~3--4 remain 3--4 sections short of the slide log. Finally, the exploratory \texttt{final\_model} results require prospective validation with frozen predictions on newly imaged animals (e.g., Mice~9--12) before any deployment claims.
+
+% ============================================================================
+\section{Conclusion}
+% ============================================================================
+
+We established a dual-pipeline, human-oriented acoustic-to-histology framework for FUS-mediated AAV gene delivery ($r=0.97$ pixel-to-cell agreement across 258 ROIs) and validated a hierarchical Beta-Binomial log-dose model (\textbf{M3a}) on an external two-mouse surgery-day cohort. Cumulative second-harmonic log-dose reliably predicts within-animal delivery ($\beta_1=1.50$, $r_{\text{rm}}=+0.69$) with calibrated out-of-sample intervals (12/12 within 90\% PI), while pre-registered burst-level features add no predictive power. Exploratory analysis and a rigorous controller-confound audit point to wideband safety-interlock over-delivery ($+0.72$ logit) and stereotactic target-position contrasts as the primary hypotheses for prospective testing in future cohorts and next-generation closed-loop controllers.
+
+\begin{thebibliography}{9}
+\footnotesize
+\bibitem{mcdannold2006}
+N.~McDannold, N.~Vykhodtseva, and K.~Hynynen, ``Targeted disruption of the blood--brain barrier with focused ultrasound: association with cavitation activity,'' \emph{Phys.\ Med.\ Biol.}, vol.~51, no.~4, pp.~793--807, 2006.
+
+\bibitem{oreilly2012}
+M.~A.\ O'Reilly and K.~Hynynen, ``Blood--brain barrier: real-time feedback-controlled focused ultrasound disruption by using an acoustic emissions-based controller,'' \emph{Radiology}, vol.~263, no.~1, pp.~96--106, 2012.
+
+\bibitem{konofagou2012}
+E.~E.\ Konofagou, ``Optimization of the ultrasound-induced blood--brain barrier opening,'' \emph{Theranostics}, vol.~2, no.~12, pp.~1223--1237, 2012.
+
+\bibitem{sun2017}
+T.~Sun, Y.~Zhang, C.~Power, P.~M.\ Alexander, J.~T.\ Sutton, M.~Aryal, N.~Vykhodtseva, E.~L.\ Miller, and N.~J.\ McDannold, ``Closed-loop control of targeted ultrasound drug delivery across the blood--brain/tumor barriers in a rat glioma model,'' \emph{Proc.\ Natl.\ Acad.\ Sci.\ USA}, vol.~114, no.~48, pp.~E10281--E10290, 2017.
+
+\bibitem{schmidt2018}
+U.~Schmidt, M.~Weigert, C.~Broaddus, and G.~Myers, ``Cell detection with star-convex polygons,'' in \emph{MICCAI}, pp.~265--273, 2018.
+
+\bibitem{vehtari2017}
+A.~Vehtari, A.~Gelman, and J.~Gabry, ``Practical Bayesian model evaluation using leave-one-out cross-validation and WAIC,'' \emph{Stat.\ Comput.}, vol.~27, pp.~1413--1432, 2017.
+\end{thebibliography}
+
+\end{document}

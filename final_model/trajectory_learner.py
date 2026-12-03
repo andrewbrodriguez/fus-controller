@@ -22,8 +22,7 @@ from typing import Callable, Sequence
 
 import numpy as np
 from scipy.optimize import minimize
-from scipy.special import betaln, expit, gammaln, logsumexp
-from scipy.stats import betabinom
+from scipy.special import betaln, expit, logsumexp
 
 
 def demean_by_mouse(arr: np.ndarray, mouse_ids: np.ndarray) -> np.ndarray:

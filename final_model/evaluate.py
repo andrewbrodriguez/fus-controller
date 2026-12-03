@@ -30,18 +30,13 @@ import numpy as np
 import pandas as pd
 from scipy.stats import pearsonr, spearmanr
 from sklearn.cross_decomposition import PLSRegression
-from sklearn.gaussian_process import GaussianProcessRegressor
-from sklearn.gaussian_process.kernels import RBF, ConstantKernel, WhiteKernel
-from sklearn.svm import SVR
 
 from . import BURSTS_CSV, COMOD_COLS, DCOMOD_COLS, DZ_COLS, RESULTS_DIR, U_COLS, U_TRACK_COL, Z_COLS
 from .contracts import center_within_mouse, load_training_labels, variance_decomposition
 from .dose_and_animal import (
     AnimalCalibrationModel,
     SaturatingDoseCurve,
-    fit_animal_calibration,
     fit_dose_curve,
-    phi_sat,
 )
 from .features import (
     EPS,
@@ -55,12 +50,9 @@ from .trajectory_learner import (
     PhysicsGatedBurstModel,
     WithinMouseTrajectoryRidge,
     build_burst_sequences_from_arrays,
-    demean_by_mouse,
-    fit_trajectory_ridge,
 )
 
 EXTERNAL_REF_CELLS = 15085
-UNCONSTRAINED_RIDGE_ALPHA = 10.0
 
 LADDER_MODELS: tuple[str, ...] = (
     "Null_no_acoustics",

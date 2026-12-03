@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import pearsonr, spearmanr
 
-from final_model import DCOMOD_COLS, RESULTS_DIR, U_TRACK_COL
+from final_model import DCOMOD_COLS, RESULTS_DIR
 from final_model.evaluate import (
     FittedDecomposedModel,
     fit_ladder_model,

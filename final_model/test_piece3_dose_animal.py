@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import numpy as np
-import pytest
 
 from final_model.dose_and_animal import (
     AnimalCalibrationModel,

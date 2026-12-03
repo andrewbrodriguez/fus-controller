@@ -10,7 +10,6 @@ import pandas as pd
 from final_model import RESULTS_DIR
 from final_model.evaluate import (
     EXTERNAL_MODELS,
-    EXTERNAL_REF_CELLS,
     LADDER_MODELS,
     main,
 )

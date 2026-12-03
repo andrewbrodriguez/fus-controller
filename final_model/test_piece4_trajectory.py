@@ -6,14 +6,12 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from scipy.special import expit, logit
+from scipy.special import expit
 from scipy.stats import betabinom
 
 from final_model.trajectory_learner import (
     BetaBinomialPredictive,
-    BurstTargetSequence,
     PhysicsGatedBurstModel,
-    WithinMouseTrajectoryRidge,
     build_burst_sequences_from_arrays,
     demean_by_mouse,
     exact_betabinom_logpmf,
