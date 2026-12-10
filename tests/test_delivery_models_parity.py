@@ -83,3 +83,30 @@ def test_the_committed_matlab_checks_passed_on_this_models_file():
     assert c["parity"]["max_dose_rel_err"] <= 1e-9 and c["parity"]["max_q_abs_err"] <= 1e-9
     assert c["timing"]["p999_pct_cycle"] <= 5 and c["timing"]["max_pct_cycle"] <= 5
     assert len(c["checks"]) >= 15
+
+
+TRIAL = ROOT / "results" / "online_dose" / "newscopetool_trial.json"
+
+
+@pytest.mark.skipif(not TRIAL.exists(), reason="newscopetool_trial.json is not on this machine")
+def test_the_committed_newscopetool_trial_passed_on_this_models_file():
+    """scripts/newscopetool_trial.py: the lab's controller, emulated devices, Mouse 7's recorded spectra."""
+    r = json.loads(TRIAL.read_text())
+    assert r["all_ok"] is True and all(r[s]["ok"] is True for s in ("A", "B", "C", "C2", "D"))
+    assert r["models_sha256"] == hashlib.sha256(MODELS.read_bytes()).hexdigest(), \
+        "delivery_models.json changed after the NewScopeTool trial was run: re-run scripts/newscopetool_trial.py"
+    assert r["A"]["max_rel_err"] <= 1e-12 and r["A"]["target1_vs_python"] <= 1e-12 and r["A"]["popup_vs_decider"] <= 1e-12
+    assert r["B"]["stored_vs_python"] <= 1e-12 and r["B"]["targets_run"] == [1, 2, 3, 4, 5, 6]
+    assert r["session_file"]["verdict"] == "spectra and settings as in training"
+    # C: the target list was cut, so SONICATE made the controller initialise again (assumption A13, run): the plain decider is
+    # back, B's records are still in `parameters`, and the window used this press's baseline all the same
+    C, C2, D = r["C"], r["C2"], r["D"]
+    assert C["decider_after"] == "ScopeTool_Decider" and C["old_records_left"] is True and C["targets"] == 4
+    assert C["rel_err"] <= 1e-12 and C["old_records_would_be_off"] > 0.3, "the stale records must be distinguishable here"
+    assert C["ctrl_warn"] is True and C["stop_tags_shown"] == 0 and C["past_limit"] >= 1
+    assert C["session_file"]["other_decider"] == [1, 2, 3, 4]
+    assert C2["decider_vs_formula"] <= 1e-12 and C2["popup_vs_formula"] <= 1e-12 and C2["current"] == [False, False, True, False]
+    # D: STOP drops the burst being read; firing the target again starts it over under its own baseline
+    assert D["bursts_after_stop"] == [52, 19, 0] and D["bursts"] == [52, 52, 52]
+    assert D["decider_vs_formula"] <= 1e-12 and D["popup_vs_formula"] <= 1e-12
+

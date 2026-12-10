@@ -11,7 +11,7 @@ The change to the controller is ONE line, ``matlab/hook.patch`` shows it as a di
 
 inserted after ``ScopeToolController('Update Live Spectra'); drawnow limitrate;`` in ``ScopeToolController.m`` (inside the
 live-plot block, so it runs every ``niscope.NAcquireBeforeUpdate`` bursts). ``--apply`` also copies the readout's files (``FILES``: the
-pop-up, the dose decider and what they load) into the folder. The script keeps the controller's line endings (the lab's copy is CRLF), writes a backup next to it
+pop-up, the dose decider, what they load, and ``check_session_file.m`` for one saved session) into the folder. The script keeps the controller's line endings (the lab's copy is CRLF), writes a backup next to it
 (``ScopeToolController.m.before_readout``) and refuses anything it cannot place exactly once. ``--revert`` removes the line
 and the copied files and leaves the controller byte-identical to what it was. Nothing here edits the lab's code unless
 you point ``--target`` at it and say ``--apply``.
@@ -31,11 +31,11 @@ CONTROLLER = "ScopeToolController.m"
 BACKUP = CONTROLLER + ".before_readout"
 HOOK = "try DeliveryPredictorTool('Update'); catch; end"
 ANCHOR = "ScopeToolController('Update Live Spectra'); drawnow limitrate;"
-# the pop-up (hooked), the dose decider (selected by name from a Controller Script) and what both load; nothing here is used until one of
-# the two is switched on
+# the pop-up (hooked), the dose decider (selected by name from a Controller Script), what both load, and the one-file check of a
+# saved session (run by hand); nothing here is used until one of the first two is switched on
 FILES = [
     "DeliveryPredictorTool.m", "ScopeTool_Decider_Dose.m", "dose_update.m", "predict_delivery_core.m",
-    "delivery_guard.m", "delivery_text.m", "load_delivery_models.m", "delivery_models.json",
+    "delivery_guard.m", "delivery_text.m", "load_delivery_models.m", "delivery_models.json", "check_session_file.m",
 ]
 
 

@@ -9,8 +9,10 @@ function varargout = DeliveryPredictorTool(action, varargin)
 %   DeliveryPredictorTool('Close')                  close the window; the session is kept, a reopened window backfills
 %   DeliveryPredictorTool('Reset')                  forget the session (the models file stays loaded)
 %   DeliveryPredictorTool('SetModel', 'M3a'|'M2')   switch the model
-%   DeliveryPredictorTool('SetReference', ssn)      relative readout against a finished target (0: off, the default)
-%   DeliveryPredictorTool('Export' [,path])         write the session to CSV (no dialog: a dialog would block the timer)
+%   DeliveryPredictorTool('SetReference', ssn)      relative readout against a finished target (0: off, the default;
+%                                                   also the window's "Reference" menu)
+%   DeliveryPredictorTool('Export' [,path])         write the session to CSV (no dialog: a dialog would block the timer);
+%                                                   default folder parameters.workingdirectory if it exists, else pwd
 %   DeliveryPredictorTool('Disable') / ('Enable')   turn the hook into a no-op / back on
 %   DeliveryPredictorTool('Init' ,'ModelsFile', f)  (re)load the models file (default: delivery_models.json next to this file)
 %   S = DeliveryPredictorTool('State')              copy of the internal state (tests)
@@ -61,8 +63,8 @@ switch lower(action)
         S.H = struct('fig', []);
         S.window_open = false;
     case 'reset'
-        S.eng = dose_update('new');
-        S.cur_ssn = NaN; S.cur_burst = NaN; S.since = 0; S.events_at = {};
+        S.eng = dose_update('new');                       % rebuilt at the next Update, from the columns and the baselines
+        S.cur_ssn = NaN; S.cur_burst = NaN; S.since = 0; S.events_at = {}; S.export_note = '';
         S = safe_redraw_(S);
     case 'setmodel'
         if ~isempty(S.models) && isfield(S.models.models, varargin{1})
@@ -89,6 +91,8 @@ switch lower(action)
         if ~isempty(varargin), path = varargin{1}; end
         if isempty(S.models), error('DeliveryPredictorTool:export', 'nothing to export: %s', S.msg); end
         [S, path] = export_(S, path);
+        S.export_note = path;
+        S = safe_redraw_(S);
         varargout{1} = path;
     case 'disable'
         S.enabled = false;
@@ -121,7 +125,7 @@ end
 function S = init_(file)
 S = struct('enabled', true, 'disabled', false, 'msg', '', 'models', [], 'sha256', '', 'file', file, ...
            'model', 'M3a', 'label', 'Live', 'eng', dose_update('new'), 'cur_ssn', NaN, 'cur_burst', NaN, ...
-           'ref_ssn', 0, 'show_info', false, 'since', 0, 'redraw_every', 5, 'events_at', {{}}, ...
+           'ref_ssn', 0, 'export_note', '', 'show_info', false, 'since', 0, 'redraw_every', 5, 'events_at', {{}}, ...
            'last_event_count', zeros(1, 0), 'window_open', false, 'H', struct('fig', []));
 [m, msg, sha] = load_delivery_models(file);
 if isempty(m)
@@ -292,7 +296,11 @@ probs = problems_(S, P);
 T.guard = probs;
 df = P.f(2) - P.f(1);
 if isempty(probs)
-    T.settings = sprintf('Settings check: OK   (f0 %.0f kHz | df %.2f Hz | %d baseline bursts)', P.f_0 / 1e3, df, S.eng.n_baseline);
+    [~, nbk] = dose_update('baseline', S.eng, ssn);
+    if nbk == 0, nbk = S.eng.n_baseline; end
+    f0w = dose_update('f0', P);
+    T.settings = sprintf('Settings check: OK   (f0 %.0f kHz%s | df %.2f Hz | %d baseline bursts)', f0w / 1e3, ...
+                         tern_(f0w ~= P.f_0, sprintf(', window at 2 x NMDoseF0 = 2 x %.1f Hz', f0w), ''), df, nbk);
 else
     T.settings = ['Settings check: NOT VALIDATED - ' strjoin(probs, '; ')];
 end
@@ -352,10 +360,14 @@ end
 
 function s = status_(S)
 s = sprintf('%d bursts processed   |   dose-only, tested on 2 mice (AAV9, 837 kHz)   |   models file %s', sum(S.eng.ssn_n), S.sha256(1:min(12, end)));
+if ~isempty(S.export_note)
+    [~, f, e] = fileparts(S.export_note);
+    s = sprintf('%s   |   exported %s%s', s, f, e);
+end
 end
 
 function probs = problems_(S, P)
-probs = delivery_guard(S.models, P, S.eng);
+probs = delivery_guard(S.models, P, S.eng, S.cur_ssn);   % the zero-volt bursts behind the current target's baseline
 end
 
 function L = table_lines_(S, P, cur)
@@ -387,6 +399,10 @@ for ssn = 1:nS
             end
         end
     end
+    if n > 0 && isstruct(P) && isfield(P, 'NMDoseStopBurst') && ssn <= numel(P.NMDoseStopBurst) && P.NMDoseStopBurst(ssn) > 0 && ...
+            dose_update('current', P, ssn)               % not a stop burst left from an earlier firing
+        ps = sprintf('%s   [dose stop at burst %d]', ps, P.NMDoseStopBurst(ssn));
+    end
     L{ssn + 1} = sprintf(' %s S%-3d %6d %7s %7s   %s', mark, ssn, n, ds, ev, ps);
 end
 end
@@ -410,9 +426,13 @@ end
 function [S, path] = export_(S, path)
 P = read_p_();
 if isempty(path)
-    path = fullfile(pwd, ['delivery_readout_' datestr(now, 'yyyymmdd_HHMMSS') '.csv']); %#ok<TNOW1,DATST>
+    folder = pwd;                                        % next to the controller's data files when it has a folder
+    if isstruct(P) && isfield(P, 'workingdirectory') && ischar(P.workingdirectory) && exist(P.workingdirectory, 'dir') == 7
+        folder = P.workingdirectory;
+    end
+    path = fullfile(folder, ['delivery_readout_' datestr(now, 'yyyymmdd_HHMMSS') '.csv']); %#ok<TNOW1,DATST>
 end
-last = S.eng.last_big;
+last = min(numel(S.eng.dose_by_col), numel(P.Sub_Sonication_Index));   % every column the engine has processed
 cols = find(isfinite(P.Sub_Sonication_Index(1:last)) & P.Sub_Sonication_Index(1:last) >= 1);
 ssn = P.Sub_Sonication_Index(cols)';
 dose = S.eng.dose_by_col(cols)';
@@ -456,7 +476,11 @@ H.events  = tx([0.03 0.850 0.94 0.03]);
 H.target  = tx([0.03 0.815 0.94 0.03], 'FontWeight', 'bold');
 H.dose    = tx([0.03 0.785 0.94 0.03], 'FontName', mono);
 H.pred    = tx([0.03 0.745 0.94 0.04], 'FontName', mono, 'FontSize', 11);
-H.rel     = tx([0.03 0.715 0.94 0.03], 'FontName', mono);
+H.rel     = tx([0.03 0.715 0.72 0.03], 'FontName', mono);
+H.ref     = uicontrol('Parent', fig, 'Style', 'popupmenu', 'Units', 'normalized', 'Position', [0.76 0.712 0.21 0.035], ...
+                      'String', {'Reference: none'}, 'FontSize', 8, 'TooltipString', ...
+                      'odds against a finished target (M3a): pick the target that got the reference treatment', ...
+                      'Callback', @(src, ~) DeliveryPredictorTool('SetReference', get(src, 'Value') - 1));
 H.ctrl    = tx([0.03 0.688 0.94 0.026], 'FontSize', 9, 'ForegroundColor', [0.35 0.35 0.35]);
 H.ax1 = axes('Parent', fig, 'Units', 'normalized', 'Position', [0.10 0.535 0.86 0.15], 'Box', 'off', 'XGrid', 'on', 'YGrid', 'on');
 H.ax2 = axes('Parent', fig, 'Units', 'normalized', 'Position', [0.10 0.340 0.86 0.16], 'Box', 'off', 'XGrid', 'on', 'YGrid', 'on');
@@ -470,7 +494,8 @@ H.q50a  = line('Parent', H.ax2, 'XData', nan, 'YData', nan, 'Color', [0.40 0.52 
 H.q50b  = line('Parent', H.ax2, 'XData', nan, 'YData', nan, 'Color', [0.40 0.52 0.72], 'LineWidth', 1.2);
 H.qmed  = line('Parent', H.ax2, 'XData', nan, 'YData', nan, 'Color', [0.12 0.23 0.37], 'LineWidth', 1.8);
 set(H.ax2, 'YLim', [0 100]);
-H.table = tx([0.03 0.095 0.94 0.215], 'FontName', mono, 'FontSize', 9);
+H.table = uicontrol('Parent', fig, 'Style', 'listbox', 'Units', 'normalized', 'Position', [0.03 0.095 0.94 0.215], ...
+                    'FontName', mono, 'FontSize', 9, 'Max', 2, 'Min', 0, 'Value', [], 'BackgroundColor', [1 1 1]);   % scrolls
 H.reset  = uicontrol('Parent', fig, 'Style', 'pushbutton', 'Units', 'normalized', 'Position', [0.03 0.040 0.14 0.045], ...
                      'String', 'Reset', 'Callback', @(~, ~) DeliveryPredictorTool('Reset'));
 H.export = uicontrol('Parent', fig, 'Style', 'pushbutton', 'Units', 'normalized', 'Position', [0.19 0.040 0.18 0.045], ...
@@ -494,10 +519,13 @@ set(H.dose, 'String', T.dose);
 set(H.pred, 'String', T.pred);
 set(H.rel, 'String', T.rel);
 set(H.ctrl, 'String', T.ctrl, 'ForegroundColor', tern_(T.ctrl_warn, [0.7 0 0.1], tern_(T.ctrl_armed, [0.55 0.30 0], [0.35 0.35 0.35])));
+nref = max([numel(T.table) - 1, S.ref_ssn, 1]);
+set(H.ref, 'String', [{'Reference: none'}, arrayfun(@(k) sprintf('vs S%d', k), 1:nref, 'UniformOutput', false)], ...
+    'Value', min(S.ref_ssn, nref) + 1, 'Enable', tern_(strcmp(S.model, 'M3a'), 'on', 'off'));
 if S.show_info
-    set(H.table, 'String', T.info);
+    set(H.table, 'String', T.info, 'Value', []);
 else
-    set(H.table, 'String', T.table);
+    set(H.table, 'String', T.table, 'Value', []);
 end
 set(H.status, 'String', T.status);
 % trajectory of the current target

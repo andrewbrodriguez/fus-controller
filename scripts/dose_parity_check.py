@@ -15,6 +15,9 @@ tests and criteria:
 * **T0.4 baseline source**: dose with the mouse's first-fired target's baseline (all NewScopeTool has) against each
   target's own. Rule A3: median |change in log dose| < 0.05, maximum < 0.15.
 * **T0.5 window**: +/-381 Hz (training), +/-900 Hz (ControlTool.m), +/-2000 Hz (ScriptTemplate.m). Reported.
+* **T0.5b window centre**: the training window centred on the bin nearest 2 f0 + 31 Hz. The lab's two-AWG Controller
+  Scripts drive the AWGs at F and F + 31 Hz and set ``parameters.f_0`` to their mean; the training files stored F as f0
+  (their ``Tracker.FreqRatios(1)`` = (2F + 31)/F shows the same two tones). Reported.
 * **T0.6 settings**: what each recording says about its own acquisition, for comparison with a live session.
 """
 
@@ -35,6 +38,7 @@ from fus.online import DOSE_SCALE, N_BASELINE_TRAIN, DeliveryModels, RunDose
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results/online_dose"
 HALF = {"w381": 20, "w900": 47, "w2000": 105}
+TWO_AWG_OFFSET_HZ = 31.0  # 2 x the 15.5 Hz between the lab scripts' f_0 (mean of F and F + 31 Hz) and the training files' F
 RULE_A3 = {"median": 0.05, "max": 0.15}
 TOL_PARITY, TOL_GAIN = 1e-9, 1e-12
 SETTING_KEYS = ["niscope.SampleRate", "niscope.NumSamples", "niscope.DecimateN", "niscope.ffttype",
@@ -63,6 +67,16 @@ def dose_with(rec: replay.ReplayRecording, half: int, gain: float = 1.0, baselin
     for k in range(rec.n_baseline if baseline is not None else 0, rec.n_bursts):
         run.add(gain * rec.band[k, w])
     return run.dose
+
+
+def dose_centred(rec: replay.ReplayRecording, shift_hz: float, half: int = HALF["w381"]) -> tuple[float, int]:
+    """Dose with the window moved to the bin nearest ``2 * f0 + shift_hz`` (own baseline), and the shift in bins."""
+    c = int(np.argmin(np.abs(rec.band_freq - (2 * rec.f0_hz + shift_hz))))
+    w = np.arange(c - half, c + half + 1)
+    run = RunDose(n_baseline=rec.n_baseline)
+    for k in range(rec.n_bursts):
+        run.add(rec.band[k, w])
+    return run.dose, int(c - rec.window(half)[half])
 
 
 def nm_db(rec: replay.ReplayRecording, w1_hz: float) -> np.ndarray:
@@ -148,6 +162,7 @@ def window_table(recs: list[replay.ReplayRecording]) -> pd.DataFrame:
         row = dict(mouse=r.mouse, recording=r.recording, position=r.position)
         for tag, h in HALF.items():
             row[f"dose_{tag}"] = dose_with(r, h)
+        row["dose_w381_centre_plus31hz"], row["centre_shift_bins"] = dose_centred(r, TWO_AWG_OFFSET_HZ)
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -233,7 +248,7 @@ def main() -> int:
     by_mouse = nf.groupby("mouse")["delta_log"].apply(lambda v: v.abs().median())
     s["t04_worst_mouse"], s["t04_worst_mouse_median"] = int(by_mouse.idxmax()), float(by_mouse.max())
 
-    wt = win.groupby(["mouse", "position"], as_index=False)[["dose_w381", "dose_w900", "dose_w2000"]].sum()
+    wt = win.groupby(["mouse", "position"], as_index=False)[["dose_w381", "dose_w900", "dose_w2000", "dose_w381_centre_plus31hz"]].sum()
     for tag in ("w900", "w2000"):
         d = np.log(win[f"dose_{tag}"] / win["dose_w381"])
         s[f"t05_median_abs_delta_log_{tag}"], s[f"t05_max_abs_delta_log_{tag}"] = float(d.abs().median()), float(d.abs().max())
@@ -244,6 +259,19 @@ def main() -> int:
     for tag in HALF:
         s[f"t05_spearman_with_gfp_{tag}"] = spearman(wj[f"dose_{tag}"].to_numpy(), wj["gfp_fraction"].to_numpy())
     s["t05_n_targets_with_gfp"] = len(wj)
+    d = np.log(win["dose_w381_centre_plus31hz"] / win["dose_w381"])
+    s["t05b_shift_bins"] = sorted({int(x) for x in win["centre_shift_bins"]})
+    s["t05b_median_abs_delta_log"], s["t05b_max_abs_delta_log"] = float(d.abs().median()), float(d.abs().max())
+    s["t05b_median_delta_log_signed"] = float(d.median())
+    dt = np.log(wt["dose_w381_centre_plus31hz"] / wt["dose_w381"])
+    s["t05b_targets_median_abs_delta_log"], s["t05b_targets_max_abs_delta_log"] = float(dt.abs().median()), float(dt.abs().max())
+    pts = []
+    for d0, d1 in zip(wt["dose_w381"], wt["dose_w381_centre_plus31hz"]):
+        pa, pb = models.predict("M3a", float(d0)), models.predict("M3a", float(d1))
+        pts.append(abs(100 * (pb.q[2] - pa.q[2])) if pa.ok and pb.ok else np.nan)
+    pts = pd.Series(pts).dropna()
+    s["t05b_n_targets_in_range"] = len(pts)
+    s["t05b_median_abs_points"], s["t05b_max_abs_points"] = float(pts.median()), float(pts.max())
 
     s["t06_carriers_hz"] = sorted({float(x) for x in sett["f0_hz"]})
     s["t06_df_hz"] = sorted({round(float(x), 4) for x in sett["df_hz"]})
@@ -302,14 +330,37 @@ on the narrow one. Descriptive only: Spearman of dose with GFP+ fraction over th
 {s['t05_spearman_with_gfp_w381']:.2f} / {s['t05_spearman_with_gfp_w900']:.2f} / {s['t05_spearman_with_gfp_w2000']:.2f} for the three windows (not a model comparison).
 `NMbandH2` indices must not be reused for the dose window. Per recording: `window_sensitivity.csv`.
 
+**Window centre (T0.5b).** The lab's two-AWG Controller Scripts drive the AWGs at F and F + 31 Hz and set
+`parameters.f_0` to their mean, F + 15.5 Hz; the training files stored F (their `Tracker.FreqRatios(1)` = (2F + 31)/F
+shows the same two tones). 2 f_0 is then 31 Hz higher than in training, which moves the window's centre bin up by
+{', '.join(str(b) for b in s['t05b_shift_bins'])} bins. Median |change in log dose| {s['t05b_median_abs_delta_log']:.4f} per recording (signed median {s['t05b_median_delta_log_signed']:+.4f}; max
+{s['t05b_max_abs_delta_log']:.4f}); per target {s['t05b_targets_median_abs_delta_log']:.4f} (max {s['t05b_targets_max_abs_delta_log']:.4f}); M3a median
+moves {s['t05b_median_abs_points']:.2f} points (max {s['t05b_max_abs_points']:.2f}) over the {s['t05b_n_targets_in_range']} targets in the models' range.
+Per recording: `window_sensitivity.csv` (`dose_w381_centre_plus31hz`, `centre_shift_bins`). The readout centres on
+`parameters.NMDoseF0` when the session sets it and on `f_0` otherwise; the decider's header and `matlab/README.md` give the
+Controller Script line, `parameters.NMDoseF0 = AWG.AWG1.Frequency`, that puts the window where training had it. The NewScopeTool
+trial (`newscopetool_trial.json`) ran with it and compared the window with 2 f_0.
+
 ## T0.6 acquisition settings of the recordings
 
 Carrier {s['t06_carriers_hz']} Hz; bin width {s['t06_df_hz']} Hz; spectrum length {s['t06_n_freq']} bins; zero-volt bursts {s['t06_n_baseline']}.
 FFT type / window (`niscope.ffttype`, `niscope.fftaddwindow`) and the tracker settings are in `acquisition_settings.csv`; the
 {s['t06_n_varying_keys']} fields that differ between recordings are in `acquisition_settings_varying.csv`. Compare them with a live
-session before trusting a live dose (integration-spec assumption A2). First recording: ffttype {first.get('niscope.ffttype', '?')}, window {first.get('niscope.fftaddwindow', '?')}, sample rate {first.get('niscope.SampleRate', '?')}.
+session before trusting a live dose (integration-spec assumption A2; `matlab/check_session_file.m` does it for one file saved
+by NewScopeTool). First recording: ffttype {first.get('niscope.ffttype', '?')}, window {first.get('niscope.fftaddwindow', '?')}, sample rate {first.get('niscope.SampleRate', '?')}.
 
-## Not written by this script: the MATLAB readout's results
+## Not written by this script
+
+`training_fft_check.csv` (`scripts/check_training_fft.py`): the stored spectra of four recordings (Mice 1, 7, 8 and 24)
+recomputed from their stored waveforms with the formula of the PicoScope code NewScopeTool runs
+(`Devices/PicoScope3403Dn/MyniScopeReadFFTnew.m`, `ffttype` 2); the columns give how far they differ. That is the part of
+assumption A2 that can be settled from the recordings: the scale of a spectrum NewScopeTool computes for that scope is the
+training scale. What the lab's PC is set to at the moment is not in any recording.
+
+`newscopetool_trial.json` (`scripts/newscopetool_trial.py`): the lab's NewScopeTool run on this Mac with emulated devices and
+the readout installed (`matlab/harness_only/newscopetool_trial/README.md` says what is emulated).
+
+### The MATLAB readout's results
 
 `matlab/run_checks.m` replays Mice 1-8 through the MATLAB code (`dose_update.m`, `predict_delivery_core.m`,
 `DeliveryPredictorTool.m`) and writes `matlab_checks.json` (every check, with the SHA-256 of the models file it ran

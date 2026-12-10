@@ -120,19 +120,24 @@ def test_record() -> dict:
 
 
 def baseline_limit() -> str:
-    """The session-baseline caveat, with the Stage 0 numbers when ``results/online_dose/summary.json`` exists.
+    """The shared-baseline caveat, with the Stage 0 numbers when ``results/online_dose/summary.json`` exists.
 
-    Only log-dose figures are quoted: they do not depend on this table, so exporting and re-running Stage 0 in
-    either order gives the same sentence.
+    The controller records zero-volt bursts once per SONICATE press, before the press's first target, and the readout
+    divides each target's dose by the baseline of that target's own press. A target with a press of its own therefore has
+    its own baseline, as in training; targets 2 onward of a longer press share the first target's. Only log-dose figures
+    are quoted: they do not depend on this table, so exporting and re-running Stage 0 in either order gives the same
+    sentence.
     """
-    text = ("The dose uses the session's first zero-volt bursts as its baseline (the controller records them once, for the "
-            "first target); the models were fit with each target's own.")
+    text = ("Each target's dose is divided by the zero-volt baseline the controller recorded before the SONICATE press that "
+            "fired it (once per press, before the press's first target). A target that has a press of its own has its own "
+            "baseline, as in the training data; targets 2 onward of a longer press share the first target's, while the "
+            "models were fit with each target's own.")
     summary = ROOT / "results/online_dose/summary.json"
     if summary.exists():
         j = json.loads(summary.read_text())
-        text += (f" On {j['t04_n_compared']} later targets of the saved recordings that moved the dose by a median of "
-                 f"{j['t04_median_abs_delta_log']:.3f} and at most {j['t04_max_abs_delta_log']:.3f} in log units "
-                 "(Stage 0, results/online_dose/).")
+        text += (f" For such targets, on {j['t04_n_compared']} later targets of the saved recordings the first target's "
+                 f"baseline moved the dose by a median of {j['t04_median_abs_delta_log']:.3f} and at most "
+                 f"{j['t04_max_abs_delta_log']:.3f} in log units (Stage 0, results/online_dose/).")
     return text
 
 

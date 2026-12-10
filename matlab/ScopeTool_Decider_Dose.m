@@ -11,6 +11,9 @@ function newVoltage = ScopeTool_Decider_Dose(bigindx, curindx)
 %   SELECT IT   in your Controller Script, AFTER the line that calls ScopeToolController (that call sets the default decider):
 %       parameters.CONTROLLERNAME = 'ScopeTool_Decider_Dose';
 %       parameters.NMmaxDose      = inf;                    % optional dose stop, see below; inf = off (the default)
+%       parameters.NMDoseF0       = AWG.AWG1.Frequency;     % two-AWG set-ups (the 2XD computer): centre the dose window
+%                                                           % where training had it (f_0 is the mean of the two AWGs, 15.5 Hz
+%                                                           % above the first; without this line the doses run ~1% high)
 %   Go back to the plain decider at any time, also in the middle of a session (the controller reads the name every burst):
 %       parameters.CONTROLLERNAME = 'ScopeTool_Decider';
 %   Then call it once with no arguments, still before SONICATE:
@@ -27,8 +30,20 @@ function newVoltage = ScopeTool_Decider_Dose(bigindx, curindx)
 %       parameters.NMDoseState   0 no dose yet | 1 prediction ok | 2 dose below the models' range | 3 above it
 %                                | 4 acquisition settings not validated for these models
 %       parameters.NMDoseStopBurst   1-by-NumberOfSubSonications: burst at which the dose stop ended the target (0: never)
+%       parameters.NMDoseBaseline    1-by-NumberOfSubSonications: the zero-volt baseline each target's dose is divided by (the
+%       parameters.NMDoseBaselineN   2nd-harmonic window sum averaged over NMDoseBaselineN bursts). The controller zeroes NMPREs
+%                                before every target, so these let the readout window (after its Reset) or this decider (after
+%                                a `clear`) rebuild every target's dose mid-session; each target keeps the baseline of the
+%                                zero-volt bursts current when it started (a second SONICATE press brings new ones)
+%       parameters.NMDoseStart   1-by-NumberOfSubSonications: the controller's StartTime of the firing these per-target fields were
+%                                written for. The controller's Initialize sets the plain decider back and leaves these fields alone, and
+%                                an operator can switch deciders mid-session, so fields of an earlier firing can outlive it: the readout
+%                                trusts a target's NMDoseBaseline, NMDoseBaselineN and NMDoseStopBurst only when this equals StartTime
 %       parameters.NMDoseInfo    which decider, model, limit and models file (sha256) produced the numbers
-%   A target's columns are cleared when its first burst arrives, so a target that is run again carries no old values.
+%   A target's columns, stop burst and baseline are cleared on this decider's first call of a firing (the target's first
+%   burst, or, if the decider is switched in later, the first burst it sees: the StartTime differs from NMDoseStart), so a
+%   target that is run again carries no old values. Select this decider before SONICATE: one switched in mid-firing starts
+%   from the zero-volt bursts the controller has then, which is the firing's own baseline only for the first target of a press.
 %
 %   OPTIONS (all read from `parameters` on every burst; none needs to exist)
 %       NMmaxDose        inf     stop the target (voltage 0 and status 4, the controller's own way, as NMmaxHsum does) after
@@ -78,18 +93,30 @@ try
     [newVoltage, S] = dose_stage_(S, newVoltage, bigindx, curindx);
 catch ME
     S.disabled = true;
-    warning('ScopeTool_Decider_Dose:off', ['Dose readout switched off for this session: %s (%s). The voltage is the lab decider''s. ' ...
-            'After fixing the cause: clear ScopeTool_Decider_Dose'], ME.message, ME.identifier);
+    say_('ScopeTool_Decider_Dose:off', sprintf(['Dose readout switched off for this session: %s (%s). The voltage is the lab ' ...
+         'decider''s. After fixing the cause: clear ScopeTool_Decider_Dose'], ME.message, ME.identifier));
 end
 end
 
 % ================================================================================================
+function say_(id, msg)
+% A warning, or, when warnings are off, the same text in red on the command window: NewScopeToolStart turns every warning
+% off for the session (`warning off`), and these two messages must still reach the person at the scanner.
+w = warning('query', id);
+if strcmp(w.state, 'on')
+    warning(id, '%s', msg);
+else
+    fprintf(2, 'Warning: %s\n', msg);
+    lastwarn(msg, id);
+end
+end
+
 function S = init_()
 S = struct('disabled', false, 'models', [], 'sha', '', 'eng', dose_update('new'));
 [m, msg, sha] = load_delivery_models();
 if isempty(m)
     S.disabled = true;
-    warning('ScopeTool_Decider_Dose:models', 'Dose readout is off: models file: %s. The voltage is the lab decider''s.', msg);
+    say_('ScopeTool_Decider_Dose:models', sprintf('Dose readout is off: models file: %s. The voltage is the lab decider''s.', msg));
     return
 end
 S.models = m;
@@ -100,7 +127,8 @@ try                                                      % pay MATLAB's first-ca
         e = dose_update('step', dose_update('new'), Pw, 3);
         d = dose_update('dose', e, 1);
         pw = predict_delivery_core(m, 'M3a', d + 0.5);
-        delivery_guard(m, Pw, e);
+        delivery_guard(m, Pw, e, 1);
+        dose_update('baseline', e, 1);
         if k == 1, delivery_text('pred', pw, {}, 3); end
     end
     predict_delivery_core(m, 'M2', [0.5 1 2]);
@@ -155,6 +183,21 @@ if ~isfield(P, 'NMDoseStopBurst') || numel(P.NMDoseStopBurst) < nss
     if isfield(P, 'NMDoseStopBurst'), old = P.NMDoseStopBurst; end
     parameters.NMDoseStopBurst = [old zeros(1, nss - numel(old))];
 end
+if ~records_ok_(P, nss)
+    rb = nan(1, nss); rn = zeros(1, nss); rs = nan(1, nss);
+    if isfield(P, 'NMDoseBaseline') && isnumeric(P.NMDoseBaseline)
+        k = min(numel(P.NMDoseBaseline), nss); rb(1:k) = P.NMDoseBaseline(1:k);
+        if isfield(P, 'NMDoseBaselineN') && isnumeric(P.NMDoseBaselineN)
+            k = min(numel(P.NMDoseBaselineN), k); rn(1:k) = P.NMDoseBaselineN(1:k);
+        end
+        if isfield(P, 'NMDoseStart') && isnumeric(P.NMDoseStart)
+            k = min(numel(P.NMDoseStart), k); rs(1:k) = P.NMDoseStart(1:k);
+        end
+    end
+    parameters.NMDoseBaseline = rb;
+    parameters.NMDoseBaselineN = rn;
+    parameters.NMDoseStart = rs;
+end
 
 % ---- options -------------------------------------------------------------------------------------
 [lim, limnote] = limit_(P);
@@ -163,15 +206,22 @@ if isfield(P, 'NMDoseModel') && ischar(P.NMDoseModel) && isfield(S.models.models
 every = 10;
 if isfield(P, 'NMDosePrintEvery') && isnumeric(P.NMDosePrintEvery) && isscalar(P.NMDosePrintEvery), every = P.NMDosePrintEvery; end
 
-% ---- first burst of a target: start its columns over ----------------------------------------------
-if cur == 1
+% ---- first call of a firing: start its columns over -----------------------------------------------
+% The target's first burst, or the first burst this decider sees of a firing it was switched in for: what is stored for the
+% target belongs to an earlier firing (its StartTime is not the one stamped in NMDoseStart), so it is cleared.
+st = dose_update('start', P, ssn);                      % when the controller started this firing; NaN if unknown
+if cur == 1 || (isfinite(st) && ~(parameters.NMDoseStart(ssn) == st))
     blk = (ssn - 1) * nb + (1:nb);
     blk = blk(blk <= n);
     parameters.NMDose(blk) = NaN;
     parameters.NMDeliveryQ(:, blk) = NaN;
     parameters.NMDoseState(blk) = NaN;
     parameters.NMDoseStopBurst(ssn) = 0;
-    parameters.NMDoseInfo = struct('decider', mfilename, 'model', mname, 'limit', lim, 'models_sha256', S.sha);
+    parameters.NMDoseBaseline(ssn) = NaN;               % this firing's baseline is fixed below, from what is current now
+    parameters.NMDoseBaselineN(ssn) = 0;
+    parameters.NMDoseStart(ssn) = st;                   % NaN when the controller did not record a StartTime
+    parameters.NMDoseInfo = struct('decider', mfilename, 'model', mname, 'limit', lim, 'models_sha256', S.sha, ...
+                                   'window_f0_hz', dose_update('f0', P));
     if isfinite(lim)
         fprintf('Dose stop ARMED for SSN %d: the target ends after the burst that reaches dose %.2f\n', ssn, lim);
     elseif ~isempty(limnote)
@@ -180,9 +230,15 @@ if cur == 1
 end
 
 % ---- the dose and the lookup ----------------------------------------------------------------------
+P = parameters;                                          % with this target's cleared record, if it just started
 S.eng = dose_update('step', S.eng, P, big);
 [d, nseen] = dose_update('dose', S.eng, ssn);
-probs = delivery_guard(S.models, P, S.eng);
+[Bk, nbk] = dose_update('baseline', S.eng, ssn);
+if isfinite(Bk) && Bk > 0
+    parameters.NMDoseBaseline(ssn) = Bk;
+    parameters.NMDoseBaselineN(ssn) = nbk;
+end
+probs = delivery_guard(S.models, P, S.eng, ssn);
 p = predict_delivery_core(S.models, mname, d);
 state = 0;
 if ~isempty(probs)
@@ -222,6 +278,12 @@ if every > 0 && (rem(cur, every) == 0 || cur == nb) && ~stopped
     if isfinite(d), ds = sprintf('%.2f', d); end
     fprintf('Dose  SSN %d burst %d: %s | if stopped now: %s\n', ssn, cur, ds, delivery_text('pred', p, probs, nseen));
 end
+end
+
+function ok = records_ok_(P, nss)
+ok = isfield(P, 'NMDoseBaseline') && isfield(P, 'NMDoseBaselineN') && isfield(P, 'NMDoseStart') && isnumeric(P.NMDoseBaseline) && ...
+     isnumeric(P.NMDoseBaselineN) && isnumeric(P.NMDoseStart) && numel(P.NMDoseBaseline) >= nss && ...
+     numel(P.NMDoseBaselineN) == numel(P.NMDoseBaseline) && numel(P.NMDoseStart) == numel(P.NMDoseBaseline);
 end
 
 function ok = series_ok_(P, n)

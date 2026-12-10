@@ -13,10 +13,10 @@ sonicating bursts of A_j / B) / 1e4``. No logarithm, no clipping, no time integr
 Two baseline conventions:
 
 * :class:`RunDose`: the training definition. Every recording carries its own first five bursts.
-* :class:`SessionEngine`: what NewScopeTool can do. It acquires zero-volt bursts once, before the
-  first target, and the controller zeroes ``NMPREs`` again before every later target, so the
-  engine captures ``B`` once and keeps it. Stage 0 (``scripts/dose_parity_check.py``) measures how
-  far the two differ.
+* :class:`SessionEngine`: what NewScopeTool can do. It acquires zero-volt bursts only for the first
+  target of each SONICATE press, and the controller zeroes ``NMPREs`` again before every later
+  target, so the engine keeps the latest baseline and gives each target the one current when it
+  started. Stage 0 (``scripts/dose_parity_check.py``) measures how far the two differ.
 
 **Prediction** is a table lookup: ``matlab/delivery_models.json`` (written by
 ``scripts/export_delivery_models.py``) holds predictive quantiles of the GFP+ fraction on a
@@ -43,6 +43,8 @@ MODELS_JSON = ROOT / "matlab" / "delivery_models.json"
 N_BASELINE_TRAIN = 5
 #: Fewest valid baseline bursts the live engine accepts.
 MIN_BASELINE = 3
+NEGATIVE_BASELINE = ("zero-volt spectra have negative 2nd-harmonic sums: dB, not linear amplitude? "
+                     "(niscope.ffttype must be 2)")  # SessionEngine.err; matlab/dose_update.m has the same text
 QUANTILE_LEVELS = (0.05, 0.25, 0.50, 0.75, 0.95)
 HALF_WINDOW_BINS = HARMONIC_HALF_WIN_BINS
 DOSE_SCALE = XLSX_HARMONIC_SCALE
@@ -150,9 +152,95 @@ class _Ssn:
     n: int = 0
     skipped: int = 0
     last_burst: float = 0.0
+    B: float = math.nan  # the baseline this target's dose is divided by, fixed at its first burst
+    nb: int = 0  # zero-volt bursts behind B
+    first: float = math.nan  # window sum of its first burst: tells unchanged columns apart in a rebuild
+    start: float = math.nan  # parameters.StartTime of its firing: tells a replay with identical spectra apart
 
     def clear(self) -> None:
         self.sum_area, self.n, self.skipped, self.last_burst = 0.0, 0, 0, 0.0
+        self.B, self.nb, self.first, self.start = math.nan, 0, math.nan, math.nan
+
+
+def dose_f0(P: Mapping[str, Any]) -> float:
+    """The carrier the dose window is centred on: ``NMDoseF0`` when it is a positive number, else ``f_0``.
+
+    The training files stored the first AWG's frequency as f_0; the lab's two-AWG Controller Scripts store the mean of
+    the two (F and F + 31 Hz), which moves the window 2 bins. ``NMDoseF0 = AWG.AWG1.Frequency`` puts it back. The
+    MATLAB twin is ``dose_update('f0', P)``.
+    """
+    v = P.get("NMDoseF0")
+    if v is not None and np.size(v) == 1:
+        try:
+            x = float(np.asarray(v, dtype=float).ravel()[0])
+        except (TypeError, ValueError):
+            x = math.nan
+        if math.isfinite(x) and x > 0:
+            return x
+    return float(P["f_0"])
+
+
+def _start(P: Mapping[str, Any], k: int) -> float:
+    """When the controller started target ``k``'s current firing (``StartTime[k-1]`` = now as its timer starts, 0
+    before): tells the same firing processed again from a new one with identical spectra. nan when unknown."""
+    v = P.get("StartTime")
+    if v is None:
+        return math.nan
+    a = np.asarray(v, dtype=float).ravel()
+    if a.size < k or not np.isfinite(a[k - 1]) or a[k - 1] <= 0:
+        return math.nan
+    return float(a[k - 1])
+
+
+def _current(P: Mapping[str, Any], k: int) -> bool:
+    """Whether the per-target fields ScopeTool_Decider_Dose stored for target ``k`` (``NMDoseBaseline``, ``NMDoseBaselineN``,
+    ``NMDoseStopBurst``, its ``NMDose`` columns) belong to the firing the controller has now. The decider stamps them with
+    that firing's ``StartTime`` (``NMDoseStart``); fields left from an earlier firing, or from before another decider was
+    selected (the controller's Initialize sets the plain one back), carry another stamp. True when it cannot be told: no
+    ``NMDoseStart`` (a session stored before the stamp existed) or ``StartTime`` unknown."""
+    st = _start(P, k)
+    stamp = P.get("NMDoseStart")
+    if math.isnan(st) or stamp is None:
+        return True
+    a = np.asarray(stamp, dtype=float).ravel()
+    return bool(a.size >= k and a[k - 1] == st)
+
+
+def _record(P: Mapping[str, Any], k: int) -> tuple[float, int]:
+    """The baseline ScopeTool_Decider_Dose recorded for target ``k`` (``NMDoseBaseline``), if usable and current."""
+    rec = P.get("NMDoseBaseline")
+    if rec is None:
+        return math.nan, 0
+    r = np.asarray(rec, float).ravel()
+    if r.size < k or not _usable(float(r[k - 1])) or not _current(P, k):
+        return math.nan, 0
+    nb = 0
+    nrec = P.get("NMDoseBaselineN")
+    if nrec is not None:
+        nn = np.asarray(nrec, float).ravel()
+        if nn.size >= k:
+            nb = int(nn[k - 1])
+    return float(r[k - 1]), nb
+
+
+def _records(P: Mapping[str, Any]) -> tuple[bool, int]:
+    """Whether the decider recorded any usable baseline, and the largest burst count behind one."""
+    rec = P.get("NMDoseBaseline")
+    if rec is None:
+        return False, 0
+    r = np.asarray(rec, float).ravel()
+    good = np.isfinite(r) & (r > 0)
+    for k in np.flatnonzero(good):
+        good[k] = _current(P, int(k) + 1)
+    if not good.any():
+        return False, 0
+    nb = 0
+    nrec = P.get("NMDoseBaselineN")
+    if nrec is not None:
+        nn = np.asarray(nrec, float).ravel()
+        if nn.size == r.size:
+            nb = int(nn[good].max())
+    return True, nb
 
 
 class SessionEngine:
@@ -164,10 +252,21 @@ class SessionEngine:
     ``Burst_Number`` (one entry per burst column). Nothing in ``P`` is modified.
 
     ``update(P, big)`` catches up on columns ``last_big .. big`` (0-based), so a skipped call loses
-    nothing. If ``big`` falls below what was already processed (a target was re-run), everything
-    except the baseline is rebuilt from the columns. ``B`` is captured once, as soon as enough
-    baseline bursts exist, and never re-derived: the controller zeroes ``NMPREs`` before the next
-    target.
+    nothing.
+
+    Baselines (``matlab/dose_update.m`` does the same): the controller zeroes ``NMPREs`` before every
+    target and records zero-volt bursts only for the first target of each SONICATE press. ``B`` is the
+    latest usable ``NMPREs``; each target's own baseline is fixed when its first burst is processed: the
+    decider's record for it (``NMDoseBaseline``) if there is one, else ``B``. A later, different
+    ``NMPREs`` applies to the targets that start after it and never changes one that has started. A
+    target fired again (``Burst_Number`` restarts with a different first burst) starts over and takes the
+    baseline current then. New zero-volt bursts are in ``NMPREs`` only while the first target of a press
+    runs, so a call that finds them gives them to that target only; another target first seen in the same
+    call (a catch-up) was fired before them and gets the baseline before them, or none: no dose rather
+    than a wrong one. With no ``B`` and no record the columns wait. If ``big`` falls below what was
+    already processed (a re-run or a new run), all the columns are processed again: up to ``big``, and the
+    other targets' later columns (the controller clears only the fired target's block; a new run clears
+    them all). A target whose first burst is unchanged keeps its baseline.
     """
 
     def __init__(self, half: int = HALF_WINDOW_BINS, offset: float = N_BASELINE_TRAIN,
@@ -179,17 +278,21 @@ class SessionEngine:
         self.window: np.ndarray | None = None
         self.last_big = 0
         self.ssn: dict[int, _Ssn] = {}
+        self.prev: dict[int, tuple[float, int, float, float]] = {}  # (B, nb, first burst's sum, StartTime) before the index went back
         self.err = ""  # why the engine cannot produce a dose (empty: nothing wrong)
+        # this call: did NMPREs bring a new baseline, the one before it, and the target at column `big`
+        self._fresh, self._B0, self._nb0, self._cur = False, math.nan, 0, -1
 
     # -- state ---------------------------------------------------------
     def reset(self, keep_baseline: bool = True) -> None:
         if not keep_baseline:
             self.B, self.n_baseline = math.nan, 0
+            self.prev = {}
         self.last_big = 0
         self.ssn = {}
 
     def _window(self, P: Mapping[str, Any]) -> np.ndarray | None:
-        f0 = float(P["f_0"])
+        f0 = dose_f0(P)
         if self.window is None or f0 != self.f0_used:
             try:
                 self.window = window_indices(np.asarray(P["f"], float), f0, self.half)
@@ -201,34 +304,68 @@ class SessionEngine:
         return self.window
 
     def _baseline_now(self, P: Mapping[str, Any], w: np.ndarray) -> tuple[float, int] | None:
-        """``(B, n)`` from the zero-volt bursts ``NMPREs`` holds right now; None if fewer than ``min_baseline``."""
+        """``(B, n)`` from the zero-volt bursts ``NMPREs`` holds right now; None if fewer than ``min_baseline``.
+
+        Negative window sums, which a linear amplitude spectrum cannot give (a dB one does), set ``err``.
+        """
         n = int(P.get("NMpresonication_N", 0) or 0)
         pre = np.asarray(P["NMPREs"], float)
         n = min(n, pre.shape[1])
         if n < self.min_baseline:
             return None
         areas = pre[w, :n].sum(axis=0)
+        if (areas < 0).any():
+            self.err = NEGATIVE_BASELINE
+        elif self.err == NEGATIVE_BASELINE:
+            self.err = ""
         good = np.isfinite(areas) & (areas > 0)
         if good.sum() < self.min_baseline:
             return None
         return float(areas[good].mean()), int(good.sum())
 
     def capture_baseline(self, P: Mapping[str, Any]) -> bool:
-        """Keep ``B`` current. True once a usable baseline is held.
+        """Keep ``B``, the latest usable zero-volt bursts, current. True once there is something to divide by.
 
-        ``NMPREs`` carries the zero-volt bursts during the first target only, so ``B`` is kept after that.
-        A *different* usable baseline in ``NMPREs`` (a new run) replaces it and restarts everything.
+        A *different* usable baseline in ``NMPREs`` replaces ``B`` for the targets that start after it; the
+        targets already started keep theirs. The decider's per-target records count too.
         """
         w = self._window(P)
         if w is None:
             return False
         got = self._baseline_now(P, w)
+        self._fresh, self._B0, self._nb0 = False, self.B, self.n_baseline
         if got is not None:
             b, nb = got
             if not _usable(self.B) or abs(b - self.B) > 1e-9 * self.B:
-                self.reset(keep_baseline=False)
                 self.B, self.n_baseline = b, nb
-        return _usable(self.B)
+                self._fresh = True
+        if _usable(self.B):
+            return True
+        rec, nrec = _records(P)
+        if rec:
+            self.n_baseline = max(self.n_baseline, nrec)
+        return rec
+
+    def _fix_baseline(self, P: Mapping[str, Any], k: int, st: _Ssn, area: float) -> None:
+        """A target's first burst: fix the baseline its dose is divided by.
+
+        The same first burst of the same firing as before (the same columns processed again) keeps the baseline it
+        had; a new firing (the target fired again, or recorded data replayed with identical spectra) does not.
+        """
+        prev = self.prev.get(k)
+        start = _start(P, k)
+        if (prev is not None and _usable(area) and _usable(prev[0]) and prev[2] == area
+                and (math.isnan(prev[3]) or math.isnan(start) or prev[3] == start)):
+            st.B, st.nb = prev[0], prev[1]
+        else:
+            rb, rn = _record(P, k)
+            if _usable(rb):
+                st.B, st.nb = rb, rn  # what the decider recorded for this target
+            elif self._fresh and k != self._cur:
+                st.B, st.nb = self._B0, self._nb0  # fired before the zero-volt bursts this call found
+            else:
+                st.B, st.nb = self.B, self.n_baseline  # the latest zero-volt bursts (nan if none)
+        st.first, st.start = area, start
 
     # -- per-burst -----------------------------------------------------
     def update(self, P: Mapping[str, Any], big: int) -> None:
@@ -239,33 +376,65 @@ class SessionEngine:
         nms = np.asarray(P["NMs"], float)
         ssn_col = np.asarray(P["Sub_Sonication_Index"], float).ravel()
         bn_col = np.asarray(P["Burst_Number"], float).ravel()
-        big = int(min(big, nms.shape[1], ssn_col.size, bn_col.size))
-        if big < self.last_big:
+        n_col = int(min(nms.shape[1], ssn_col.size, bn_col.size))
+        big = int(min(big, n_col))
+        at_big = ssn_col[big - 1] if big >= 1 else math.nan
+        self._cur = int(round(at_big)) if math.isfinite(at_big) else -1
+        rebuild = big < self.last_big
+        if rebuild:  # a target was run again, or a new run began: process the columns again
+            self.prev.update({k: (st.B, st.nb, st.first, st.start) for k, st in self.ssn.items() if st.n > 0})
             self.reset(keep_baseline=True)
         for j in range(self.last_big, big):
-            s = ssn_col[j]
-            if not math.isfinite(s) or s < 1:
-                continue
-            st = self.ssn.setdefault(int(round(s)), _Ssn())
-            bn = bn_col[j]
-            if math.isfinite(bn):
-                if bn <= st.last_burst:  # the same target again: start it over
-                    st.clear()
-                st.last_burst = bn
-            area = float(np.sum(nms[w, j]))
-            st.n += 1
-            if _usable(area):
-                st.sum_area += area
-            else:
-                st.skipped += 1
+            self._column(P, nms, ssn_col, bn_col, w, j)
         self.last_big = big
+        if rebuild:
+            # The controller clears only the fired target's block, so the other targets' later columns still
+            # hold their last firing (a new run has cleared them). The fired target's own later columns wait.
+            for j in range(big, n_col):
+                q = ssn_col[j]
+                if math.isfinite(q) and round(q) == self._cur:
+                    continue
+                self._column(P, nms, ssn_col, bn_col, w, j)
+
+    def _column(self, P: Mapping[str, Any], nms: np.ndarray, ssn_col: np.ndarray, bn_col: np.ndarray,
+                w: np.ndarray, j: int) -> None:
+        """One column (0-based): add its 2nd-harmonic area to its target's dose."""
+        s = ssn_col[j]
+        if not math.isfinite(s) or s < 1:
+            return
+        k = int(round(s))
+        st = self.ssn.setdefault(k, _Ssn())
+        area = float(np.sum(nms[w, j]))
+        bn = bn_col[j]
+        if math.isfinite(bn):
+            if bn <= st.last_burst:  # the same target again: start it over
+                if st.n > 0:
+                    self.prev[k] = (st.B, st.nb, st.first, st.start)
+                st.clear()
+            st.last_burst = bn
+        if st.n == 0:
+            self._fix_baseline(P, k, st, area)
+        elif not _usable(st.B):
+            rb, rn = _record(P, k)  # started without a baseline: the decider's record, once there is one
+            if _usable(rb):
+                st.B, st.nb = rb, rn
+        st.n += 1
+        if _usable(area):
+            st.sum_area += area
+        else:
+            st.skipped += 1
 
     # -- readout -------------------------------------------------------
     def dose(self, ssn: int) -> float:
         st = self.ssn.get(int(ssn))
-        if st is None or not _usable(self.B):
+        if st is None or st.n == 0 or not _usable(st.B):
             return math.nan
-        return (self.offset + st.sum_area / self.B) / DOSE_SCALE
+        return (self.offset + st.sum_area / st.B) / DOSE_SCALE
+
+    def baseline(self, ssn: int) -> tuple[float, int]:
+        """The baseline target ``ssn``'s dose is divided by, and the zero-volt bursts behind it."""
+        st = self.ssn.get(int(ssn))
+        return (math.nan, 0) if st is None else (st.B, st.nb)
 
     def n_bursts(self, ssn: int) -> int:
         st = self.ssn.get(int(ssn))
@@ -291,6 +460,7 @@ class Settings:
     df_hz: float
     n_baseline: int
     interleave_low: float = 0.0
+    fft_type: int | None = None  # NewScopeTool's niscope.ffttype when known: 2 linear amplitude, 1 dB, 3 phase
 
 
 def check_settings(s: Settings, requires: Mapping[str, Any]) -> list[str]:
@@ -305,6 +475,8 @@ def check_settings(s: Settings, requires: Mapping[str, Any]) -> list[str]:
     if s.n_baseline < int(requires["min_baseline_bursts"]):
         problems.append(f"only {s.n_baseline} zero-volt baseline bursts "
                         f"(need {int(requires['min_baseline_bursts'])})")
+    if s.fft_type is not None and s.fft_type != 2:
+        problems.append(f"spectra are not linear amplitude (niscope.ffttype {s.fft_type:g}; 2 is linear, 1 dB)")
     if s.interleave_low != float(requires["interleave_low"]):
         problems.append("interleaved low-voltage bursts are on")
     return problems

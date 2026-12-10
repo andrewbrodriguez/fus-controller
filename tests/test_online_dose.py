@@ -71,6 +71,27 @@ def _target_columns(P, k):
     return np.flatnonzero(P["Sub_Sonication_Index"] == k)
 
 
+def _blocks(P, nb):
+    """The controller's layout: target k's bursts from column (k-1)*nb on, the rest of its block NaN."""
+    ks = sorted({int(k) for k in P["Sub_Sonication_Index"] if k >= 1})
+    n = nb * len(ks)
+    Q = dict(P, NMs=np.zeros((P["NMs"].shape[0], n)), Sub_Sonication_Index=np.full(n, np.nan),
+             Burst_Number=np.full(n, np.nan))
+    for k in ks:
+        cols = _target_columns(P, k)
+        dst = (k - 1) * nb + np.arange(cols.size)
+        Q["NMs"][:, dst] = P["NMs"][:, cols]
+        Q["Sub_Sonication_Index"][dst] = k
+        Q["Burst_Number"][dst] = P["Burst_Number"][cols]
+    return Q
+
+
+def _window_B(P, pre=None):
+    w = online.window_indices(P["f"], P["f_0"])
+    pre = P["NMPREs"] if pre is None else pre
+    return float(pre[w].sum(axis=0).mean())
+
+
 def _expected_dose(P, k, B=None):
     """Dose of target k computed straight from the definition."""
     w = online.window_indices(P["f"], P["f_0"])
@@ -167,7 +188,8 @@ def test_window_follows_the_carrier_not_the_array_position():
 
 
 def _run(P, steps):
-    """Feed the engine at the given `big` values; NMPREs is zeroed once the first target is over."""
+    """Feed the engine at the given `big` values; NMPREs is zeroed once the first target is over (the controller's way:
+    zero-volt bursts are only there while the first target of a SONICATE press runs)."""
     eng = online.SessionEngine()
     first_end = int(_target_columns(P, 1).max()) + 1
     for big in steps:
@@ -209,49 +231,59 @@ def test_engine_keeps_the_baseline_after_nmpres_is_zeroed_but_cannot_start_witho
     late = online.SessionEngine()
     late.update(gone, total)                             # opened after target 1: nothing to normalise by
     assert math.isnan(late.dose(2)) and late.n_bursts(2) == 0 and first_end < total
-    late.update(P, total)                                # the baseline reappears (e.g. state restored): everything fills in
-    assert late.dose(2) == pytest.approx(_expected_dose(P, 2), rel=1e-12)
+    late.update(P, total)                                # zero-volt bursts while target 3 runs: the first of a new press
+    assert late.dose(3) == pytest.approx(_expected_dose(P, 3), rel=1e-12)
+    assert math.isnan(late.dose(1)) and math.isnan(late.dose(2))  # fired before them: no dose rather than a wrong one
 
 
 def test_engine_needs_three_usable_baseline_bursts():
     P = _session()
     P["NMpresonication_N"] = 2
     eng = online.SessionEngine()
-    eng.update(P, 12)
+    eng.update(P, 4)
     assert math.isnan(eng.dose(1))
     P["NMpresonication_N"] = 5
     P["NMPREs"][:, [0, 1, 2]] = np.nan                   # two usable bursts left
     eng = online.SessionEngine()
-    eng.update(P, 12)
+    eng.update(P, 4)
     assert math.isnan(eng.dose(1))
     P["NMPREs"][:, 2] = 1.5                              # three usable
-    eng.update(P, 12)
+    eng.update(P, 4)
     assert np.isfinite(eng.dose(1))
 
 
 def test_engine_replaces_everything_for_a_new_run():
+    """A new run (the Controller Script again, or a changed number of targets): new arrays, filled as targets are fired."""
     P = _session()
     total = int(P["Sub_Sonication_Index"].astype(bool).sum())
-    eng = online.SessionEngine()
-    eng.update(P, total)
+    eng = _run(P, [1, total])
     before = eng.dose(2)
     Q = _session(bursts=(7, 9), seed=11)                 # a new mouse: different baseline, bursts restart
     Q["NMPREs"] = Q["NMPREs"] * 2.0
-    eng.update(Q, 16)
+    for big in range(1, 17):                             # the new run's columns appear as they are fired
+        seen = copy.deepcopy(Q)
+        seen["Sub_Sonication_Index"][big:] = np.nan
+        seen["Burst_Number"][big:] = np.nan
+        if big > 7:
+            seen["NMPREs"] = np.zeros_like(Q["NMPREs"])
+        eng.update(seen, big)
     assert eng.targets == [1, 2]
-    assert eng.dose(2) == pytest.approx(_expected_dose(Q, 2), rel=1e-12) and eng.dose(2) != before
+    for k in (1, 2):
+        assert eng.dose(k) == pytest.approx(_expected_dose(Q, k), rel=1e-12)
+    assert eng.dose(2) != before
 
 
 def test_engine_rebuilds_when_burst_count_goes_backwards_and_restarts_a_rerun_target():
     P = _session()
     total = int(P["Sub_Sonication_Index"].astype(bool).sum())
-    eng = online.SessionEngine()
+    eng = _run(P, [1, total])
+    want = {k: eng.dose(k) for k in (1, 2, 3)}
+    assert all(np.isfinite(list(want.values())))
+    eng.update(P, 12)                                    # fewer bursts than seen: process the columns again
+    assert eng.last_big == 12 and eng.n_bursts(2) == 2   # target 2 (the one at column 12) up to the index
+    assert eng.targets == [1, 2, 3] and eng.dose(3) == pytest.approx(want[3], rel=1e-12)  # target 3 kept whole
     eng.update(P, total)
-    want = eng.dose(3)
-    eng.update(P, 12)                                    # fewer bursts than seen: rebuild from the columns
-    assert eng.targets == [1, 2] and math.isnan(eng.dose(3)) and eng.last_big == 12
-    eng.update(P, total)
-    assert eng.dose(3) == pytest.approx(want, rel=1e-12)
+    assert all(eng.dose(k) == pytest.approx(want[k], rel=1e-12) for k in (1, 2, 3))
     # target 2 fired again: its Burst_Number restarts at 1 while the index stays 2
     R = copy.deepcopy(P)
     cols = _target_columns(R, 2)
@@ -266,13 +298,242 @@ def test_engine_rebuilds_when_burst_count_goes_backwards_and_restarts_a_rerun_ta
     assert eng.n_bursts(2) == 1
 
 
+def test_engine_a_second_press_baseline_leaves_started_targets_alone():
+    """Targets 1-3 in one SONICATE press, 4-5 in a second. The controller takes zero-volt bursts for the first target of
+    each press (getDummys) and zeroes NMPREs before every target: the second press's baseline is for targets 4-5 only."""
+    P = _session(bursts=(10, 8, 12, 9, 11))
+    pre1 = P["NMPREs"].copy()
+    pre2 = 2.5 * np.random.default_rng(8).uniform(1.0, 2.0, pre1.shape)
+    B1, B2 = _window_B(P, pre1), _window_B(P, pre2)
+    eng = online.SessionEngine()
+    for j in range(int(P["Sub_Sonication_Index"].astype(bool).sum())):
+        k, b = int(P["Sub_Sonication_Index"][j]), int(P["Burst_Number"][j])
+        if b == 1:
+            P["NMPREs"] = pre1.copy() if k == 1 else pre2.copy() if k == 4 else np.zeros_like(pre1)
+        eng.update(P, j + 1)
+        if k == 4 and b == 1:
+            assert eng.B == pytest.approx(B2, rel=1e-12)  # the latest zero-volt bursts...
+    for k in (1, 2, 3):                                   # ...did not touch the targets already fired
+        assert eng.dose(k) == pytest.approx(_expected_dose(P, k, B1), rel=1e-12)
+        assert eng.baseline(k) == (pytest.approx(B1, rel=1e-12), 5)
+    for k in (4, 5):
+        assert eng.dose(k) == pytest.approx(_expected_dose(P, k, B2), rel=1e-12)
+
+
+def test_engine_catching_up_across_a_new_press_gives_its_baseline_to_the_running_target_only():
+    """Calls are skipped (the window updates every 5th burst; target 3 is shorter than that), and the first call after
+    target 3 lands in target 4, the first of a second press. Target 3 was fired in the first press: it keeps B1."""
+    P = _session(bursts=(10, 8, 3, 9))
+    pre1 = P["NMPREs"].copy()
+    pre2 = 2.5 * np.random.default_rng(8).uniform(1.0, 2.0, pre1.shape)
+    B1, B2 = _window_B(P, pre1), _window_B(P, pre2)
+    c3, c4 = _target_columns(P, 3), _target_columns(P, 4)
+    eng = online.SessionEngine()
+    eng.update(P, 5)                                     # in target 1: B1
+    gone = dict(P, NMPREs=np.zeros_like(pre1))
+    eng.update(gone, int(c3[0]))                         # up to the end of target 2; target 3 never seen
+    eng.update(dict(P, NMPREs=pre2), int(c4[4]) + 1)     # 5th burst of target 4: target 3 and target 4 in one call
+    assert eng.dose(3) == pytest.approx(_expected_dose(P, 3, B1), rel=1e-12)
+    w = online.window_indices(P["f"], F0)
+    assert eng.dose(4) == pytest.approx((5 + P["NMs"][w][:, c4[:5]].sum() / B2) / 1e4, rel=1e-12)
+
+
+@pytest.mark.parametrize("every", [1, 4])
+def test_engine_a_target_fired_again_keeps_the_others(every):
+    """The controller's block layout. Firing target 2 again (a new press: its block cleared, new zero-volt bursts) changes
+    target 2 only; target 3, fired next in that press, takes the new baseline too. `every`: the hook's call rate."""
+    nb = 14
+    P = _blocks(_session(), nb)                          # targets of 10, 8 and 12 bursts
+    B1 = _window_B(P)
+    eng = online.SessionEngine()
+    used = np.flatnonzero(np.isfinite(P["Sub_Sonication_Index"]))
+    for i, j in enumerate(used):
+        if i % every == every - 1 or j == used[-1]:
+            eng.update(P, j + 1)
+    before = {k: eng.dose(k) for k in (1, 2, 3)}
+    assert before[3] == pytest.approx(_expected_dose(P, 3, B1), rel=1e-12)
+    rng = np.random.default_rng(21)
+    P["NMPREs"] = 3.0 * rng.uniform(1.0, 2.0, P["NMPREs"].shape)
+    B2 = _window_B(P)
+
+    def fire(k, n):
+        blk = np.arange((k - 1) * nb, k * nb)
+        P["Sub_Sonication_Index"][blk] = np.nan
+        P["Burst_Number"][blk] = np.nan
+        P["NMs"][:, blk] = 0.0
+        for i in range(n):
+            c = (k - 1) * nb + i
+            P["NMs"][:, c] = rng.uniform(1.0, 2.0, P["NMs"].shape[0]) * 1.5
+            P["Sub_Sonication_Index"][c], P["Burst_Number"][c] = k, i + 1
+            if i % every == every - 1 or i == n - 1:
+                eng.update(P, c + 1)
+
+    fire(2, 6)
+    assert eng.dose(1) == pytest.approx(before[1], rel=1e-12) and eng.dose(3) == pytest.approx(before[3], rel=1e-12)
+    assert eng.dose(2) == pytest.approx(_expected_dose(P, 2, B2), rel=1e-12) and eng.n_bursts(2) == 6
+    P["NMPREs"] = np.zeros_like(P["NMPREs"])           # the next target of the same press: no zero-volt bursts
+    fire(3, 5)
+    assert eng.dose(3) == pytest.approx(_expected_dose(P, 3, B2), rel=1e-12) and eng.n_bursts(3) == 5
+    assert eng.dose(1) == pytest.approx(before[1], rel=1e-12)
+
+
+def test_engine_a_replay_with_identical_spectra_in_a_new_session_takes_the_new_baselines():
+    """What the NewScopeTool trial found: session A fires targets 1-3 in three presses, each press with its own zero-volt
+    level; session B (the Controller Script loaded again, the same engine still running, as the pop-up is) replays the
+    same spectra in one press with one level. Target 2's and 3's first bursts are identical to session A's, so only the
+    controller's StartTime (set as each target's timer starts) tells the new firing from the old one."""
+    nb = 14
+    base = _blocks(_session(), nb)
+    pre = base["NMPREs"].copy()
+    eng = online.SessionEngine()
+
+    def new_session():                                       # the controller's initialisation: empty columns
+        n = base["NMs"].shape[1]
+        return dict(base, NMs=np.zeros_like(base["NMs"]), Sub_Sonication_Index=np.full(n, np.nan),
+                    Burst_Number=np.full(n, np.nan), StartTime=np.zeros(3))
+
+    def fire(P, k, scale, stamp):                            # the target's timer starts, then its bursts arrive
+        P["StartTime"][k - 1] = stamp
+        P["NMPREs"] = scale * pre if scale else np.zeros_like(pre)
+        for j in np.flatnonzero(base["Sub_Sonication_Index"] == k):
+            P["NMs"][:, j] = base["NMs"][:, j]
+            P["Sub_Sonication_Index"][j], P["Burst_Number"][j] = k, base["Burst_Number"][j]
+            eng.update(P, j + 1)
+
+    A = new_session()
+    for k, scale in ((1, 1.0), (2, 1.5), (3, 2.0)):          # three presses: getDummys before each target
+        fire(A, k, scale, 1000.0 + k)
+    for k, scale in ((1, 1.0), (2, 1.5), (3, 2.0)):
+        assert eng.dose(k) == pytest.approx(_expected_dose(A, k, scale * _window_B(A, pre)), rel=1e-12)
+    B = new_session()                                        # a new session: one press, getDummys before target 1 only
+    for k, scale in ((1, 1.0), (2, 0.0), (3, 0.0)):
+        fire(B, k, scale, 2000.0 + k)
+    for k in (1, 2, 3):
+        assert eng.dose(k) == pytest.approx(_expected_dose(B, k, _window_B(B, pre)), rel=1e-12)
+
+
+def test_engine_centres_the_window_on_nmdosef0_when_set():
+    """The lab's two-AWG Controller Scripts store f_0 = F + 15.5 Hz (the mean of F and F + 31 Hz); the training files
+    stored F. Without NMDoseF0 the window follows 2 f_0; with NMDoseF0 = F it is where training had it."""
+    P = _session()
+    P["f_0"] = F0 + 15.5
+    w_mean, w_train = online.window_indices(P["f"], F0 + 15.5), online.window_indices(P["f"], F0)
+    assert not np.array_equal(w_mean, w_train)                      # the shift moves the window on this axis
+    total = int(P["Sub_Sonication_Index"].astype(bool).sum())
+    for w, extra in ((w_mean, {}), (w_train, {"NMDoseF0": F0}), (w_mean, {"NMDoseF0": np.nan})):
+        eng = _run(dict(P, **extra), range(1, total + 1))
+        B = P["NMPREs"][w].sum(axis=0).mean()
+        for k in (1, 2, 3):
+            assert eng.dose(k) == pytest.approx((5 + P["NMs"][w][:, _target_columns(P, k)].sum() / B) / 1e4, rel=1e-12)
+    assert online.dose_f0(dict(P, NMDoseF0=F0)) == F0 and online.dose_f0(dict(P, NMDoseF0=-1.0)) == F0 + 15.5
+
+
+def test_engine_uses_the_deciders_recorded_baselines_when_nmpres_is_gone():
+    """A fresh engine mid-session (the window's Reset button, or `clear`) finds NMPREs zeroed. The per-target baselines
+    ScopeTool_Decider_Dose records (NMDoseBaseline, NMDoseBaselineN) give back the same doses; without them it waits."""
+    P = _session()
+    total = int(P["Sub_Sonication_Index"].astype(bool).sum())
+    eng = _run(P, [1, total])
+    want = {k: eng.dose(k) for k in (1, 2, 3)}
+    B, nb = eng.baseline(1)
+    P["NMPREs"] = np.zeros_like(P["NMPREs"])
+    fresh = online.SessionEngine()
+    fresh.update(P, total)
+    assert fresh.targets == [] and math.isnan(fresh.dose(1))
+    P["NMDoseBaseline"] = np.array([B, B, np.nan])     # target 3's record not written yet
+    P["NMDoseBaselineN"] = np.array([nb, nb, 0])
+    fresh.update(P, total)
+    assert fresh.dose(1) == pytest.approx(want[1], rel=1e-12) and fresh.dose(2) == pytest.approx(want[2], rel=1e-12)
+    assert math.isnan(fresh.dose(3)) and fresh.n_baseline == nb
+    P["NMDoseBaseline"][2], P["NMDoseBaselineN"][2] = B, nb
+    Q = copy.deepcopy(P)                                 # one more burst of target 3, now with its record
+    j = total
+    Q["NMs"][:, j], Q["Sub_Sonication_Index"][j], Q["Burst_Number"][j] = Q["NMs"][:, j - 1], 3, 13
+    fresh.update(Q, total + 1)
+    assert fresh.dose(3) == pytest.approx(_expected_dose(Q, 3, B), rel=1e-12)
+
+
+def test_engine_trusts_a_deciders_record_only_for_the_firing_it_was_stamped_for():
+    """ScopeTool_Decider_Dose stamps each target's records with that firing's StartTime (NMDoseStart). A record stamped for
+    another firing was written before this one: a re-initialised controller, or a decider switched in mid-session, leaves
+    it behind. It is not used (no dose rather than a wrong one); a session stored before the stamp existed is trusted."""
+    P = _session()
+    total = int(P["Sub_Sonication_Index"].astype(bool).sum())
+    P["StartTime"] = np.array([1001.0, 1002.0, 1003.0])
+    eng = _run(P, [1, total])
+    want = [eng.dose(k) for k in (1, 2, 3)]
+    B, nb = eng.baseline(1)
+    P["NMPREs"] = np.zeros_like(P["NMPREs"])                  # a fresh engine mid-session: only the records tell
+    P["NMDoseBaseline"], P["NMDoseBaselineN"] = np.array([B, B, B]), np.array([nb, nb, nb])
+
+    def doses(**extra):
+        fresh = online.SessionEngine()
+        fresh.update(dict(P, **extra), total)
+        return [fresh.dose(k) for k in (1, 2, 3)]
+
+    assert doses() == pytest.approx(want, rel=1e-12)                                           # no stamp field: trusted
+    assert doses(NMDoseStart=P["StartTime"].copy()) == pytest.approx(want, rel=1e-12)          # stamped for these firings
+    assert all(math.isnan(d) for d in doses(NMDoseStart=P["StartTime"] - 100.0))               # all from an earlier firing
+    mixed = doses(NMDoseStart=np.array([1001.0, 901.0, 1003.0]))                                # target 2's is old
+    assert mixed[0] == pytest.approx(want[0], rel=1e-12) and mixed[2] == pytest.approx(want[2], rel=1e-12)
+    assert math.isnan(mixed[1])
+    assert all(math.isnan(d) for d in doses(NMDoseStart=np.full(3, np.nan)))                    # a stamp field with no stamps
+    assert doses(StartTime=np.zeros(3), NMDoseStart=P["StartTime"] - 100.0) == pytest.approx(want, rel=1e-12)  # StartTime unknown
+
+
+def test_engine_after_the_controller_initialises_ignores_the_old_sessions_records():
+    """The controller's Initialize sets the plain decider back (ScopeToolController.m line 29) and init_sonication_data
+    leaves the NMDose* fields alone: a new session's targets run under a decider that writes no records, with the old
+    session's records and stamps still in `parameters`. The new session's one press has its own zero-volt level, and the
+    spectra are the same as the old session's, so only the stamps tell the old records from the new baseline."""
+    nb = 14
+    base = _blocks(_session(), nb)
+    pre = base["NMPREs"].copy()
+    eng = online.SessionEngine()
+    n = base["NMs"].shape[1]
+
+    def fire(P, k, scale, stamp):
+        P["StartTime"][k - 1] = stamp
+        P["NMPREs"] = scale * pre if scale else np.zeros_like(pre)
+        for j in np.flatnonzero(base["Sub_Sonication_Index"] == k):
+            P["NMs"][:, j] = base["NMs"][:, j]
+            P["Sub_Sonication_Index"][j], P["Burst_Number"][j] = k, base["Burst_Number"][j]
+            eng.update(P, j + 1)
+
+    old = dict(base, NMs=np.zeros_like(base["NMs"]), Sub_Sonication_Index=np.full(n, np.nan),
+               Burst_Number=np.full(n, np.nan), StartTime=np.zeros(3))
+    for k in (1, 2, 3):                                       # one press, the dose decider selected: it records
+        fire(old, k, 1.0 if k == 1 else 0.0, 1000.0 + k)
+    Bold = _window_B(old, pre)
+    old["NMDoseBaseline"], old["NMDoseBaselineN"], old["NMDoseStart"] = np.full(3, Bold), np.full(3, 5), old["StartTime"].copy()
+    new = dict(base, NMs=np.zeros_like(base["NMs"]), Sub_Sonication_Index=np.full(n, np.nan),
+               Burst_Number=np.full(n, np.nan), StartTime=np.zeros(3), NMDoseBaseline=old["NMDoseBaseline"],
+               NMDoseBaselineN=old["NMDoseBaselineN"], NMDoseStart=old["NMDoseStart"])
+    for k in (1, 2, 3):                                       # Initialize, then one press at 2.5 times the zero-volt level
+        fire(new, k, 2.5 if k == 1 else 0.0, 2000.0 + k)
+    for k in (1, 2, 3):
+        assert eng.dose(k) == pytest.approx(_expected_dose(new, k, 2.5 * Bold), rel=1e-12)
+        assert eng.baseline(k)[0] == pytest.approx(2.5 * Bold, rel=1e-12)
+
+
+def test_engine_says_when_the_zero_volt_spectra_look_like_db():
+    """A dB spectrum (niscope.ffttype 1) gives negative window sums, which a linear amplitude cannot: no dose, and a reason."""
+    P = _session()
+    P["NMPREs"] = 20 * np.log10(P["NMPREs"] * 1e-4)    # about -60 dB
+    eng = online.SessionEngine()
+    eng.update(P, 4)
+    assert math.isnan(eng.dose(1)) and eng.err == online.NEGATIVE_BASELINE
+    P["NMPREs"] = 10 ** (P["NMPREs"] / 20) * 1e4      # linear again: the reason goes away
+    eng.update(P, 4)
+    assert eng.err == "" and np.isfinite(eng.dose(1))
+
+
 def test_engine_skips_and_counts_bad_bursts_and_never_raises():
     P = _session()
     cols = _target_columns(P, 2)
     P["NMs"][:, cols[1]] = np.nan
     P["NMs"][:, cols[3]] = 0.0
-    eng = online.SessionEngine()
-    eng.update(P, int(P["Sub_Sonication_Index"].astype(bool).sum()))
+    eng = _run(P, [1, int(P["Sub_Sonication_Index"].astype(bool).sum())])
     assert eng.n_skipped(2) == 2 and eng.n_bursts(2) == len(cols)
     assert np.isfinite(eng.dose(2))
     assert math.isnan(eng.dose(9)) and eng.n_bursts(9) == 0
@@ -290,6 +551,7 @@ def test_engine_does_not_modify_what_it_reads():
 def test_engine_clamps_an_overlong_burst_index():
     P = _session()
     eng = online.SessionEngine()
+    eng.update(P, 1)
     eng.update(P, 10_000)
     assert eng.last_big == P["NMs"].shape[1]
     assert np.isfinite(eng.dose(1))
@@ -320,6 +582,8 @@ def test_settings_guard():
     assert online.check_settings(online.Settings(837e3, 19.0735, 2), REQ)
     assert online.check_settings(online.Settings(837e3, 19.0735, 5, interleave_low=0.1), REQ)
     assert online.check_settings(online.Settings(837e3 * 1.005, 19.0735 * 0.995, 3), REQ) == []
+    assert online.check_settings(online.Settings(837e3, 19.0735, 5, fft_type=2), REQ) == []
+    assert "linear amplitude" in online.check_settings(online.Settings(837e3, 19.0735, 5, fft_type=1), REQ)[0]
 
 
 # ---------------------------------------------------------------------------

@@ -35,6 +35,17 @@
   "t05_spearman_with_gfp_w900": 0.6623110060297032,
   "t05_spearman_with_gfp_w2000": 0.6569917033186833,
   "t05_n_targets_with_gfp": 47,
+  "t05b_shift_bins": [
+    2
+  ],
+  "t05b_median_abs_delta_log": 0.01009814140338981,
+  "t05b_max_abs_delta_log": 0.03703961942139509,
+  "t05b_median_delta_log_signed": 0.0007454234822745284,
+  "t05b_targets_median_abs_delta_log": 0.009977857303717537,
+  "t05b_targets_max_abs_delta_log": 0.03703961942139509,
+  "t05b_n_targets_in_range": 138,
+  "t05b_median_abs_points": 0.18702597520486586,
+  "t05b_max_abs_points": 0.8615363850976832,
   "t06_carriers_hz": [
     837000.0
   ],

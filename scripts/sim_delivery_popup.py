@@ -40,7 +40,7 @@ def parse(argv=None) -> argparse.Namespace:
     ap.add_argument("--model", default="M3a", choices=["M3a", "M2"])
     ap.add_argument("--speed", default="10x", choices=list(SPEEDS), help="replay speed (1x = one burst per second)")
     ap.add_argument("--baseline-source", default="session", choices=["session", "target"],
-                    help="session: the first target's zero-volt bursts, all NewScopeTool has; target: each recording's own (training)")
+                    help="session: the first target's zero-volt bursts, as when the whole session is fired in one press; target: each recording's own (training)")
     ap.add_argument("--reveal", default="end", choices=["end", "never", "always"], help="when the measured GFP+ fraction shows")
     ap.add_argument("--relative", action="store_true", help="show the odds against the reference target (M3a only)")
     ap.add_argument("--spectra-gain", type=float, default=1.0, metavar="K", help="multiply every spectrum by K (dose must not change)")

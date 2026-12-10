@@ -1,7 +1,7 @@
 {
   "matlab_version": "26.2.0.3476561 (R2026b) Update 3",
   "computer": "MACA64",
-  "date": "2026-12-09 21:10:15",
+  "date": "2026-12-10 16:27:05",
   "parity": {
     "n_recordings": 49,
     "max_dose_rel_err": 4.1899667323449844E-16,
@@ -15,30 +15,30 @@
     "final_text_identical": true
   },
   "timer": {
-    "ticks": 585,
+    "ticks": 584,
     "bursts": 582
   },
   "timing": {
     "bursts": 778,
-    "median_us": 14.5,
-    "max_ms": 1.2652500000000002,
-    "max_pct_cycle": 0.126525,
-    "p999_pct_cycle": 0.11088787500000141,
+    "median_us": 21.625,
+    "max_ms": 1.98,
+    "max_pct_cycle": 0.198,
+    "p999_pct_cycle": 0.15429698750000392,
     "cycle_s": 1
   },
   "timing_closed": {
-    "median_us": 10.583333333333332,
-    "max_ms": 0.097958333333333328,
-    "max_pct_cycle": 0.0097958333333333335
+    "median_us": 15.291666666666668,
+    "max_ms": 0.22154166666666666,
+    "max_pct_cycle": 0.022154166666666666
   },
-  "decider_cold_first_burst_ms": 22.403916666666667,
+  "decider_cold_first_burst_ms": 28.634333333333334,
   "decider_timing": {
     "bursts": 777,
-    "median_us": 47.666666666666671,
-    "stub_median_us": 6.333333333333333,
-    "p999_ms": 0.92818466666668764,
-    "max_ms": 1.2795833333333333,
-    "max_pct_cycle": 0.12795833333333334,
+    "median_us": 61.166666666666671,
+    "stub_median_us": 6.708333333333333,
+    "p999_ms": 2.2453156666668281,
+    "max_ms": 4.9435,
+    "max_pct_cycle": 0.49435,
     "cycle_s": 1
   },
   "decider": {
@@ -85,6 +85,8 @@
     "new_fields": [
       "NMDeliveryQ",
       "NMDose",
+      "NMDoseBaseline",
+      "NMDoseBaselineN",
       "NMDoseInfo",
       "NMDosePrintEvery",
       "NMDoseState",
@@ -106,7 +108,241 @@
       8
     ]
   },
-  "models_sha256": "2d30f157a5d9ff77250659e1999ea06255d77ac7e7aa5115f8f9ee6582ab64ce",
+  "baselines": {
+    "dose_err": 0,
+    "window_err": 0,
+    "press2_untouched": true,
+    "rerun_only_target2": true,
+    "window_lists_all": true,
+    "records_ok": true,
+    "reset_recovered": true,
+    "clear_recovered": true,
+    "nodecider_reset_nan": true,
+    "nodecider_next_press_ok": true,
+    "records": [
+      [
+        39.971331390566682,
+        39.971331390566682,
+        39.971331390566682,
+        73.197109206219167,
+        73.197109206219167
+      ],
+      [
+        5,
+        5,
+        5,
+        5,
+        5
+      ]
+    ],
+    "expected_B": [
+      39.971331390566682,
+      39.971331390566682,
+      39.971331390566682,
+      73.197109206219167,
+      73.197109206219167
+    ]
+  },
+  "session_file": {
+    "ok": {
+      "file": "/private/var/folders/_4/ykqt5y3x1g9g_q8_17d7jbhm0000gn/T/tpad47f018_aa39_411a_a90b_9fe7df764985.mat",
+      "scope": "PicoScope3403Dn",
+      "sample_rate": 5.0E+6,
+      "num_samples": 150000,
+      "ffttype": 2,
+      "fftaddwindow": 1,
+      "f0_khz": 837,
+      "dose_f0_khz": 837,
+      "df_hz": 19.073631848441437,
+      "acquisition": [],
+      "one_location": false,
+      "targets": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "bursts": [
+        127,
+        97,
+        187,
+        247,
+        52,
+        67
+      ],
+      "negative": 0,
+      "nonfinite": 0,
+      "linear": true,
+      "baselines": "NMDoseBaseline (stored by ScopeTool_Decider_Dose)",
+      "dose": [
+        1.192049804088257,
+        0.69872938401336138,
+        3.2405954023370378,
+        1.5542370291337086,
+        0.94446890537628936,
+        0.43940017869397352
+      ],
+      "stored_dose": [
+        1.1920498040882568,
+        0.6987293840133616,
+        3.2405954023370387,
+        1.5542370291337095,
+        0.94446890537628936,
+        0.43940017869397363
+      ],
+      "max_rel_diff": 5.7145622131726736E-16,
+      "guard": [],
+      "verdict": "spectra and settings as in training"
+    },
+    "db": {
+      "file": "/private/var/folders/_4/ykqt5y3x1g9g_q8_17d7jbhm0000gn/T/tp371dfcfe_0c98_42c1_9a91_f8a84f521292.mat",
+      "scope": "PicoScope3403Dn",
+      "sample_rate": 5.0E+6,
+      "num_samples": 150000,
+      "ffttype": 1,
+      "fftaddwindow": 1,
+      "f0_khz": 837,
+      "dose_f0_khz": 837,
+      "df_hz": 19.073631848441437,
+      "acquisition": [
+        "niscope.ffttype is 1 (training: 2)"
+      ],
+      "one_location": false,
+      "targets": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "bursts": [
+        127,
+        97,
+        187,
+        247,
+        52,
+        67
+      ],
+      "negative": 168543,
+      "nonfinite": 0,
+      "linear": false,
+      "baselines": "NMDoseBaseline (stored by ScopeTool_Decider_Dose)",
+      "dose": [
+        0.30954804166918692,
+        0.32524591018035021,
+        2.3578354910720667,
+        0.9541164876552215,
+        0.790865224014028,
+        0.49314806302708086
+      ],
+      "stored_dose": [
+        1.1920498040882568,
+        0.6987293840133616,
+        3.2405954023370387,
+        1.5542370291337095,
+        0.94446890537628936,
+        0.43940017869397363
+      ],
+      "max_rel_diff": 0.74032289539618212,
+      "guard": [
+        "spectra are not linear amplitude (niscope.ffttype 1; 2 is linear, 1 dB)"
+      ],
+      "verdict": "NOT a linear amplitude spectrum: the dose is not defined on these spectra"
+    },
+    "plain": {
+      "file": "/private/var/folders/_4/ykqt5y3x1g9g_q8_17d7jbhm0000gn/T/tp1b44e796_fb89_4eb9_9bde_d442290b0c7e.mat",
+      "scope": "PicoScope3403Dn",
+      "sample_rate": 5.0E+6,
+      "num_samples": 150000,
+      "ffttype": 2,
+      "fftaddwindow": 1,
+      "f0_khz": 837,
+      "dose_f0_khz": 837,
+      "df_hz": 19.073631848441437,
+      "acquisition": [],
+      "one_location": false,
+      "targets": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "bursts": [
+        127,
+        97,
+        187,
+        247,
+        52,
+        67
+      ],
+      "negative": 0,
+      "nonfinite": 0,
+      "linear": true,
+      "baselines": "no NMDoseBaseline (ScopeTool_Decider_Dose was not selected) and NMPREs is zeroed before every target: the doses cannot be recomputed exactly from this file",
+      "dose": [],
+      "stored_dose": [],
+      "max_rel_diff": null,
+      "guard": [],
+      "verdict": "spectra and settings as in training"
+    },
+    "lab": {
+      "file": "/private/var/folders/_4/ykqt5y3x1g9g_q8_17d7jbhm0000gn/T/tp7f15b702_cb1b_4ab4_952b_a99002991352.mat",
+      "scope": "PicoScope3403Dn",
+      "sample_rate": 6.25E+6,
+      "num_samples": 187500,
+      "ffttype": 2,
+      "fftaddwindow": 1,
+      "f0_khz": 837,
+      "dose_f0_khz": 837,
+      "df_hz": 23.842039810493588,
+      "acquisition": [
+        "niscope.SampleRate is 6250000 (training: 5000000)",
+        "niscope.NumSamples is 187500 (training: 150000)"
+      ],
+      "one_location": false,
+      "targets": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "bursts": [
+        127,
+        97,
+        187,
+        247,
+        52,
+        67
+      ],
+      "negative": 0,
+      "nonfinite": 0,
+      "linear": true,
+      "baselines": "no NMDoseBaseline (ScopeTool_Decider_Dose was not selected) and NMPREs is zeroed before every target: the doses cannot be recomputed exactly from this file",
+      "dose": [],
+      "stored_dose": [],
+      "max_rel_diff": null,
+      "guard": [
+        "bin width 23.84 Hz is not 19.07 Hz (+/-1%)"
+      ],
+      "verdict": "linear amplitude spectra, but the acquisition differs from the training one: the models do not apply as they are"
+    }
+  },
+  "nmdosef0": {
+    "moved": 0.00057645033464212819,
+    "restored": 0,
+    "ignored": 0,
+    "window_hz": 837000,
+    "f0_train": 837000,
+    "n_targets": 6
+  },
+  "models_sha256": "5e405d5ba5ca60dadbea0ed2ecec0e0c97f2a6b94aa085798c9383b46f714fdd",
   "checkcode_messages": {
     "DeliveryPredictorTool": 0,
     "dose_update": 0,
@@ -117,7 +353,9 @@
     "ScopeTool_Decider_Dose": 4,
     "check_real_decider": 2,
     "sim_replay_newscopetool": 2,
-    "verify_parity": 0
+    "verify_parity": 0,
+    "check_baselines": 0,
+    "check_session_file": 0
   },
   "checks": [
     {
@@ -168,7 +406,7 @@
     {
       "name": "timer-driven replay (BusyMode drop), window open: same doses, no errors",
       "ok": true,
-      "detail": "585 ticks for 582 bursts"
+      "detail": "584 ticks for 582 bursts"
     },
     {
       "name": "5% NaN bursts: no error, finite doses, bursts counted as skipped",
@@ -198,12 +436,12 @@
     {
       "name": "hook time with the window open: max and 99.9th percentile <= 5% of Cycle (1 s; this Mac, hidden window)",
       "ok": true,
-      "detail": "median 14 us, 99.9th 1.11 ms, max 1.27 ms = 0.13% of Cycle"
+      "detail": "median 22 us, 99.9th 1.54 ms, max 1.98 ms = 0.20% of Cycle"
     },
     {
       "name": "Mouse 7 decider: same voltage as the base decider on every burst; no parameters field changed but its own (NMDose*)",
       "ok": true,
-      "detail": "differing: {}  new: {NMDeliveryQ,NMDose,NMDoseBaseDecider,NMDoseInfo,NMDosePrintEvery,NMDoseState,NMDoseStopBurst}"
+      "detail": "differing: {}  new: {NMDeliveryQ,NMDose,NMDoseBaseDecider,NMDoseBaseline,NMDoseBaselineN,NMDoseInfo,NMDosePrintEvery,NMDoseState,NMDoseStopBurst}"
     },
     {
       "name": "Mouse 7 decider: stored dose equals Python at every burst; stored quantiles equal the lookup; last-burst quantiles equal Python",
@@ -213,7 +451,7 @@
     {
       "name": "Mouse 8 decider: same voltage as the base decider on every burst; no parameters field changed but its own (NMDose*)",
       "ok": true,
-      "detail": "differing: {}  new: {NMDeliveryQ,NMDose,NMDoseBaseDecider,NMDoseInfo,NMDosePrintEvery,NMDoseState,NMDoseStopBurst}"
+      "detail": "differing: {}  new: {NMDeliveryQ,NMDose,NMDoseBaseDecider,NMDoseBaseline,NMDoseBaselineN,NMDoseInfo,NMDosePrintEvery,NMDoseState,NMDoseStopBurst}"
     },
     {
       "name": "Mouse 8 decider: stored dose equals Python at every burst; stored quantiles equal the lookup; last-burst quantiles equal Python",
@@ -268,12 +506,12 @@
     {
       "name": "no warm-up call: same results, and the first burst reports that it started the readout",
       "ok": true,
-      "detail": "first burst 22 ms"
+      "detail": "first burst 29 ms"
     },
     {
       "name": "decider call time (base + dose layer), hidden, this Mac: 99.9th percentile <= 5% and max <= 10% of Cycle (1 s)",
       "ok": true,
-      "detail": "median 48 us (base alone 6), 99.9th 0.93 ms, max 1.28 ms = 0.13% of Cycle"
+      "detail": "median 61 us (base alone 7), 99.9th 2.25 ms, max 4.94 ms = 0.49% of Cycle"
     },
     {
       "name": "the lab's own ScopeTool_Decider.m under ScopeTool_Decider_Dose (synthetic spectra, 2 targets, 80 bursts): same voltage on every burst, same value in every parameters field but NMDose*, stored dose equals the one computed directly",
@@ -281,11 +519,36 @@
       "detail": "decider branches reached (flagtrack) [0 1 2 6 8]; 33 wideband crossings; nanmean/nansum shims 1"
     },
     {
+      "name": "with every warning off, as NewScopeToolStart leaves MATLAB, the dose stage's switch-off message is still printed (in red, on the error stream) and lastwarn still names it",
+      "ok": true,
+      "detail": "captured: 1"
+    },
+    {
+      "name": "per-target baselines (5 targets in two SONICATE presses, then target 2 again in a third): at every burst the stored dose and the window's equal the formula with the baseline of the target's own press; the second press and the re-run leave the other targets alone; NMDoseBaseline/NMDoseBaselineN hold each target's baseline",
+      "ok": true,
+      "detail": "stored 0, window 0"
+    },
+    {
+      "name": "mid-session recovery: the window's Reset and `clear ScopeTool_Decider_Dose` in target 5 (NMPREs zeroed) give back every dose from the recorded baselines; without the dose decider a Reset leaves no dose, not a wrong one, for targets of earlier presses, and the right one for the next press",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "check_session_file: a Mouse 7 session saved with the dose decider passes (training acquisition, linear spectra, doses recomputed from the file equal the stored NMDose); the same file in dB (ffttype 1) is flagged; without the decider it says the doses cannot be recomputed; with the lab's current Controller Script settings (6.25 MHz x 187,500) it flags the acquisition and the bin width",
+      "ok": true,
+      "detail": "stored vs recomputed 5.7e-16; dB: NOT a linear amplitude spectrum: the dose is not defined on these spectra; lab settings: bin width 23.84 Hz is not 19.07 Hz (+/-1%)"
+    },
+    {
+      "name": "NMDoseF0: with f_0 set to F + 15.5 Hz (the mean of the two AWGs, as the lab's two-AWG scripts store it) the window moves and the doses change; with NMDoseF0 = F the doses equal those with f_0 = F (the training convention); a non-positive NMDoseF0 is ignored",
+      "ok": true,
+      "detail": "moved by up to 0.00058 relative, restored to 0; window centred on 2 x 837000.0 Hz"
+    },
+    {
       "name": "checkcode: no syntax errors in the delivery readout files",
       "ok": true,
-      "detail": "{\"DeliveryPredictorTool\":0,\"dose_update\":0,\"predict_delivery_core\":0,\"delivery_text\":0,\"delivery_guard\":0,\"load_delivery_models\":0,\"ScopeTool_Decider_Dose\":4,\"check_real_decider\":2,\"sim_replay_newscopetool\":2,\"verify_parity\":0}"
+      "detail": "{\"DeliveryPredictorTool\":0,\"dose_update\":0,\"predict_delivery_core\":0,\"delivery_text\":0,\"delivery_guard\":0,\"load_delivery_models\":0,\"ScopeTool_Decider_Dose\":4,\"check_real_decider\":2,\"sim_replay_newscopetool\":2,\"verify_parity\":0,\"check_baselines\":0,\"check_session_file\":0}"
     }
   ],
   "all_pass": true,
-  "windowless_median_us": 10.583333333333332
+  "windowless_median_us": 15.291666666666668
 }

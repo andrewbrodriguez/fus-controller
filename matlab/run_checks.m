@@ -254,13 +254,68 @@ else
     fprintf('SKIP  the lab''s own decider: %s\n', rd.reason);
 end
 
+% NewScopeToolStart turns every warning off for the session (`warning off`): the switch-off message must still be printed
+ws = warning;
+warning('off', 'all');
+lastwarn('');
+txt = evalc('sim_replay_newscopetool(7, ''Decider'', ''dose'', ''Hook'', false, ''StageFail'', 100);');
+[~, wid] = lastwarn;
+warning(ws);
+checks{end+1} = chk_(['with every warning off, as NewScopeToolStart leaves MATLAB, the dose stage''s switch-off message is still ' ...
+    'printed (in red, on the error stream) and lastwarn still names it'], ...
+    strcmp(wid, 'ScopeTool_Decider_Dose:off') && contains(txt, 'Dose readout switched off'), ...
+    sprintf('captured: %d', contains(txt, 'Dose readout switched off')));
+
+% ---- 8d. per-target baselines: two SONICATE presses, a re-run, the window's Reset, a cleared decider (made-up spectra) --------
+bl = check_baselines();
+results.baselines = bl;
+checks{end+1} = chk_(['per-target baselines (5 targets in two SONICATE presses, then target 2 again in a third): at every burst the stored ' ...
+    'dose and the window''s equal the formula with the baseline of the target''s own press; the second press and the re-run leave the ' ...
+    'other targets alone; NMDoseBaseline/NMDoseBaselineN hold each target''s baseline'], ...
+    bl.dose_err <= 1e-12 && bl.window_err <= 1e-12 && bl.press2_untouched && bl.rerun_only_target2 && bl.window_lists_all && bl.records_ok, ...
+    sprintf('stored %.2g, window %.2g', bl.dose_err, bl.window_err));
+checks{end+1} = chk_(['mid-session recovery: the window''s Reset and `clear ScopeTool_Decider_Dose` in target 5 (NMPREs zeroed) give back ' ...
+    'every dose from the recorded baselines; without the dose decider a Reset leaves no dose, not a wrong one, for targets of ' ...
+    'earlier presses, and the right one for the next press'], ...
+    bl.reset_recovered && bl.clear_recovered && bl.nodecider_reset_nan && bl.nodecider_next_press_ok, '');
+checks{end+1} = chk_(['a re-initialised controller (ScopeToolController line 29 sets the plain decider back, init_sonication_data leaves NMDose* alone): ' ...
+    'the new session''s targets, fired with no decider writing records and the old session''s records and stop burst still in `parameters`, ' ...
+    'take the new press''s baseline, not the old records; the window shows no dose-stop tag left from the old session (and does show one that is current)'], ...
+    bl.stop_tag_shown_when_current && bl.reinit_old_records_left && bl.reinit_doses_ok && bl.reinit_stop_tag_hidden, '');
+checks{end+1} = chk_(['the dose decider selected in the middle of a firing clears what an earlier firing left for that target (stop burst, baseline), stamps ' ...
+    'the firing (NMDoseStart = StartTime), and its doses from then on use the zero-volt bursts the controller has then'], ...
+    bl.switch_cleared && bl.switch_doses_ok && bl.switch_stamp_ok && bl.switch_stop_tag_hidden, '');
+checks{end+1} = chk_(['the record stamp rule (dose_update ''current''): equal stamp and StartTime = the firing''s own; a different, missing or too-short ' ...
+    'stamp is not; no NMDoseStart field, or StartTime unknown, cannot be told and is trusted as before'], bl.current_rule, '');
+
+% ---- 8e. a saved session file: check_session_file on files written as the controller's Save writes them (assumption A2) ----
+sf = session_file_checks_();
+results.session_file = sf;
+checks{end+1} = chk_(['check_session_file: a Mouse 7 session saved with the dose decider passes (training acquisition, linear spectra, ' ...
+    'doses recomputed from the file equal the stored NMDose); the same file in dB (ffttype 1) is flagged; without the decider it ' ...
+    'says the doses cannot be recomputed; with the lab''s current Controller Script settings (6.25 MHz x 187,500) it flags the ' ...
+    'acquisition and the bin width'], ...
+    strcmp(sf.ok.verdict, 'spectra and settings as in training') && sf.ok.max_rel_diff <= 1e-12 && ~sf.db.linear && ...
+    any(contains(sf.db.guard, 'linear amplitude')) && contains(sf.plain.baselines, 'cannot be recomputed') && ...
+    numel(sf.lab.acquisition) == 2 && any(contains(sf.lab.guard, 'bin width')), ...
+    sprintf('stored vs recomputed %.2g; dB: %s; lab settings: %s', sf.ok.max_rel_diff, sf.db.verdict, strjoin(sf.lab.guard, '; ')));
+
+% ---- 8f. the window centre: NMDoseF0 puts it where training had it when f_0 is the mean of the two AWGs' frequencies -----------
+nf = nmdosef0_check_();
+results.nmdosef0 = nf;
+checks{end+1} = chk_(['NMDoseF0: with f_0 set to F + 15.5 Hz (the mean of the two AWGs, as the lab''s two-AWG scripts store it) the window moves and the ' ...
+    'doses change; with NMDoseF0 = F the doses equal those with f_0 = F (the training convention); a non-positive NMDoseF0 is ignored'], ...
+    nf.moved > 1e-4 && nf.restored <= 1e-12 && nf.ignored <= 1e-12 && nf.window_hz == nf.f0_train, ...
+    sprintf('moved by up to %.2g relative, restored to %.2g; window centred on 2 x %.1f Hz', nf.moved, nf.restored, nf.window_hz));
+
 % ---- which models file these results belong to (tests/test_delivery_models_parity.py compares it) --------------
 Sm = DeliveryPredictorTool('State');
 results.models_sha256 = Sm.sha256;
 
 % ---- 9. checkcode ------------------------------------------------------------------------------
 files = {'DeliveryPredictorTool.m', 'dose_update.m', 'predict_delivery_core.m', 'delivery_text.m', 'delivery_guard.m', 'load_delivery_models.m', ...
-         'ScopeTool_Decider_Dose.m', 'check_real_decider.m', 'sim_replay_newscopetool.m', 'verify_parity.m'};
+         'ScopeTool_Decider_Dose.m', 'check_real_decider.m', 'sim_replay_newscopetool.m', 'verify_parity.m', ...
+         'check_baselines.m', 'check_session_file.m'};
 cc = struct();
 nerr = 0;
 for k = 1:numel(files)
@@ -281,6 +336,56 @@ if ~exist(fileparts(outjson), 'dir'), mkdir(fileparts(outjson)); end
 fid = fopen(outjson, 'w'); fwrite(fid, jsonencode(rmfield(results, 'replay_open'), 'PrettyPrint', true)); fclose(fid);
 fprintf('\n%d of %d checks passed. Written %s\n', nnz(ok), numel(ok), outjson);
 if ~results.all_pass, error('run_checks:fail', '%d check(s) failed', nnz(~ok)); end
+end
+
+function sf = session_file_checks_()
+% Session files written the way ScopeToolController's Save writes them (curparameters, curposx, curniscope, MFtext)
+train = struct('Scope', 'PicoScope3403Dn', 'SampleRate', 5e6, 'NumSamples', 150000, 'ffttype', 2, 'fftaddwindow', 1);
+o = sim_replay_newscopetool(7, 'Decider', 'dose', 'Hook', false, 'ReturnParameters', true);
+sf.ok = one_(o.parameters_final, train);
+P = o.parameters_final;
+P.NMs = 20 * log10(max(P.NMs, realmin));                % what ffttype 1 would have stored
+sf.db = one_(P, setfield(train, 'ffttype', 1)); %#ok<SFLD>
+o = sim_replay_newscopetool(7, 'Decider', 'stub', 'Hook', false, 'ReturnParameters', true);
+sf.plain = one_(o.parameters_final, train);
+P = o.parameters_final;                                  % the lab's Controller Scripts: 6.25 MHz x 187,500 -> 6.25e6/2^18 Hz bins
+P.f = 2 * P.f_0 + (P.f - 2 * P.f_0) * (6.25e6 / 5e6);
+sf.lab = one_(P, setfield(setfield(train, 'SampleRate', 6.25e6), 'NumSamples', 187500)); %#ok<SFLD>
+clear ScopeTool_Decider_Dose
+end
+
+function nf = nmdosef0_check_()
+% Mouse 7 as the dose decider leaves it (with each target's baseline recorded), under three carriers.
+o = sim_replay_newscopetool(7, 'Decider', 'dose', 'Hook', false, 'ReturnParameters', true);
+P = o.parameters_final;
+nc = size(P.NMs, 2);
+d0 = final_doses_(P, nc);                                % f_0 = F, as the training files stored it
+P1 = P; P1.f_0 = P.f_0 + 15.5;                           % the two-AWG scripts: the mean of F and F + 31 Hz
+d1 = final_doses_(P1, nc);
+P2 = P1; P2.NMDoseF0 = P.f_0;                            % the Controller Script's line: AWG.AWG1.Frequency
+d2 = final_doses_(P2, nc);
+P3 = P1; P3.NMDoseF0 = -1;                               % not a usable carrier: ignored
+d3 = final_doses_(P3, nc);
+nf = struct('moved', max(abs(d1 - d0) ./ d0), 'restored', max(abs(d2 - d0) ./ d0), 'ignored', max(abs(d3 - d1) ./ d1), ...
+            'window_hz', dose_update('f0', P2), 'f0_train', P.f_0, 'n_targets', numel(d0));
+clear ScopeTool_Decider_Dose
+end
+
+function d = final_doses_(P, nc)
+s = dose_update('step', dose_update('new'), P, nc);
+nss = max(P.Sub_Sonication_Index(isfinite(P.Sub_Sonication_Index)));
+d = zeros(1, nss);
+for k = 1:nss
+    d(k) = dose_update('dose', s, k);
+end
+end
+
+function r = one_(curparameters, curniscope)
+curposx = struct(); MFtext = ''; %#ok<NASGU>
+f = [tempname '.mat'];
+save(f, 'curparameters', 'curposx', 'curniscope', 'MFtext');
+cleaner = onCleanup(@() delete(f));
+r = check_session_file(f, 'Quiet', true);
 end
 
 function c = chk_(name, ok, detail)

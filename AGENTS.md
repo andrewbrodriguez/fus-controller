@@ -13,7 +13,7 @@ Use `.venv/bin/python`. It is Python 3.12 with the project installed editable, s
 `PYTHONPATH` is needed. System `python3` is 3.9 and will not work.
 
 ```bash
-.venv/bin/python -m pytest tests -q          # 156 tests: archive, extraction, geometry, orientation, ROIs, cells, online dose/readout/decider/installer (2 MATLAB-run tests need FUS_TEST_MATLAB=1)
+.venv/bin/python -m pytest tests -q          # 167 tests: archive, extraction, geometry, orientation, ROIs, cells, online dose/readout/decider/installer (2 MATLAB-run tests need FUS_TEST_MATLAB=1)
 .venv/bin/python -m pytest final_model -q    # 31 tests (the exploratory package, see Layout)
 (cd burst_ml && .venv/bin/python -m pytest -q)   # 63 tests; own environment
 ```
@@ -68,12 +68,14 @@ Jupyter kernel: **Python 3.12 (fus-research .venv)**.
 .venv/bin/python -m fus.cells --mouse 2 --all                    # every clicked section
 
 # NewScopeTool delivery readout (docs/newscopetool-integration/, matlab/README.md); the lab's NewScopeTool/ is never edited, only scratch copies
-.venv/bin/python scripts/dose_parity_check.py       # Stage 0: online dose vs extract.py, baseline/window/gain sensitivity; writes results/online_dose/ (~2 s)
+.venv/bin/python scripts/dose_parity_check.py       # Stage 0: online dose vs extract.py, baseline/window/window-centre/gain sensitivity; writes results/online_dose/ (~2 s)
+.venv/bin/python scripts/check_training_fft.py      # A2: the stored training spectra vs the PicoScope code's formula on their stored waveforms; results/online_dose/training_fft_check.csv (reads the zip; ~4 min)
 .venv/bin/python scripts/export_delivery_models.py  # matlab/delivery_models.json from the frozen Mice 1-6 draws; also a second-seed check (~4 min; run Stage 0 first: its summary feeds the limits text)
 .venv/bin/python scripts/export_replay_mat.py       # matlab/replay_data/*.mat for the MATLAB harness (git-ignored; reads the zip)
 .venv/bin/python scripts/sim_delivery_popup.py --mouse 7   # Stage 1 replay GUI (PyQt6; GUI, run it yourself); --headless --mouse 7 --dump-csv out.csv needs no display
-/Applications/MATLAB_R2026b.app/bin/matlab -batch "cd matlab; run_checks"   # Stage 2, 33 checks: parity, globals untouched, close/reopen, timing, the decider ScopeTool_Decider_Dose (stop rule, faults) and the lab's own decider on made-up spectra (~20 s); rewrites results/online_dose/matlab_* (timings move a little each run)
-.venv/bin/python scripts/install_newscopetool_readout.py --scratch --apply   # the one-line hook + the eight files (decider included, selected by nothing) into a throwaway copy; matlab/hook.patch is the same change for the lab to review
+/Applications/MATLAB_R2026b.app/bin/matlab -batch "cd matlab; run_checks"   # Stage 2, 38 checks: parity, globals untouched, close/reopen, timing, the decider ScopeTool_Decider_Dose (stop rule, faults), the lab's own decider on made-up spectra, per-target baselines, the saved-session check (~20 s); rewrites results/online_dose/matlab_* (timings move a little each run)
+.venv/bin/python scripts/install_newscopetool_readout.py --scratch --apply   # the one-line hook + the nine files (decider included, selected by nothing) into a throwaway copy; matlab/hook.patch is the same change for the lab to review
+.venv/bin/python scripts/newscopetool_trial.py      # Stage 2b: the lab's own controller run on a scratch copy with emulated scope/AWG/motor, readout installed (~1.5 min; needs export_replay_mat.py once); writes results/online_dose/newscopetool_trial.json
 
 # cell-level pilot (own environment; see docs/gfp-cell-tagging.md)
 .venv/bin/python segmentation_alpha/make_crop.py 3000
@@ -99,7 +101,7 @@ segmentation_alpha/.venv-stardist-gpu/bin/python segmentation_alpha/run_stardist
 | `notebooks/` | `ingest_new_histology.ipynb` (per-animal workflow), `cell_pipeline_one_slice.ipynb` (A vs B on one slice), `view_slice.ipynb` (full-resolution viewer) |
 | `segmentation_alpha/` | Cell segmentation pilot and its environment: `.venv-stardist-gpu` (used by `fus.cells` and the pilot); the CPU and Cellpose ones were removed 2026-11-29. See its README |
 | `src/fus/online.py`, `replay.py`, `readout.py` | NewScopeTool readout, Python side: the online dose engine and delivery-table lookup, the replayed session stream, the readout's state (Stage 0/1; `docs/newscopetool-integration/`) |
-| `matlab/` | NewScopeTool readout, MATLAB side: the pop-up `DeliveryPredictorTool.m`, the decider `ScopeTool_Decider_Dose.m` (the lab's decider plus dose and prediction; opt-in dose stop; selected by `parameters.CONTROLLERNAME`), `delivery_models.json`, `hook.patch` (the one-line change, for the lab to review), harness and checks. See `matlab/README.md` |
+| `matlab/` | NewScopeTool readout, MATLAB side: the pop-up `DeliveryPredictorTool.m`, the decider `ScopeTool_Decider_Dose.m` (the lab's decider plus dose and prediction; opt-in dose stop; selected by `parameters.CONTROLLERNAME`), `delivery_models.json`, `hook.patch` (the one-line change, for the lab to review), `check_session_file.m` (the 30-second check of one real saved session, for the lab PC), harness and checks (`harness_only/` holds stand-ins that are never installed, including the emulated devices of the Stage 2b trial). See `matlab/README.md` |
 | `burst_ml/` | Pre-registered burst-level models (`README.md`, own `.venv`) and the Mice 7–8 external test (`plan_external.md`, frozen fits). `bml.data` defaults to Mice 1–6 |
 | `final_model/` | **Exploratory, post hoc, not pre-registered:** BubbleBeat/BubbleGPS against 2nd-harmonic AUC, built 2026-11-29 after the Mice 7–8 labels existed. Its Mice 7–8 "external" numbers refit only the coefficients on Mice 1–6; the features and models were chosen with all eight mice visible, so don't quote them as an external test. `nested_check.py` tests the feature choice only (`notes/current.md`) |
 

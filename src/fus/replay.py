@@ -389,7 +389,7 @@ def packets(s: ReplayStruct, half: int = HALF_WINDOW_BINS, baseline_source: str 
         ssn = int(s.Sub_Sonication_Index[j])
         if baseline_source == "session":
             eng.update(s.parameters(j + 1), j + 1)
-            b, nb, dose, skipped = eng.B, eng.n_baseline, eng.dose(ssn), eng.n_skipped(ssn)
+            (b, nb), dose, skipped = eng.baseline(ssn), eng.dose(ssn), eng.n_skipped(ssn)
         else:
             run = own.setdefault(ssn, RunDose(baseline=s.ssn_B_own[ssn], offset=float(N_BASELINE_TRAIN)))
             if w is not None:

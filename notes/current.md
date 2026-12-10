@@ -1,4 +1,4 @@
-# Where the project is — updated 2026-12-09 (the NewScopeTool section; everything else is as of 2026-11-29)
+# Where the project is — updated 2026-12-10 (the NewScopeTool section; everything else is as of 2026-11-29)
 
 Week ~11 of 13. This file is the moment-in-time picture; the durable method write-ups are in
 `docs/`.
@@ -32,36 +32,58 @@ written up.
 **Deliverable plan: analysis finishes 2026-11-30 on Mice 1–8; from 2026-12-01 the work is the
 journal-style write-up, with the Mice 7–8 external test as its validation section.**
 
-## Since 12/09: the NewScopeTool readout
+## Since 12/09: the NewScopeTool readout (updated 12/10)
 
 The running 2nd-harmonic dose of the target being sonicated, and the dose-only models' "if stopped now" GFP+ band, inside the
-lab's `NewScopeTool` controller. Spec `docs/newscopetool-integration/` (v4), MATLAB `matlab/` (`README.md`), Python side
+lab's `NewScopeTool` controller. Spec `docs/newscopetool-integration/` (v5), MATLAB `matlab/` (`README.md`), Python side
 `src/fus/online.py`, `replay.py`, `readout.py`. The lab asked for it to live in the controller's decider function and
 described `NewScopeTool` as beta software; the controller lets a function of one's own be named through
 `parameters.CONTROLLERNAME`, so `matlab/ScopeTool_Decider_Dose.m` runs the lab's decider, returns its voltage unchanged and
 adds the dose and prediction (the pop-up and its one-line hook stay as the display). The lab's messages are in
 `docs/lab/correspondence.md` (local only).
 
-**Done, on this Mac, on replayed sessions of Mice 1–8 (MATLAB R2026b):**
-- Stage 0: the online dose reproduces `cum_2nd_harmonic_xlsx` on all 145 recordings (1.6e-15), `results/online_dose/`.
+**Done, on this Mac (MATLAB R2026b):**
+- Stage 0: the online dose reproduces `cum_2nd_harmonic_xlsx` on all 145 recordings (1.6e-15), `results/online_dose/`. New on
+  12/10: the training spectra equal the formula of the PicoScope code NewScopeTool runs (`training_fft_check.csv`, 4 recordings,
+  at most 8e-14), so the *scale* part of assumption A2 holds; and the lab's two-AWG scripts store `f_0` as the mean of F and
+  F + 31 Hz where training stored F (window 2 bins off, median 1.0% in dose, T0.5b).
 - Models exported as predictive-quantile tables, `matlab/delivery_models.json` (4,000 replicates per grid point). Against the
   frozen Mice 7–8 predictions: at most 0.25 points (M3a), 5.1 (M2).
 - Stage 1, the Python replay window: built and tested offscreen. **No person has looked at it yet.**
-- Stage 2: pop-up and decider, 33 MATLAB checks pass (`run_checks`, ~20 s). The decider returns the lab decider's voltage on
+- Stage 2: pop-up and decider, 38 MATLAB checks pass (`run_checks`, ~20 s). The decider returns the lab decider's voltage on
   every burst of Mice 7 and 8, writes only its own `NMDose*` fields, stores the same dose as Python (to 1e-15), and also ran
   around the lab's own `ScopeTool_Decider.m` on made-up spectra.
+- **Stage 2b (12/10): the lab's own controller ran here, with the scope, AWGs and motor emulated** (`scripts/newscopetool_trial.py`
+  → `results/online_dose/newscopetool_trial.json`; `matlab/harness_only/newscopetool_trial/README.md` lists every stand-in).
+  SONICATE, `getDummys`, the per-target timer, `sonication_data`, our decider, the hook, the pop-up and SaveAll are the lab's
+  code on Mouse 7's recorded spectra. Six presses with six different baselines: stored doses equal the formula (5e-16). One
+  press over six targets with `NMmaxDose` 0.437: three targets end at the first burst at or above it and the press goes on to
+  the next target, so `status = 4` ends the target, not the press. The saved file passes `matlab/check_session_file.m`.
+- **The critique** (`docs/newscopetool-integration/implementation-review.md`) is answered point by point in `review-response.md`.
+  One point was wrong (2A, above); the rest held. Done: baselines per target (the old engine rebuilt the first target's dose with
+  the second press's baseline), each target's baseline recorded by the decider so the pop-up recovers mid-session, a one-file
+  check for the lab PC, the pop-up's reference menu, scrolling table, stop tag and export folder, a clear message on a MATLAB
+  without `jsondecode`. Declined for now: an 8-mouse model export (a modelling decision).
+
+**Found on the way** (`review-response.md`; the lab-code items are for the lab and not changed):
+- The lab's own `ScriptTemplate_H3.m` samples at 6.25 MHz × 187,500 (23.84 Hz bins) with 10 zero-volt bursts; training was
+  5 MHz × 150,000 with 5. The guard shows no number there. The lab decides which to run.
+- `NewScopeToolStart` runs `warning off` for the whole session (our two messages now print in red when warnings are off). On
+  R2026b the lab's `for a=1:size(X)` loops (7 places) and the SaveAll screenshot fail; the controller needs the Statistics
+  Toolbox; with one AWG `sonication_data` reaches `error('NATHAN NEEDS TO CODE THIS')`.
 
 **Not met, not done, or only emulated:**
-- **Rule A3 is not met**: a session-level baseline (all the controller can record) moved the dose by a median 0.065 in log
-  units against the rule's 0.05, at most 0.23 against 0.15 (1.2 points of GFP+ median, 5.7 at most, against a ~62-point band).
-  Proposed: accept and disclose. The lab has to agree.
-- The real controller, its timer, GUI and hardware calls never ran here; the replay harness is built from reading the code.
-  Whether a decider chosen by name survives the controller's own re-initialise, and whether `status = 4` from a decider ends a
-  target as its own rules do, are read, not run.
-- Stage 3 (the lab PC, simulate mode), the lab's review of the hook and the decider, and the live FFT settings (carrier, bin
-  width, window) are open; the template Controller Script's settings are not the models'.
-- The opt-in dose stop (`parameters.NMmaxDose`, off by default) has been replayed on saved sessions only. Nothing supports any
-  particular limit. It stops on dose, not delivery. Do not arm it on an animal before the lab has reviewed it.
+- **Rule A3 is not met** (median 0.065 in log dose against 0.05, at most 0.23 against 0.15; 1.2 points of GFP+ median, 5.7 at
+  most, against a ~62-point band) but it now concerns only targets that share a press's baseline: `getDummys` runs before the first
+  target of each SONICATE press, not once per session. **Whether the lab fires one target per press is a question for them.**
+- The PicoScope and AWG drivers, a real FFT, Windows, the lab's MATLAB release and the lab's own settings never ran; the
+  trial's devices are stand-ins and its acquisition is training's. Whether a decider chosen by name survives the controller's own
+  re-initialise is read, not run.
+- Stage 3 (the lab PC), the lab's review and sign-off of the hook and the decider, a person's look at the windows, and
+  `check_session_file` on one real saved session (the live acquisition settings) are open.
+- The opt-in dose stop (`parameters.NMmaxDose`, off by default) has been replayed and, in the trial, run inside the lab's
+  controller with emulated devices. Nothing supports any particular limit. It stops on dose, not delivery. Do not arm it on an
+  animal before the lab has reviewed it.
 
 ## Since 11/29 (evening)
 
@@ -242,8 +264,8 @@ pre-registration — say so if it goes in the write-up.
 | `scripts/rank_sections.py` + `data/section_quality.csv` | Qt window: rank one mouse's sections by quality from straightened thumbnails with zones. All six mice ranked 11/17. Only `top_k_sections.py` reads it |
 | `scripts/top_k_sections.py`, `scripts/leave_one_out.py` | Sensitivity of the pooled result: each mouse's top-k ranked sections; drop each mouse, then each target |
 | `scripts/mouse_effect.py` | Within-mouse trends, each mouse's level (shared-slope fit), and levels vs the shared treatment's acoustics → `results/histology/mouse_effect/` |
-| `tests/` | 156 tests (2 need MATLAB and skip without `FUS_TEST_MATLAB=1`), passing (`final_model/` 31, `burst_ml/` 63) |
-| NewScopeTool readout: `src/fus/online.py`, `replay.py`, `readout.py`, `matlab/`, `scripts/dose_parity_check.py`, `export_delivery_models.py`, `export_replay_mat.py`, `sim_delivery_popup.py`, `install_newscopetool_readout.py` | Built and checked on replayed sessions (Since 12/09). **Not run in the lab's controller, not reviewed by the lab, not for live use yet** |
+| `tests/` | 167 tests (2 need MATLAB and skip without `FUS_TEST_MATLAB=1`), passing (`final_model/` 31, `burst_ml/` 63) |
+| NewScopeTool readout: `src/fus/online.py`, `replay.py`, `readout.py`, `matlab/`, `scripts/dose_parity_check.py`, `export_delivery_models.py`, `export_replay_mat.py`, `sim_delivery_popup.py`, `install_newscopetool_readout.py`, `check_training_fft.py`, `newscopetool_trial.py` | Built and checked on replayed sessions, and run in the lab's controller with emulated devices (Since 12/09). **Not run on the lab PC, not reviewed by the lab, not for live use yet** |
 | `burst_ml/` | Pre-registered burst-level models. Own environment `burst_ml/.venv` (jax, numpyro). Per-burst cache in `burst_ml/cache/` (git-ignored; rebuild with `.venv/bin/python -m bml.cache` from `burst_ml/`, reads the zip). Full run `.venv/bin/python -m bml.run` (~20 min; re-run 11/29); 63 tests; `bml.data` defaults to Mice 1–6 (`PREREGISTERED_MICE`) although the labels file holds 8. `bml/external.py` + `plan_external.md`: frozen Mice 1–6 fits and committed predictions for Mice 7–8, scored once on 11/29 (results and deviations in the plan) |
 | `final_model/` | **Exploratory, post hoc** (11/29): BubbleBeat/BubbleGPS vs 2nd-harmonic AUC, LOAO on Mice 1–8; 31 tests. Not pre-registered (Since 11/29 (evening)). `nested_check.py`: does the sync gain survive selection (supports the feature choice only) |
 | `scripts/external_template_sensitivity.py` | Pipeline A on plain template circles for Mice 7–8, the plan's sensitivity run after the score → `results/histology/mouse0[78]_template_only_slots.csv`, `burst_ml/results/external_m7_m8/template_only_*.csv` |
@@ -353,16 +375,13 @@ Computed but **not yet scripted or written into `docs/`**. Re-derive before citi
   `docs/lab/correspondence.md` (settings for the 837 kHz setup, FFT scaling, whether a custom decider name survives the
   controller's re-initialise, `status = 4`, per-target baselines). Then a person looks at the Stage 1 window
   (`.venv/bin/python scripts/sim_delivery_popup.py --mouse 7`), and Stage 3 happens on the lab PC.
-  - **Try the real controller on this Mac (scoped, not started; the lab's note invited trying).** Read so far, nothing run:
-    simulate mode is `getenv('COMPUTERNAME')` = `PHS011269` in `NewScopeToolStart.m`, so launching MATLAB with that variable set
-    needs no edit; it switches the scope, AWG and stage off and uses `Devices/niscope simulate` and `Devices/AWG Simulate`. The
-    startup opens five `.fig` GUI files and ends with a visible window; its path-cleaning loop splits on `;` (a no-op on macOS;
-    `findstr` may be gone in R2026b); the `otherwise` branch calls `keyboard`, which stops a batch run. Likely blocker: in the
-    simulate folder only `MyniScopeReadFFT.m` and `ScopeFunctions.m` are plain `.m`; `MyniScopeInit`, `Horizontal`, `Vertical` and
-    the rest are Windows `.mexw64` with `.cpp` source, so whether disabled devices skip them is untested. Plan: copy
-    `NewScopeTool/` to a scratch folder, `install_newscopetool_readout.py --target <copy> --apply`, run there, never in the lab's
-    folder. If it runs, it turns "read, not run" (a decider name surviving re-initialise, `status = 4` ending a target, hook time in
-    the real controller) into run results; if not, record the first blocking error here.
+  - **The real controller on this Mac: done (12/10, Stage 2b).** It ran with a scratch copy of `NewScopeTool/` and emulated
+    devices, as the 2XD computer; the Windows-only device code, Image Processing and Statistics Toolbox functions have stand-ins
+    (`matlab/harness_only/`), and R2026b's colon rule is met in 7 places of the copy. The lab's folder is untouched. Re-run:
+    `.venv/bin/python scripts/newscopetool_trial.py` (needs `scripts/export_replay_mat.py` once).
+  - Questions to put to the lab (collected in `docs/lab/correspondence.md`): one target per press or several; which computer,
+    script and acquisition (5 MHz × 150,000 as training, or 6.25 MHz × 187,500); the MATLAB release and toolboxes; add
+    `parameters.NMDoseF0 = AWG.AWG1.Frequency` to the two-AWG script; run `check_session_file` on one saved session.
 - **Mice 7–8: exclusion reasons and review ✓** (Open 0), then fill in `plan_external.md`
   Deviations 1–2. The external result can't be cited cleanly until they are done.
 - Look at the regenerated figures before showing or citing them (Since 11/29 (evening), last bullet).

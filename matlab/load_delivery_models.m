@@ -6,11 +6,17 @@ function [m, msg, sha] = load_delivery_models(file)
 %
 %   Validated at load, so that a bad, truncated or old file disables the readout instead of showing numbers: m = [] and
 %   msg says why. Used by DeliveryPredictorTool.m and ScopeTool_Decider_Dose.m. No globals, nothing written.
+%   jsondecode needs MATLAB R2016b or later, the newest function the readout's files use; on an older MATLAB the readout
+%   switches itself off and says so. The SHA-256 uses MATLAB's Java and reads 'unavailable' without it.
 
 if nargin < 1 || isempty(file)
     file = fullfile(fileparts(mfilename('fullpath')), 'delivery_models.json');
 end
 msg = ''; sha = 'unavailable';
+if exist('jsondecode') == 0 %#ok<EXIST>                 any kind: built-in, file or P-code
+    m = []; msg = sprintf('this MATLAB (%s) has no jsondecode: the readout needs R2016b or later', version);
+    return
+end
 try
     m = jsondecode(fileread(file));
     if ~isfield(m, 'schema') || m.schema ~= 1, error('unsupported schema'); end
