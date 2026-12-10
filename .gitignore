@@ -84,3 +84,7 @@ burst_ml/results/**/*.npz
 # Lab MATLAB controller beta (external code from Nathan McDannold)
 NewScopeTool/
 NewScopeTool.zip
+
+# Replayed sessions for the MATLAB readout checks (scripts/export_replay_mat.py regenerates them).
+# Not covered by the *.mat line above: git does not allow a trailing comment on a pattern line.
+matlab/replay_data/

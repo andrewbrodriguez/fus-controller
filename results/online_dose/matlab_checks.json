@@ -1,0 +1,291 @@
+{
+  "matlab_version": "26.2.0.3476561 (R2026b) Update 3",
+  "computer": "MACA64",
+  "date": "2026-12-09 21:10:15",
+  "parity": {
+    "n_recordings": 49,
+    "max_dose_rel_err": 4.1899667323449844E-16,
+    "max_q_abs_err": 1.6653345369377348E-16,
+    "status_mismatch": 0,
+    "max_by_burst_rel_err": 6.7235525811346775E-16
+  },
+  "reopen": {
+    "points_after_reopen": 89,
+    "expected": 89,
+    "final_text_identical": true
+  },
+  "timer": {
+    "ticks": 585,
+    "bursts": 582
+  },
+  "timing": {
+    "bursts": 778,
+    "median_us": 14.5,
+    "max_ms": 1.2652500000000002,
+    "max_pct_cycle": 0.126525,
+    "p999_pct_cycle": 0.11088787500000141,
+    "cycle_s": 1
+  },
+  "timing_closed": {
+    "median_us": 10.583333333333332,
+    "max_ms": 0.097958333333333328,
+    "max_pct_cycle": 0.0097958333333333335
+  },
+  "decider_cold_first_burst_ms": 22.403916666666667,
+  "decider_timing": {
+    "bursts": 777,
+    "median_us": 47.666666666666671,
+    "stub_median_us": 6.333333333333333,
+    "p999_ms": 0.92818466666668764,
+    "max_ms": 1.2795833333333333,
+    "max_pct_cycle": 0.12795833333333334,
+    "cycle_s": 1
+  },
+  "decider": {
+    "m7": {
+      "bursts": 777,
+      "dose_rel_err": 4.7650908835234083E-16,
+      "stored_vs_lookup": 0
+    },
+    "m8": {
+      "bursts": 582,
+      "dose_rel_err": 6.7235525811346775E-16,
+      "stored_vs_lookup": 0
+    },
+    "stop": {
+      "limit": 1,
+      "stop_burst": [
+        103,
+        0,
+        52,
+        160,
+        0,
+        0
+      ],
+      "final_doses_python": [
+        1.1920498040882568,
+        0.6987293840133616,
+        3.2405954023370382,
+        1.5542370291337095,
+        0.94446890537628936,
+        0.43940017869397352
+      ]
+    }
+  },
+  "real_decider": {
+    "ran": true,
+    "reason": "",
+    "bursts": 80,
+    "voltage_equal": true,
+    "fields_equal": true,
+    "differing": [],
+    "dose_rel_err": 0,
+    "n_events": 33,
+    "shims": true,
+    "new_fields": [
+      "NMDeliveryQ",
+      "NMDose",
+      "NMDoseInfo",
+      "NMDosePrintEvery",
+      "NMDoseState",
+      "NMDoseStopBurst"
+    ],
+    "dose_final": [
+      0.0027445734588829223,
+      0.015012154295643662
+    ],
+    "voltage_range": [
+      0.00015000000000000001,
+      0.14
+    ],
+    "flagtrack_values": [
+      0,
+      1,
+      2,
+      6,
+      8
+    ]
+  },
+  "models_sha256": "2d30f157a5d9ff77250659e1999ea06255d77ac7e7aa5115f8f9ee6582ab64ce",
+  "checkcode_messages": {
+    "DeliveryPredictorTool": 0,
+    "dose_update": 0,
+    "predict_delivery_core": 0,
+    "delivery_text": 0,
+    "delivery_guard": 0,
+    "load_delivery_models": 0,
+    "ScopeTool_Decider_Dose": 4,
+    "check_real_decider": 2,
+    "sim_replay_newscopetool": 2,
+    "verify_parity": 0
+  },
+  "checks": [
+    {
+      "name": "dose and quantile parity with Python, Mice 1-8",
+      "ok": true,
+      "detail": "49 recordings: dose rel err 4.2e-16, quantile abs err 1.7e-16"
+    },
+    {
+      "name": "Mouse 7: globals identical before/after every Update (777 bursts, window open)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Mouse 7: dose and quantiles equal Python after the replay",
+      "ok": true,
+      "detail": "dose 2.5e-16, per burst 4.8e-16, q 1.1e-16"
+    },
+    {
+      "name": "Mouse 7: gcf and gca unchanged by opening and updating the window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Mouse 8: globals identical before/after every Update (582 bursts, window open)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Mouse 8: dose and quantiles equal Python after the replay",
+      "ok": true,
+      "detail": "dose 2.5e-16, per burst 6.7e-16, q 1.1e-16"
+    },
+    {
+      "name": "Mouse 8: gcf and gca unchanged by opening and updating the window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "hook called every 7th burst: same doses (catch-up)",
+      "ok": true,
+      "detail": "dose rel err 2.5e-16"
+    },
+    {
+      "name": "closed at burst 300, reopened at 500: trajectory and table backfilled, final readout identical to a window never closed",
+      "ok": true,
+      "detail": "89 of 89 trajectory points after reopening"
+    },
+    {
+      "name": "timer-driven replay (BusyMode drop), window open: same doses, no errors",
+      "ok": true,
+      "detail": "585 ticks for 582 bursts"
+    },
+    {
+      "name": "5% NaN bursts: no error, finite doses, bursts counted as skipped",
+      "ok": true,
+      "detail": "48 skipped"
+    },
+    {
+      "name": "2% of bursts never delivered: no error, finite doses, dose falls",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "wrong carrier: settings guard fires, no number shown, no error",
+      "ok": true,
+      "detail": "Settings check: NOT VALIDATED - carrier 418.5 kHz is not 837 kHz (+/-1%); only 0 zero-volt baseline bursts (need 3); the 2nd-harmonic window runs off the frequency axis"
+    },
+    {
+      "name": "corrupted delivery_models.json: tool disabled with a message, no error reaches the caller, globals untouched",
+      "ok": true,
+      "detail": "models file: JSON syntax error: expected quoted name or '}' but found end of text."
+    },
+    {
+      "name": "models file with crossing quantiles: rejected at load",
+      "ok": true,
+      "detail": "models file: model M3a: quantiles cross"
+    },
+    {
+      "name": "hook time with the window open: max and 99.9th percentile <= 5% of Cycle (1 s; this Mac, hidden window)",
+      "ok": true,
+      "detail": "median 14 us, 99.9th 1.11 ms, max 1.27 ms = 0.13% of Cycle"
+    },
+    {
+      "name": "Mouse 7 decider: same voltage as the base decider on every burst; no parameters field changed but its own (NMDose*)",
+      "ok": true,
+      "detail": "differing: {}  new: {NMDeliveryQ,NMDose,NMDoseBaseDecider,NMDoseInfo,NMDosePrintEvery,NMDoseState,NMDoseStopBurst}"
+    },
+    {
+      "name": "Mouse 7 decider: stored dose equals Python at every burst; stored quantiles equal the lookup; last-burst quantiles equal Python",
+      "ok": true,
+      "detail": "dose 4.8e-16, stored vs lookup 0, vs Python 1.1e-16, 777 bursts"
+    },
+    {
+      "name": "Mouse 8 decider: same voltage as the base decider on every burst; no parameters field changed but its own (NMDose*)",
+      "ok": true,
+      "detail": "differing: {}  new: {NMDeliveryQ,NMDose,NMDoseBaseDecider,NMDoseInfo,NMDosePrintEvery,NMDoseState,NMDoseStopBurst}"
+    },
+    {
+      "name": "Mouse 8 decider: stored dose equals Python at every burst; stored quantiles equal the lookup; last-burst quantiles equal Python",
+      "ok": true,
+      "detail": "dose 6.7e-16, stored vs lookup 0, vs Python 1.1e-16, 582 bursts"
+    },
+    {
+      "name": "Mouse 7, decider and pop-up together: both give the same dose at every burst; the hook still changes nothing",
+      "ok": true,
+      "detail": "max rel diff 0"
+    },
+    {
+      "name": "dose stop at 1.0 on Mouse 7: exactly the targets that reach it end, at the first burst at or above it, voltage 0 then; the others run on untouched",
+      "ok": true,
+      "detail": "S1@103(1.00)  S3@52(1.01)  S4@160(1.01)"
+    },
+    {
+      "name": "NMmaxDose NaN, Inf, 0, negative, text, a vector, or a logical: no stop, voltages unchanged; 0 and the like say \"not a positive number\"",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "wrong carrier with a dose limit set: every state is \"not validated\", no target is stopped, voltages unchanged, and it says the stop was not applied",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "5% NaN bursts and 2% dropped bursts through the decider: no warning, no error, same voltages as the base decider",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "an error inside the dose stage at burst 100: one warning, the readout is off from then on, the voltage stays the base decider's, the replay carries on",
+      "ok": true,
+      "detail": "99 bursts stored before the failure; Dose readout switched off for this session: Unrecognized fie"
+    },
+    {
+      "name": "pop-up controller row: \"dose stop ARMED at 1.50\" / \"dose stop off\" with the dose decider; \"set but NOT ACTIVE\" (warning colour) when a limit is set and another decider is selected",
+      "ok": true,
+      "detail": "Controller: StubLabDecider   |   dose limit 1.50 is set but NOT ACTIVE: select ScopeTool_Decider_Dose"
+    },
+    {
+      "name": "the first burst of a target clears that target's old NMDose, NMDeliveryQ and NMDoseState columns",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "console line every 10th burst (\"Dose  SSN 1 burst 10: ... if stopped now: ...\"); none with NMDosePrintEvery 0; one \"ready\" line from the warm-up call",
+      "ok": true,
+      "detail": "ere fit on (dose too low)\nDose  SSN 1 burst 40: 0.40 | if stopped now: 7.2% GFP+  (50%: 1.8-17%, 90%: 0.0-40%)"
+    },
+    {
+      "name": "no warm-up call: same results, and the first burst reports that it started the readout",
+      "ok": true,
+      "detail": "first burst 22 ms"
+    },
+    {
+      "name": "decider call time (base + dose layer), hidden, this Mac: 99.9th percentile <= 5% and max <= 10% of Cycle (1 s)",
+      "ok": true,
+      "detail": "median 48 us (base alone 6), 99.9th 0.93 ms, max 1.28 ms = 0.13% of Cycle"
+    },
+    {
+      "name": "the lab's own ScopeTool_Decider.m under ScopeTool_Decider_Dose (synthetic spectra, 2 targets, 80 bursts): same voltage on every burst, same value in every parameters field but NMDose*, stored dose equals the one computed directly",
+      "ok": true,
+      "detail": "decider branches reached (flagtrack) [0 1 2 6 8]; 33 wideband crossings; nanmean/nansum shims 1"
+    },
+    {
+      "name": "checkcode: no syntax errors in the delivery readout files",
+      "ok": true,
+      "detail": "{\"DeliveryPredictorTool\":0,\"dose_update\":0,\"predict_delivery_core\":0,\"delivery_text\":0,\"delivery_guard\":0,\"load_delivery_models\":0,\"ScopeTool_Decider_Dose\":4,\"check_real_decider\":2,\"sim_replay_newscopetool\":2,\"verify_parity\":0}"
+    }
+  ],
+  "all_pass": true,
+  "windowless_median_us": 10.583333333333332
+}

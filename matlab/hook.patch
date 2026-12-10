@@ -1,0 +1,10 @@
+--- a/ScopeToolController.m
++++ b/ScopeToolController.m
+@@ -634,6 +634,7 @@
+ 		if rem(parameters.index,niscope.NAcquireBeforeUpdate)==0 && graphics.NOADD==0;
+ 			ScopeToolController('Update Live AE plots');
+ 			ScopeToolController('Update Live Spectra'); drawnow limitrate;
++			try DeliveryPredictorTool('Update'); catch; end  % delivery readout, read-only (matlab/README.md)
+ 		end
+ 
+ 	else
