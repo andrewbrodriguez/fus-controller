@@ -231,7 +231,7 @@ def test_bubblebeat_settings_the_model_was_not_fit_on_suppress_its_number(models
 @needs_models
 def test_the_window_builds_and_plays_offscreen(models, tmp_path, monkeypatch):
     pytest.importorskip("PyQt6")
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")   # not os.environ: it must not leak into later tests' MATLAB subprocesses
     sys.path.insert(0, str(ROOT / "scripts"))
     try:
         import sim_delivery_popup as sim

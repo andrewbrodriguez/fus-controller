@@ -105,13 +105,13 @@ unchecked on a NewScopeTool session). At the end of each target the live feature
   code on Mouse 7's recorded spectra. Six presses with six different baselines: stored doses equal the formula (5e-16). One
   press over six targets with `NMmaxDose` 0.437: three targets end at the first burst at or above it and the press goes on to
   the next target, so `status = 4` ends the target, not the press. The saved file passes `matlab/check_session_file.m`.
-- **The critique** (`docs/newscopetool-integration/implementation-review.md`) is answered point by point in `review-response.md`.
+- **The critique** (`docs/newscopetool-integration/implementation-review.md`) was answered point by point in `review-response.md`. Both were deleted 12/11; they are in git commit `be51d5e`.
   One point was wrong (2A, above); the rest held. Done: baselines per target (the old engine rebuilt the first target's dose with
   the second press's baseline), each target's baseline recorded by the decider so the pop-up recovers mid-session, a one-file
   check for the lab PC, the pop-up's reference menu, scrolling table, stop tag and export folder, a clear message on a MATLAB
   without `jsondecode`. Declined for now: an 8-mouse model export (a modelling decision).
 
-**Found on the way** (`review-response.md`; the lab-code items are for the lab and not changed):
+**Found on the way** (from `review-response.md`, git commit `be51d5e`; the lab-code items are for the lab and not changed):
 - The lab's own `ScriptTemplate_H3.m` samples at 6.25 MHz × 187,500 (23.84 Hz bins) with 10 zero-volt bursts; training was
   5 MHz × 150,000 with 5. The guard shows no number there. The lab decides which to run.
 - `NewScopeToolStart` runs `warning off` for the whole session (our two messages now print in red when warnings are off). On
@@ -311,8 +311,7 @@ pre-registration — say so if it goes in the write-up.
 | `src/fus/archive.py` | Reads recordings straight out of `data/acoustic/US_Data.zip` (48.6 GB, all 24 mice). **The only copy — don't unpack it** |
 | `notebooks/ingest_new_histology.ipynb` | Per-animal workflow: export → orient → measure → review |
 | `scripts/finetune_rois.py` | napari: move and resize T1–T6 on every kept section of every mouse in one window (`--mouse N` for one); writes `data/roi_locations.csv` |
-| `scripts/rank_sections.py` + `data/section_quality.csv` | Qt window: rank one mouse's sections by quality from straightened thumbnails with zones. All six mice ranked 11/17. Only `top_k_sections.py` reads it |
-| `scripts/top_k_sections.py`, `scripts/leave_one_out.py` | Sensitivity of the pooled result: each mouse's top-k ranked sections; drop each mouse, then each target |
+| `scripts/leave_one_out.py` | Sensitivity of the pooled result: drop each mouse, then each target (the top-k section script is gone) |
 | `scripts/mouse_effect.py` | Within-mouse trends, each mouse's level (shared-slope fit), and levels vs the shared treatment's acoustics → `results/histology/mouse_effect/` |
 | `tests/` | 274 tests (5 need MATLAB and skip without `FUS_TEST_MATLAB=1`), passing (`final_model/` 31; `burst_ml/` 63, not re-run 12/11) |
 | NewScopeTool readout: `src/fus/online.py`, `replay.py`, `readout.py`, `matlab/`, `scripts/dose_parity_check.py`, `export_delivery_models.py`, `export_replay_mat.py`, `sim_delivery_popup.py`, `install_newscopetool_readout.py`, `check_training_fft.py`, `newscopetool_trial.py`, `export_delivery_training_table.py`, `fit_delivery_model.py`, `final_model/retrain.py`, `src/fus/modelfile.py` | Built and checked on replayed sessions, and run in the lab's controller with emulated devices (Since 12/09). **Not run on the lab PC (no such stage is planned since 12/11), not reviewed by the lab, not for live use** |
@@ -351,11 +350,11 @@ pre-registration — say so if it goes in the write-up.
 5. **Section order, spacing and starting depth** are still assumed (filename order, 250 µm).
    Asked 10/20 and 11/01; ask Josh directly.
 6. **FITC-only signal at Mouse 1 T6.** Unexplained.
-7. **The 11/18 meeting isn't written up.** `notes/meeting_11-18.md` "Notes from the meeting" is
-   empty; `notes/notes-for-next-time.txt` has four lines (variability of the shared treatment's
+7. **The 11/18 meeting isn't written up.** The meeting notes file's "Notes from the meeting" was
+   empty and `notes-for-next-time.txt` had four lines (variability of the shared treatment's
    acoustics across mice; latent space, done 11/18; Paxinos atlas; smaller templates with Z).
    What was decided on the cross-animal measure, the section rule and the hand count isn't
-   recorded.
+   recorded. (Those local, untracked notes were moved to the Trash on 12/11 with the other meeting notes.)
 
 ## Findings that exist only here
 
@@ -437,8 +436,8 @@ Computed but **not yet scripted or written into `docs/`**. Re-derive before citi
   Deviations 1–2. The external result can't be cited cleanly until they are done.
 - Look at the regenerated figures before showing or citing them (Since 11/29 (evening), last bullet).
 - Write up the 11/18 meeting (open 7) while it can still be remembered.
-- **Simplification, tier 3 (needs your call):** drop `rank_sections.py`, `top_k_sections.py` and `section_quality.csv` if the
-  section rule is "every kept section"; slim or archive `final_model/`; fold the method docs (`ground-truth-spec`,
+- **Simplification, tier 3:** `rank_sections.py`, `top_k_sections.py` and `section_quality.csv` are already gone from the repo (the rows
+  that mention them below are history); `final_model/` stays, since the readout's default model is built from it. Still open: fold the method docs (`ground-truth-spec`,
   `histology-pipeline`, `decisions/001`, `gfp-cell-tagging`) into the manuscript's Methods.
 
 **Analysis left open (was planned for 11/30 and not finished; now Mice 1–8):**
