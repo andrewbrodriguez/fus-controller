@@ -14,7 +14,10 @@ comparison).
 A session (:class:`ReplayStruct`): the ``parameters`` fields the readout reads, built the way
 NewScopeTool holds them. ``NMs`` has only the sonicating bursts (the controller never acquires
 zero-volt bursts after the first target), ``NMPREs`` the first target's baseline, and
-``Sub_Sonication_Index`` counts recordings in firing order.
+``Sub_Sonication_Index`` counts recordings in firing order. The harmonic and wideband levels BubbleBeat
+reads (``NMCavH2``, ``NMCavWB``) and the goals (``NMgoalsSSN``) are the older controller's own ``HH``,
+``WB`` and goal times 20, the factor ``ConvertOldScopeToolFiles.m`` applies; the settings BubbleBeat checks
+(``FreqRatios``, ``ReceiverFreq``, ``usebl``) are given the values of ``ScriptTemplate_H3.m``.
 """
 
 from __future__ import annotations
@@ -44,6 +47,10 @@ WB_CENTRE_HZ = 1_700_000.0
 WB_HALF_BINS = 60
 #: NewScopeTool saves 0.6 f0 .. 3.9 f0 (ConvertOldScopeToolFiles.m lines 82-83).
 SHOW_LO, SHOW_HI = 0.6, 3.9
+#: dB per unit of the older controller's HH / WB / goal: ConvertOldScopeToolFiles.m multiplies them by 20.
+LEVEL_DB = 20.0
+#: The acquisition settings of ScriptTemplate_H3.m that BubbleBeat's settings check reads.
+H3_SETTINGS = {"FreqRatios": np.array([2.0, 2.0, 2.5, 1.5]), "ReceiverFreq": 1.7e6, "usebl": 0.0}
 
 # Mouse 1's recording -> position, and the one misnamed file (scripts/sonication_eda.py).
 _MOUSE1_POSITION = {"Target1": 1, "Target2": 1, "Target3": 1, "Target2_Repeat": 2,
@@ -264,6 +271,16 @@ class ReplayStruct:
     Cycle: float = 1.0
     interleave_low: float = 0.0
     DummyBursts: int = N_BASELINE_TRAIN
+    hh_ctrl: np.ndarray = field(default_factory=lambda: np.zeros(0))  # per burst: the older controller's harmonic level
+    ssn_goal: dict = field(default_factory=dict)  # SSN -> (goal_lo, goal_hi) at the start of the recording
+
+    def levels(self) -> dict:
+        """What the lab decider would have stored for BubbleBeat (NewScopeTool's units: 20 x the older controller's)."""
+        goals = np.array([self.ssn_goal.get(k, (math.nan, math.nan)) for k in range(1, self.n_ssn + 1)], float)
+        out = dict(NMCavH2=LEVEL_DB * self.hh_ctrl, NMCavWB=LEVEL_DB * self.wb_ctrl,
+                   NMgoalsSSN=LEVEL_DB * goals.reshape(-1, 2))
+        out.update(H3_SETTINGS)
+        return out
 
     @property
     def n_ssn(self) -> int:
@@ -278,17 +295,20 @@ class ReplayStruct:
         n = self.Sub_Sonication_Index.size
         ssn = int(self.Sub_Sonication_Index[big - 1]) if 1 <= big <= n else 1
         pre = self.NMPREs if ssn <= 1 else np.zeros_like(self.NMPREs)
-        return dict(NMs=self.NMs, NMPREs=pre, NMpresonication_N=self.NMpresonication_N,
-                    f=self.f, f_0=self.f_0, Sub_Sonication_Index=self.Sub_Sonication_Index,
-                    Burst_Number=self.Burst_Number, bigindex=big)
+        out = dict(NMs=self.NMs, NMPREs=pre, NMpresonication_N=self.NMpresonication_N,
+                   f=self.f, f_0=self.f_0, Sub_Sonication_Index=self.Sub_Sonication_Index,
+                   Burst_Number=self.Burst_Number, bigindex=big)
+        if self.hh_ctrl.size == self.Sub_Sonication_Index.size:
+            out.update(self.levels())
+        return out
 
 
 def build_struct(recs: list[ReplayRecording], half: int = HALF_WINDOW_BINS) -> ReplayStruct:
     """Session-level baseline: the first target's zero-volt bursts, then sonicating bursts only."""
     first = recs[0]
-    cols, ssn, bnum, volt, tsec, wbe, wbc, wbn = [], [], [], [], [], [], [], []
+    cols, ssn, bnum, volt, tsec, wbe, wbc, wbn, hhc = [], [], [], [], [], [], [], [], []
     ssn_position, ssn_recording, ssn_interlock, ssn_dose = {}, {}, {}, {}
-    ssn_b, ssn_ref, ssn_prog, ssn_nb = {}, {}, {}, {}
+    ssn_b, ssn_ref, ssn_prog, ssn_nb, ssn_goal = {}, {}, {}, {}, {}
     for k, r in enumerate(recs, start=1):
         nb = r.n_baseline
         son = slice(nb, r.n_bursts)
@@ -299,6 +319,8 @@ def build_struct(recs: list[ReplayRecording], half: int = HALF_WINDOW_BINS) -> R
         volt.append(r.volt[son])
         tsec.append(np.arange(1, m + 1) / r.prf_hz)
         wbc.append(r.wb_ctrl[son])
+        hhc.append(r.hh[son])
+        ssn_goal[k] = (float(r.goal_lo), float(r.goal_hi))
         wbn.append(r.wb_norm[son])
         wbe.append(r.wb_ctrl[son] > r.wb_thresh)
         ssn_position[k], ssn_recording[k], ssn_interlock[k] = r.position, r.recording, bool(r.interlock)
@@ -316,7 +338,7 @@ def build_struct(recs: list[ReplayRecording], half: int = HALF_WINDOW_BINS) -> R
         wb_event=np.concatenate(wbe), wb_ctrl=np.concatenate(wbc), wb_norm=np.concatenate(wbn),
         ssn_position=ssn_position, ssn_recording=ssn_recording, ssn_interlock=ssn_interlock,
         ssn_target_dose=ssn_dose, ssn_B_own=ssn_b, ssn_reference=ssn_ref, ssn_programmed=ssn_prog,
-        ssn_n_bursts=ssn_nb, DummyBursts=first.n_baseline)
+        ssn_n_bursts=ssn_nb, DummyBursts=first.n_baseline, hh_ctrl=np.concatenate(hhc), ssn_goal=ssn_goal)
 
 
 def _training_dose(r: ReplayRecording, half: int = HALF_WINDOW_BINS) -> float:
@@ -346,11 +368,15 @@ def apply_faults(s: ReplayStruct, gain: float = 1.0, nan_fraction: float = 0.0, 
         for name in ("NMs",):
             setattr(t, name, getattr(t, name)[:, keep])
         for name in ("Sub_Sonication_Index", "Burst_Number", "NMVoltageHistory", "T_in_Sonication",
-                     "wb_event", "wb_ctrl", "wb_norm"):
-            setattr(t, name, getattr(t, name)[keep])
+                     "wb_event", "wb_ctrl", "wb_norm", "hh_ctrl"):
+            if getattr(t, name).size == keep.size:
+                setattr(t, name, getattr(t, name)[keep])
     if nan_fraction > 0:
         bad = rng.random(t.NMs.shape[1]) < nan_fraction
         t.NMs[:, bad] = np.nan
+        if t.hh_ctrl.size == bad.size:  # the decider's levels of a NaN spectrum are NaN too
+            t.hh_ctrl[bad] = np.nan
+            t.wb_ctrl[bad] = np.nan
     if settings == "wrong-carrier":
         t.f_0 = t.f_0 * 0.5
     elif settings == "wrong-df":

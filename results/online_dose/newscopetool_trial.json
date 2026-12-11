@@ -1,7 +1,7 @@
 {
  "matlab": "26.2.0.3476561 (R2026b) Update 3",
  "statistics_shims": true,
- "startup_s": 13.498131541666666,
+ "startup_s": 13.636177875,
  "warnings_after_startup": "off",
  "settings": {
   "Scope": "PicoScope3403Dn",
@@ -31,42 +31,42 @@
    {
     "tag": "A1",
     "error": "",
-    "s": 3.9516674583333335,
+    "s": 4.137831833333333,
     "timer_errors": 0,
     "dose_lines": 6
    },
    {
     "tag": "A2",
     "error": "",
-    "s": 3.3476044583333335,
+    "s": 3.522744041666667,
     "timer_errors": 0,
     "dose_lines": 6
    },
    {
     "tag": "A3",
     "error": "",
-    "s": 3.35130275,
+    "s": 3.5028195833333333,
     "timer_errors": 0,
     "dose_lines": 6
    },
    {
     "tag": "A4",
     "error": "",
-    "s": 3.3274041666666667,
+    "s": 3.3852922083333334,
     "timer_errors": 0,
     "dose_lines": 6
    },
    {
     "tag": "A5",
     "error": "",
-    "s": 3.3045346666666666,
+    "s": 3.3857858333333333,
     "timer_errors": 0,
     "dose_lines": 6
    },
    {
     "tag": "A6",
     "error": "",
-    "s": 3.3091253333333333,
+    "s": 3.402932416666667,
     "timer_errors": 0,
     "dose_lines": 6
    }
@@ -122,17 +122,17 @@
   "target1_vs_python": 2.8308091970977895e-16,
   "table": [
    "   SSN  Bursts    Dose  Events   If stopped now (90% band)",
-   "   S1       52    0.52       0   10%  (0.2-46%)",
+   "   S1       52    0.52       0   4.9%  (0.0-26%)",
    "   S2       52    0.28       0   out of range",
-   "   S3       52    0.67       0   14%  (0.5-52%)",
+   "   S3       52    0.67       0   10%  (0.5-37%)",
    "   S4       52    0.16       0   out of range",
-   "   S5       52    0.47       0   9.1%  (0.1-44%)",
+   "   S5       52    0.47       0   5.6%  (0.1-28%)",
    " > S6       52    0.15       0   out of range"
   ]
  },
  "save_error": "UI components are not supported. To include UI components, use the 'exportapp' function. (MATLAB:print:ExportappForPrintFigureWithUIControl at ScopeToolController line 1304)",
  "saved": [
-  "data_20261210_165037.mat"
+  "data_20261210_233520.mat"
  ],
  "session_file": {
   "scope": "PicoScope3403Dn",
@@ -191,7 +191,7 @@
   "press": {
    "tag": "B",
    "error": "",
-   "s": 15.899462458333334,
+   "s": 16.704845583333334,
    "timer_errors": 0,
    "dose_lines": 35
   },
@@ -237,14 +237,33 @@
   ],
   "popup_vs_decider": 0,
   "stored_vs_python": 4.765090883523408e-16,
+  "bubblebeat": {
+   "popup_model": "BubbleBeat",
+   "decider_model": "default (BubbleBeat)",
+   "n_bursts": 253,
+   "n_with_number": 21,
+   "n_not_validated": 0,
+   "n_out_of_range": 0,
+   "n_level_on": 218,
+   "n_sync_on": 24,
+   "cavh2_range": [
+    -0.3946074342310322,
+    25.641396432843354
+   ],
+   "cavwb_range": [
+    0,
+    0
+   ],
+   "parts": "BubbleBeat terms (logit):  level +0.34  |  sync +0.00"
+  },
   "ok": true,
   "table": [
    "   SSN  Bursts    Dose  Events   If stopped now (90% band)",
-   "   S1       44    0.44       0   8.4%  (0.1-43%)   [dose stop at burst 44]",
-   "   S2       52    0.35       0   6.0%  (0.0-38%)",
-   "   S3       26    0.44       0   8.3%  (0.1-42%)   [dose stop at burst 26]",
+   "   S1       44    0.44       0   3.7%  (0.0-23%)   [dose stop at burst 44]",
+   "   S2       52    0.35       0   2.2%  (0.0-19%)",
+   "   S3       26    0.44       0   5.2%  (0.0-27%)   [dose stop at burst 26]",
    "   S4       52    0.28       0   out of range",
-   "   S5       27    0.45       0   8.6%  (0.1-43%)   [dose stop at burst 27]",
+   "   S5       27    0.45       0   6.6%  (0.1-30%)   [dose stop at burst 27]",
    " > S6       52    0.34       0   out of range"
   ]
  },
@@ -256,7 +275,7 @@
   "press": {
    "tag": "C",
    "error": "",
-   "s": 14.961716166666667,
+   "s": 15.435433375,
    "timer_errors": 0,
    "dose_lines": 0
   },
@@ -307,10 +326,10 @@
   "stop_tags_shown": 0,
   "table": [
    "   SSN  Bursts    Dose  Events   If stopped now (90% band)",
-   "   S1       52    1.04      42   22%  (1.9-63%)",
-   "   S2       52    0.71      42   15%  (0.6-53%)",
-   "   S3       52    2.02      42   39%  (7.1-80%)",
-   " > S4       52    0.55      42   11%  (0.2-48%)"
+   "   S1       52    1.04      42   36%  (9.2-71%)",
+   "   S2       52    0.71      42   25%  (4.4-59%)",
+   "   S3       52    2.02      42   out of range",
+   " > S4       52    0.55      42   out of range"
   ],
   "saved_new_file": true,
   "session_file": {
@@ -358,7 +377,7 @@
   "press": {
    "tag": "C2",
    "error": "",
-   "s": 3.1670497083333333,
+   "s": 3.291897958333333,
    "timer_errors": 0,
    "dose_lines": 6
   },
@@ -398,7 +417,7 @@
   "press1": {
    "tag": "D1",
    "error": "",
-   "s": 5.103729041666667,
+   "s": 5.316465791666666,
    "timer_errors": 0,
    "dose_lines": 7
   },
@@ -419,7 +438,7 @@
   "press2": {
    "tag": "D2",
    "error": "",
-   "s": 6.475311625,
+   "s": 6.696643875,
    "timer_errors": 0,
    "dose_lines": 12
   },
@@ -458,10 +477,10 @@
   "dummy_line": 718,
   "son_line": 536
  },
- "models_sha256": "5e405d5ba5ca60dadbea0ed2ecec0e0c97f2a6b94aa085798c9383b46f714fdd",
+ "models_sha256": "733a7b0c4d9aa07242bf81ea9ed57967c7d8bdda844556a11c4b52806c3ef678",
  "popup_update_ms": [
-  0.13339583333333335,
-  13.220958333333332
+  0.11283333333333333,
+  21.50945833333333
  ],
  "lab_controller_sha256": "c52526c8a271c5c1f53e3ffc3c129bcad733a1127b6ec6ba9dd3aa52769be29e",
  "lab_script_sha256": "bf661ffeba5a631d80892b0ef155240ac0a7e133c084954f10773c59d97f1aa4",

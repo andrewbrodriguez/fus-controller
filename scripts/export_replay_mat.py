@@ -11,6 +11,10 @@ and the per-burst indices. ``matlab/sim_replay_newscopetool.m`` lays them out th
 The mapping is ours, not the lab's: ``ConvertOldScopeToolFiles.m`` reads a different file layout (companion spec section 6).
 The ``py_*`` fields are the Python engine's answers for the same session, so the MATLAB checks can compare against them
 without Python in the loop. ``*.mat`` is git-ignored; this script regenerates the files.
+
+For BubbleBeat the files also carry the harmonic and wideband levels the lab decider would store (``NMCavH2``,
+``NMCavWB``: the older controller's HH and WB x20), the goals (``NMgoalsSSN``), ScriptTemplate_H3.m's ``FreqRatios``,
+``ReceiverFreq`` and ``usebl``, and Python's features and quantiles at every burst (``py_bb_*``, ``py_q_bb_by_burst``).
 """
 
 from __future__ import annotations
@@ -21,12 +25,12 @@ from pathlib import Path
 import numpy as np
 from scipy.io import savemat
 
-from fus import replay
+from fus import bubble, replay
 from fus.online import DeliveryModels
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "matlab/replay_data"
-STATUS = {"ok": 0, "below_range": 1, "above_range": 2, "no_dose": 3}
+STATUS = {"ok": 0, "below_range": 1, "above_range": 2, "no_dose": 3, "out_of_range": 4}
 
 
 def export(mouse: int, out: Path, models: DeliveryModels) -> Path:
@@ -35,7 +39,7 @@ def export(mouse: int, out: Path, models: DeliveryModels) -> Path:
     pk = replay.packets(s)
     last = pk.groupby("ssn").tail(1).set_index("ssn")
     ssns = sorted(last.index)
-    names = ["M3a", "M2"]
+    names = [m for m in models.names if models.kind(m) == "dose"]
     q = {m: np.full((len(ssns), 5), np.nan) for m in names}
     status = {m: np.zeros(len(ssns)) for m in names}
     for i, k in enumerate(ssns):
@@ -64,6 +68,25 @@ def export(mouse: int, out: Path, models: DeliveryModels) -> Path:
         py_reference_ssn=float(ref[0]) if ref else 0.0,
         models_sha256=models.sha256,
     )
+    lv = s.levels()
+    doc.update(NMCavH2=lv["NMCavH2"].reshape(1, -1), NMCavWB=lv["NMCavWB"].reshape(1, -1), NMgoalsSSN=lv["NMgoalsSSN"],
+               FreqRatios=lv["FreqRatios"].reshape(1, -1), ReceiverFreq=float(lv["ReceiverFreq"]), usebl=float(lv["usebl"]))
+    for m in (m for m in models.names if models.kind(m) == "eta"):   # BubbleBeat
+        n = s.Sub_Sonication_Index.size
+        F = bubble.features(s.parameters(n), n, models.spec(m))
+        qb = np.full((n, 5), np.nan)
+        sb = np.zeros(n)
+        for j in range(n):
+            p = models.predict(m, float(pk["dose_k"].iloc[j]), shift=float(F.shift[j]), in_range=bool(F.in_range[j]))
+            sb[j] = STATUS[p.status]
+            if p.ok:
+                qb[j] = p.q
+        lastj = [int(last.loc[k, "big"]) - 1 for k in ssns]
+        doc.update({f"py_bb_{a}": np.asarray(getattr(F, a), float).reshape(1, -1)
+                    for a in ("shift", "level", "sync", "sync_on", "level_on", "in_range", "u3c", "dz7", "dz8", "n_valid")})
+        doc.update(py_q_bb_by_burst=qb, py_status_bb_by_burst=sb.reshape(1, -1),
+                   **{f"py_q_{m}": qb[lastj], f"py_status_{m}": sb[lastj].reshape(1, -1)},
+                   py_bb_problems=np.array(F.problems, dtype=object))
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"replay_mouse{mouse:02d}.mat"
     savemat(path, {"R": doc}, do_compression=True, oned_as="row")

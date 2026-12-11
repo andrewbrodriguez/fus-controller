@@ -62,3 +62,44 @@ Before citing or deploying either model, five empirical limitations from the 11/
 ## 4. What Would Settle It
 1. **Prospective test on new mice (e.g., Mice 9–12 if imaged):** Freeze predictions *before* histology is measured — including a simpler, `u3`-free `dose + interlock` / `dose + dz7` model alongside `B0_linear_dose` — and score against `burst_ml`'s `> 2 SE` bar.
 2. **Lab discussion on interlock events:** Ask Dr. Todd whether wideband-interlock targets represent deliberate high-cavitation BBB opening (with the interlock truncating the harmonic integral) or an unwanted regime to avoid.
+
+---
+
+## 5. The live (causal) refit behind the NewScopeTool readout (2026-12-10)
+
+`BubbleBeat` as fitted cannot run during a session: it centres `dz7`/`dz8` on the mean over the whole session, and its
+level term `u3` averages the goal ratio over all of a mouse's recordings. [`live.py`](live.py) refits it on causal
+features, the ones a readout can compute at each burst (`src/fus/bubble.py`, `matlab/bubble_update.m`):
+
+- `u3c`: the mean goal ratio (`hh_rel`) of the mouse's recordings fired up to and including this one, standardised as `u3`;
+- `dz7`, `dz8`: this target's standardised `z7`, `z8` minus their mean over the mouse's targets so far, this one included
+  (0 for the first target);
+- the same three-level structure, ridge penalties chosen by leave-one-mouse-out inside each fold, and the same predictive.
+
+Live, a target's own goal ratio joins `u3c` once 10 bursts follow its first burst at the goal, and its sync terms switch on
+at 45 bursts. Every recording of Mice 1–8 has at least 52 sonicating bursts and at least 41 from its first burst at the
+goal on ([`recordings.csv`](../results/acoustic_eda/recordings.csv): `n_bursts`, which counts the 5 zero-volt bursts
+too, and `ramp_bursts`). So at the end of every target the live features are the ones fitted here
+(`tests/test_bubble.py`).
+
+| 8-fold LOAO, N = 47 ([`live_bubblebeat_scores.csv`](results/live_bubblebeat_scores.csv)) | `B0_linear_dose` | `BubbleBeat` as fitted | `BubbleBeat` live |
+|---|---|---|---|
+| log-odds RMSE | 1.176 | 1.049 | 1.119 |
+| R² | 0.369 | 0.498 | 0.429 |
+| within-mouse RMSE | 0.910 | 0.836 | 0.899 |
+| Δelpd vs `B0` (SE) | — | +3.88 (2.76) | +1.18 (1.65) |
+| mice better than `B0` | — | 7 / 8 | 4 / 8 |
+| GFP+ RMSE, points (predictive median) | 17.5 | 15.4 | 16.4 |
+| median 90% band, points | 49.3 | 41.3 | 46.8 |
+| inside the 90% / 50% band | 42 / 22 | 40 / 21 | 42 / 20 |
+
+The `B0` and as-fitted rows reproduce `ablation_scores.csv` (the script checks this). The points row uses the predictive
+median against the measured fraction, as the readout shows it; the 17.0% in the summary above is computed another way.
+**The live version keeps less than half of the fitted model's gain in log-odds RMSE (1.176 → 1.119, against 1.049 as fitted) and is within noise of dose alone.** It is
+the readout's default model at the project's request, labelled exploratory, its terms shown apart; the frozen constants
+go to `matlab/delivery_models.json` through `scripts/export_delivery_models.py`
+([`integration-spec.md`](../docs/newscopetool-integration/integration-spec.md) §3–§4).
+
+```bash
+.venv/bin/python -m final_model.live    # writes results/live_bubblebeat_{scores,targets}.csv and live_bubblebeat_params.json
+```

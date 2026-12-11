@@ -17,9 +17,9 @@
 | **3.4** stop tag in the table | Done | "dose stop at burst N" |
 | **3.5** one-file A2 check | Done, in MATLAB | `matlab/check_session_file.m` |
 | **3.6** 8-mouse model export | **Declined for now** | Needs a decision that is not mine (below) |
-| **3.7** exploratory models stay out | Agreed | Unchanged |
+| **3.7** exploratory models stay out | Agreed at v5; **reversed 2026-12-10** | The project made BubbleBeat, refit causally, the default (integration-spec v6 §4): badged exploratory, its terms on a line of their own, no effect on the voltage or the dose stop. BubbleGPS stays out |
 
-The review's strengths section (§1) matches what is committed; its figures are the ones in `matlab_checks.json` and `summary.json` as they stood (the timings move a little each run, and there are now 38 checks and 167 Python tests).
+The review's strengths section (§1) matches what is committed; its figures are the ones in `matlab_checks.json` and `summary.json` as they stood (the timings move a little each run; there were 38 checks and 167 Python tests when this was written, and 48 and 195 since BubbleBeat was added).
 
 ## 2A. `status = 4` and a multi-target press: wrong
 
@@ -65,9 +65,9 @@ What the review did not know, and the work turned up:
 ## 3. Additions
 
 - **3.1–3.4** (reference menu, scrolling table, export folder, stop tag) are in `DeliveryPredictorTool.m`. I have not seen the window; agents here cannot see figures, and the Stage 1 "a person looks at it" item stays open.
-- **3.5** is `check_session_file.m` (above); it is installed with the other files (nine now).
+- **3.5** is `check_session_file.m` (above); it is installed with the other files (nine at the time; eleven since BubbleBeat's two were added).
 - **3.6, an 8-mouse export, is not done.** The frozen Mice 1–6 fit is what the Mice 7–8 test scored, and a refit on all eight has no test of its own (`notes/current.md`, Open 0). Offering it needs the lab's wish to use the tool prospectively on Mice 9 onward and a decision on how it is versioned and labelled; it is a modelling decision, not an implementation one.
-- **3.7** agreed; the dropdown is still M3a and M2 only.
+- **3.7** agreed at the time. Later on 2026-12-10 the project reversed it: BubbleBeat is now the default, as a causal refit on Mice 1–8 that is still exploratory (integration-spec v6 §4, `final_model/live.py`). M3a and M2 stay on the dropdown with their tables unchanged. That BubbleBeat refit is not the 3.6 export: 3.6 is about M3a and M2 refit on eight mice, which is still not done.
 
 ## What the trial found that the review did not look for
 

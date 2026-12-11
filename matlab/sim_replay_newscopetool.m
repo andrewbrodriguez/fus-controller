@@ -16,7 +16,8 @@ function out = sim_replay_newscopetool(mouse, varargin)
 %     UpdateEvery 1       call the hook after every n-th burst (>1 tests the engine's catch-up)
 %     CloseAt, ReopenAt   burst numbers at which the window is closed and opened again
 %     Verify      true    isequaln of the globals before and after every hook call
-%     Model       'M3a'   or 'M2'
+%     Model       'M3a'   'M2', 'BubbleBeat', or '' for the defaults (the file's first model): the pop-up's model, and the
+%                         dose decider's (parameters.NMDoseModel)
 %     Reference   0       SSN of the reference target for the relative readout (0: off)
 %     File        ''      models file (default: the one next to the tool)
 %     Fault       ''      '' | 'nan' (5% of bursts NaN) | 'drop' (2% of bursts never reach the controller) | 'wrongcarrier'
@@ -61,9 +62,12 @@ starts = [0 cumsum(counts(1:end-1))];
 NB = max(counts);
 nbins = size(R.NMs, 1);
 NMs_src = R.NMs;
+has_levels = isfield(R, 'NMCavH2');                      % BubbleBeat's inputs (replay files from 2026-12-10 on)
+if has_levels, H_src = R.NMCavH2; W_src = R.NMCavWB; end
 if strcmp(opt.Fault, 'nan')
     bad = rand(1, size(NMs_src, 2)) < 0.05;
     NMs_src(:, bad) = NaN;
+    if has_levels, H_src(bad) = NaN; W_src(bad) = NaN; end   % the lab decider's levels of a NaN spectrum are NaN
 end
 skip = false(1, size(NMs_src, 2));
 if strcmp(opt.Fault, 'drop'), skip = rand(1, numel(skip)) < 0.02; end
@@ -85,6 +89,11 @@ parameters.MinBurstsForControl = 5; parameters.MaxBurstsForControl = NB;
 parameters.NMCavH2 = nan(1, NB * nT); parameters.NMCavSUBH = nan(1, NB * nT);
 parameters.NMCavUH = nan(1, NB * nT); parameters.NMCavWB = nan(1, NB * nT);
 parameters.flagtrack = nan(1, NB * nT); parameters.NMVoltageAverage = [];
+if has_levels   % what BubbleBeat reads besides the levels: the goals (x20) and ScriptTemplate_H3.m's settings
+    parameters.NMgoalsSSN = R.NMgoalsSSN; parameters.NMHgoal = R.NMgoalsSSN(1, :);
+    parameters.FreqRatios = R.FreqRatios; parameters.ReceiverFreq = R.ReceiverFreq; parameters.usebl = R.usebl;
+    parameters.ReplayLevels = true;     % harness only: StubLabDecider leaves the recording's own NMCavH2/NMCavWB alone
+end
 parameters.ControlButtonEnabled = 1; parameters.NMmaxHsum = Inf; parameters.NMmaxNgood = Inf;
 switch opt.Decider
     case 'stub'
@@ -95,6 +104,7 @@ switch opt.Decider
         parameters.CONTROLLERNAME = 'ScopeTool_Decider_Dose';
         parameters.NMDoseBaseDecider = 'StubLabDecider';
         parameters.NMDosePrintEvery = opt.PrintEvery;
+        if ~isempty(opt.Model), parameters.NMDoseModel = opt.Model; end   % '' : the decider's default (BubbleBeat)
         if isfinite(opt.DoseLimit), parameters.NMmaxDose = opt.DoseLimit; end
 end
 if ~isempty(opt.LimitRaw), parameters.NMmaxDose = opt.LimitRaw{1}; end
@@ -113,7 +123,7 @@ if opt.Hook
     DeliveryPredictorTool('Close');
     DeliveryPredictorTool('Init', init_args{:});
     DeliveryPredictorTool('Reset');
-    DeliveryPredictorTool('SetModel', opt.Model);
+    if ~isempty(opt.Model), DeliveryPredictorTool('SetModel', opt.Model); end
     DeliveryPredictorTool('Label', 'Replay');
     DeliveryPredictorTool('SetReference', opt.Reference);
     if opt.OpenWindow, DeliveryPredictorTool('Open', 'Visible', opt.Visible); end
@@ -201,6 +211,32 @@ if strcmp(opt.Decider, 'dose') && isfield(parameters, 'NMDose')
         end
     end
     D.dose_rel_err = err;
+    D.bb = [];
+    bb_model = '';
+    if isfield(parameters, 'NMDoseModel'), bb_model = parameters.NMDoseModel; end
+    if isfield(parameters, 'NMDoseLevel') && isfield(R, 'py_bb_level') && strcmp(opt.Fault, '') && ...
+            (isempty(bb_model) || strcmp(bb_model, 'BubbleBeat'))
+        % BubbleBeat: the stored terms, states and quantiles against Python's, burst by burst (names kept apart from
+        % the nested functions' variables, which share this workspace)
+        bb_code = [1 2 3 0 5];         % Python's status 0..4 (ok, below, above, no_dose, out_of_range) as NMDoseState
+        bb_el = 0; bb_es = 0; bb_eq = 0; bb_bad = 0;
+        for k = 1:nT
+            if out.ran(k) == 0, continue; end
+            bb_blk = (k - 1) * NB + (1:out.ran(k));
+            bb_src = starts(k) + (1:out.ran(k));
+            bb_pl = R.py_bb_level(bb_src); bb_pl(~R.py_bb_level_on(bb_src)) = NaN;
+            bb_ps = R.py_bb_sync(bb_src); bb_ps(~R.py_bb_sync_on(bb_src)) = NaN;
+            bb_ml = parameters.NMDoseLevel(bb_blk); bb_ms = parameters.NMDoseSync(bb_blk);
+            bb_bad = bb_bad + nnz(isfinite(bb_pl) ~= isfinite(bb_ml)) + nnz(isfinite(bb_ps) ~= isfinite(bb_ms));
+            bb_f = isfinite(bb_pl) & isfinite(bb_ml); if any(bb_f), bb_el = max(bb_el, max(abs(bb_pl(bb_f) - bb_ml(bb_f)))); end
+            bb_f = isfinite(bb_ps) & isfinite(bb_ms); if any(bb_f), bb_es = max(bb_es, max(abs(bb_ps(bb_f) - bb_ms(bb_f)))); end
+            bb_bad = bb_bad + nnz(parameters.NMDoseState(bb_blk) ~= bb_code(R.py_status_bb_by_burst(bb_src) + 1));
+            bb_q = parameters.NMDeliveryQ(:, bb_blk)'; bb_pq = R.py_q_bb_by_burst(bb_src, :);
+            bb_bad = bb_bad + nnz(isfinite(bb_q) ~= isfinite(bb_pq));
+            bb_f = isfinite(bb_q) & isfinite(bb_pq); if any(bb_f(:)), bb_eq = max(bb_eq, max(abs(bb_q(bb_f) - bb_pq(bb_f)))); end
+        end
+        D.bb = struct('level_err', bb_el, 'sync_err', bb_es, 'q_err', bb_eq, 'mismatches', bb_bad);
+    end
     out.decider = D;
 end
 if opt.ReturnParameters, out.parameters_final = parameters; end
@@ -237,6 +273,9 @@ end
         parameters.Burst_Number(big) = ti;
         parameters.Sub_Sonication_Index(big) = tk;
         parameters.NMVoltageHistory(big) = R.NMVoltageHistory(c);
+        if has_levels                                    % as the lab decider stores them for this burst
+            parameters.NMCavH2(big) = H_src(c); parameters.NMCavWB(big) = W_src(c);
+        end
         if R.wb_event(c) > 0, parameters.NUMWBevents(tk) = parameters.NUMWBevents(tk) + 1; end
         if opt.StageFail > 0 && total == opt.StageFail
             parameters = rmfield(parameters, 'NBurstsForSonication');   % a field the decider's dose stage needs

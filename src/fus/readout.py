@@ -5,7 +5,9 @@ Stage 1's window (``scripts/sim_delivery_popup.py``), its headless mode and the 
 
 A :class:`ReadoutSession` replays one :class:`fus.replay.ReplayStruct` burst by burst. The dose comes from the
 engine (:mod:`fus.online`), the prediction from ``matlab/delivery_models.json`` only, and the measured GFP+
-fraction is a sidecar that is shown after a target ends and never reaches the models.
+fraction is a sidecar that is shown after a target ends and never reaches the models. The default model is the
+file's first, BubbleBeat (exploratory), whose level and sync terms come from :mod:`fus.bubble`; being causal, its
+features at a burst depend only on the bursts up to it, so they are computed once for the whole replay.
 """
 
 from __future__ import annotations
@@ -16,10 +18,11 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from fus import replay
+from fus import bubble, replay
 from fus.online import (DeliveryModels, Prediction, Relative, Settings, check_settings, percent_text)
 
 BADGE_NOTE = "dose-only, tested on 2 mice (AAV9, 837 kHz)"
+BADGE_NOTE_BUBBLE = "EXPLORATORY: fit on Mice 1-8, leave-one-mouse-out only (AAV9, 837 kHz)"
 IF_STOPPED = "If stopped now"  # mandatory wording: the models were fit on end-of-target dose
 Q_COLUMNS = ["q05", "q25", "q50", "q75", "q95"]
 
@@ -46,18 +49,27 @@ class Shown:
     relative_text: str = ""
     reference_ssn: int | None = None
     baseline_text: str = ""
+    parts_text: str = ""  # BubbleBeat: its level and sync terms (logit) on a line of their own
+
+
+def parts_text(F: bubble.BubbleFeatures, j: int, min_sync: int) -> str:
+    """BubbleBeat's two terms at column ``j`` (0-based), as the readout prints them (``DeliveryPredictorTool.m``)."""
+    lv = f"level {round(float(F.level[j]), 2) + 0.0:+.2f}" if F.level_on[j] else "level --"   # + 0.0: no '-0.00'
+    sy = f"sync {round(float(F.sync[j]), 2) + 0.0:+.2f}" if F.sync_on[j] else f"sync off ({int(F.n_valid[j])}/{min_sync} bursts)"
+    return f"   BubbleBeat terms (logit):  {lv}  |  {sy}"
 
 
 class ReadoutSession:
-    def __init__(self, struct: replay.ReplayStruct, models: DeliveryModels, model: str = "M3a",
+    def __init__(self, struct: replay.ReplayStruct, models: DeliveryModels, model: str | None = None,
                  baseline_source: str = "session", show_relative: bool = False,
                  truth: dict[int, float] | None = None, reveal: str = "end") -> None:
+        model = models.default if model is None else model
         if model not in models.names:
             raise KeyError(f"unknown model {model!r}; have {models.names}")
         if reveal not in ("end", "never", "always"):
             raise ValueError("reveal must be end, never or always")
         self.struct, self.models = struct, models
-        self.model, self.baseline_source, self.show_relative = model, baseline_source, show_relative
+        self.baseline_source, self.show_relative = baseline_source, show_relative
         self.truth, self.reveal = truth or {}, reveal
         self.packets = replay.packets(struct, baseline_source=baseline_source)
         self.pos = 0
@@ -65,7 +77,33 @@ class ReadoutSession:
         self._df, self._f0 = df, float(struct.f_0)
         ssn = self.packets["ssn"].to_numpy()
         self._last_index = {int(s): int(np.flatnonzero(ssn == s).max()) for s in np.unique(ssn)}
-        self._cache: dict[tuple[str, float], Prediction] = {}
+        self._cache: dict[tuple, Prediction] = {}
+        self._bubble_cache: dict[str, bubble.BubbleFeatures] = {}
+        self.bubble: bubble.BubbleFeatures | None = None
+        self._min_sync = 0
+        self.model = model
+
+    @property
+    def model(self) -> str:
+        return self._model
+
+    @model.setter
+    def model(self, name: str) -> None:
+        """Switch the model (the window's drop-down); BubbleBeat's features are computed once per session."""
+        if name not in self.models.names:
+            raise KeyError(f"unknown model {name!r}; have {self.models.names}")
+        self._model = name
+        self.bubble, self._min_sync = None, 0
+        if self.models.kind(name) == "eta":
+            spec = self.models.spec(name)
+            if name not in self._bubble_cache:
+                n = int(self.struct.Sub_Sonication_Index.size)
+                self._bubble_cache[name] = bubble.features(self.struct.parameters(n), n, spec)
+            self.bubble, self._min_sync = self._bubble_cache[name], spec.min_sync_bursts
+
+    @property
+    def badge_note(self) -> str:
+        return BADGE_NOTE_BUBBLE if self.bubble is not None else BADGE_NOTE
 
     # -- playback ---------------------------------------------------------------------------------
     @property
@@ -87,20 +125,33 @@ class ReadoutSession:
         self.pos = int(min(max(pos, 0), self.total))
 
     # -- guards and predictions -------------------------------------------------------------------
-    def problems(self, n_baseline_used: int | None = None) -> list[str]:
+    def _cursor_big(self) -> int:
+        return int(self.packets["big"].iloc[min(max(self.pos - 1, 0), self.total - 1)]) if self.total else 0
+
+    def problems(self, n_baseline_used: int | None = None, big: int | None = None) -> list[str]:
+        """Why no number is shown: the acquisition settings, and for BubbleBeat its own settings and the column
+        ``big``'s target (default: the cursor's)."""
         nb = int(self.packets["n_baseline_used"].iloc[min(max(self.pos - 1, 0), self.total - 1)]) \
             if n_baseline_used is None and self.total else int(n_baseline_used or 0)
-        return check_settings(Settings(self._f0, self._df, nb), self.models.requires)
+        probs = check_settings(Settings(self._f0, self._df, nb), self.models.requires)
+        if self.bubble is not None:
+            b = self._cursor_big() if big is None else int(big)
+            probs = probs + list(self.bubble.problems) + self.bubble.column_problems(b - 1)
+        return probs
 
-    def predict(self, dose: float, problems: list[str] | None = None) -> Prediction:
+    def predict(self, dose: float, problems: list[str] | None = None, big: int | None = None) -> Prediction:
         if problems is None:
-            problems = self.problems()
+            problems = self.problems(big=big)
         if problems:
             return Prediction(self.model, dose, "not_validated")
-        key = (self.model, dose)
-        if key not in self._cache:
-            self._cache[key] = self.models.predict(self.model, dose)
-        return self._cache[key]
+        if self.bubble is None:
+            key: tuple = (self.model, dose)
+            if key not in self._cache:
+                self._cache[key] = self.models.predict(self.model, dose)
+            return self._cache[key]
+        j = (self._cursor_big() if big is None else int(big)) - 1
+        return self.models.predict(self.model, dose, shift=float(self.bubble.shift[j]),
+                                   in_range=bool(self.bubble.in_range[j]))
 
     def target_done(self, ssn: int) -> bool:
         return self.pos > self._last_index.get(int(ssn), 1 << 60)
@@ -121,9 +172,10 @@ class ReadoutSession:
             return Shown(pos=0, total=self.total)
         row = self.packets.iloc[self.pos - 1]
         ssn = int(row["ssn"])
-        probs = self.problems(int(row["n_baseline_used"]))
+        big = int(row["big"])
+        probs = self.problems(int(row["n_baseline_used"]), big)
         dose = float(row["dose_k"])
-        pred = self.predict(dose, probs)
+        pred = self.predict(dose, probs, big)
         out = Shown(
             pos=self.pos, total=self.total, ssn=ssn, position=int(row["position"]), burst=int(row["burst"]),
             burst_total=int(self.struct.ssn_n_bursts.get(ssn, 0)), dose=dose, prediction=pred,
@@ -133,6 +185,8 @@ class ReadoutSession:
                            f"{int(row['n_baseline_used'])} bursts"))
         if not np.isfinite(dose):
             out.text = "no dose yet (no usable baseline)" if probs == [] else out.text
+        if self.bubble is not None:
+            out.parts_text = parts_text(self.bubble, big - 1, self._min_sync)
         if self.show_relative and self.model == "M3a":
             ref_ssn, ref_dose = self.reference_dose()
             out.reference_ssn = ref_ssn
@@ -169,7 +223,8 @@ class ReadoutSession:
                        goal_reduced=False, done=self.target_done(ssn))
             if len(sub):
                 dose = float(sub["dose_k"].iloc[-1])
-                pred = self.predict(dose, probs)
+                b = int(sub["big"].iloc[-1])
+                pred = self.predict(dose, self.problems(big=b) if self.bubble is not None else probs, b)
                 row.update(dose=dose, events=int(sub["wb_count"].iloc[-1]))
                 if pred.ok:
                     q = pred.percent()
@@ -177,6 +232,7 @@ class ReadoutSession:
                                prediction=f"{_short(q[2])}%  ({_short(q[0])}-{_short(q[4])}%)")
                 elif pred.status != "no_dose":
                     row["prediction"] = {"below_range": "out of range", "above_range": "out of range",
+                                         "out_of_range": "out of range",
                                          "not_validated": "not validated"}[pred.status]
                 row["goal_reduced"] = bool(self.target_done(ssn) and sub["goal_reduced"].iloc[-1])
             if last_of_position[pos] == ssn:
@@ -190,8 +246,8 @@ class ReadoutSession:
         sub = sub[sub["ssn"] == ssn]
         probs = self.problems()
         qs = []
-        for d in sub["dose_k"]:
-            p = self.predict(float(d), probs)
+        for d, b in zip(sub["dose_k"], sub["big"]):
+            p = self.predict(float(d), self.problems(big=int(b)) if self.bubble is not None else probs, int(b))
             qs.append(p.percent() if p.ok else (math.nan,) * 5)
         out = pd.DataFrame(qs, columns=Q_COLUMNS, index=sub.index)
         return pd.concat([sub[["burst", "dose_k", "wb_event"]], out], axis=1)
@@ -203,14 +259,18 @@ class ReadoutSession:
         pk = self.packets.iloc[:n]
         probs = self.problems()
         rows = []
+        F = self.bubble
         for r in pk.itertuples():
-            p = self.predict(float(r.dose_k), probs)
+            b = int(r.big)
+            p = self.predict(float(r.dose_k), self.problems(big=b) if F is not None else probs, b)
             q = p.percent() if p.ok else (math.nan,) * 5
             rows.append(dict(
                 mouse=r.mouse, ssn=r.ssn, position=r.position, burst=r.burst, t_sec=r.t_sec, dose=r.dose_k,
                 model=self.model, **dict(zip(Q_COLUMNS, q)), status=p.status, in_range=p.ok,
                 n_skipped=r.n_skipped, wb_count=r.wb_count, goal_reduced=r.goal_reduced,
-                baseline_source=self.baseline_source, models_sha256=self.models.sha256))
+                baseline_source=self.baseline_source, models_sha256=self.models.sha256,
+                bb_level=float(F.level[b - 1]) if F is not None and F.level_on[b - 1] else math.nan,
+                bb_sync=float(F.sync[b - 1]) if F is not None and F.sync_on[b - 1] else math.nan))
         return pd.DataFrame(rows)
 
     def summary(self) -> pd.DataFrame:
@@ -219,7 +279,9 @@ class ReadoutSession:
         rows = []
         for ssn in sorted(self._last_index):
             last = self.packets.loc[self._last_index[ssn]]
-            p = self.predict(float(last["dose_k"]), probs)
+            b = int(last["big"])
+            p = self.predict(float(last["dose_k"]), self.problems(int(last["n_baseline_used"]), b)
+                             if self.bubble is not None else probs, b)
             q = p.percent() if p.ok else (math.nan,) * 5
             pos = int(last["position"])
             meas = 100.0 * self.truth[pos] if pos in self.truth else math.nan
@@ -233,14 +295,23 @@ class ReadoutSession:
     def info_text(self) -> str:
         """The 'Model info / limits' text: the test record and the limits, from the file."""
         m = self.models.doc["models"][self.model]
-        rec = m["test_mice_7_8"]
-        lines = [m["title"], "", m["summary"], "",
-                 f"Test record (Mice 7-8, scored once): RMSE {rec['rmse_points']:.1f} points, median 90% band "
-                 f"{rec['median_width90_points']:.0f} points wide, {rec['inside_90']}/{rec['n_targets']} targets inside "
-                 f"the 90% band, {rec['inside_50']}/{rec['n_targets']} inside the 50% band.", "", "Limits:"]
-        lines += [f"  - {s}" for s in self.models.doc["limits"]]
+        lines = [m["title"], "", m["summary"], ""] + record_lines(m) + ["", "Limits:"]
+        lines += [f"  - {s}" for s in m.get("limits", self.models.doc["limits"])]
         lines += ["", f"delivery_models.json sha256 {self.models.sha256[:16]}  (built {self.models.doc['created']})"]
         return "\n".join(lines)
+
+
+def record_lines(m: dict) -> list[str]:
+    """The model's test record as the info page words it (``DeliveryPredictorTool.m`` info_lines_)."""
+    if "record" in m:
+        r, d = m["record"], m["record"]["dose_only"]
+        return [f"Record ({r['label']}): RMSE {r['rmse_points']:.1f} points (dose alone {d['rmse_points']:.1f}), "
+                f"median 90% band {r['median_width90_points']:.0f} points wide, {r['inside_90']}/{r['n_targets']} "
+                f"targets inside the 90% band, {r['inside_50']}/{r['n_targets']} inside the 50% band."]
+    rec = m["test_mice_7_8"]
+    return [f"Test record (Mice 7-8, scored once): RMSE {rec['rmse_points']:.1f} points, median 90% band "
+            f"{rec['median_width90_points']:.0f} points wide, {rec['inside_90']}/{rec['n_targets']} targets inside "
+            f"the 90% band, {rec['inside_50']}/{rec['n_targets']} inside the 50% band."]
 
 
 def _short(x: float) -> str:

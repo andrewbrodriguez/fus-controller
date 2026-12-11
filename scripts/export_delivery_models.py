@@ -1,9 +1,9 @@
 """Write ``matlab/delivery_models.json``: what the NewScopeTool readout needs to turn a dose into a prediction.
 
-    .venv/bin/python scripts/export_delivery_models.py            # ~4 min (builds the table twice: the second seed is a check)
+    .venv/bin/python scripts/export_delivery_models.py            # ~9 min (builds each table twice: the second seed is a check)
     .venv/bin/python scripts/export_delivery_models.py --grid 40 --replicates 100   # quick, for tests
 
-The file holds, for each of the two dose-only models (M3a, the pre-registered primary, and M2), the
+The file holds, for the two dose-only models (M3a, the pre-registered primary, and M2), the
 **predictive quantiles** (q05, q25, q50, q75, q95) of the GFP+ fraction on a log-dose grid. The
 MATLAB tool and ``fus.online`` only interpolate in it, so no random numbers are drawn outside this
 script and the bands cannot jitter.
@@ -19,6 +19,13 @@ it is the better-resolved of the two.
 The file records its own Monte-Carlo accuracy twice: ``mc_standard_error_max_points`` (replicate noise only; the
 1,000 posterior draws are fixed) and ``seed_check``, the largest difference between this table and one rebuilt with
 another seed. The local-simulation spec asks for 0.2 point or less.
+
+**BubbleBeat** (first in the file, so the readout's default; exploratory, post hoc) is the causal refit in
+``final_model/live.py``: its table is indexed by the linear predictor ``eta`` (``kind: "eta"``), not by dose, because
+the readout adds the level and sync terms (``fus.bubble`` / ``matlab/bubble_update.m``) to
+``beta0 + beta1 * log(dose)``. The predictive is ``final_model``'s (``score_heldout_mouse``: dispersion and intercept
+draws, a new mouse offset), from the full-data fit's 1,000 draws. Its record is leave-one-mouse-out on Mice 1-8, from
+``final_model/results/live_bubblebeat_scores.csv`` (run ``python -m final_model.live`` first); it has no held-out test.
 """
 
 from __future__ import annotations
@@ -26,9 +33,11 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import hashlib
+import functools
 import json
 import math
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -36,7 +45,11 @@ import pandas as pd
 from scipy.special import expit
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))  # final_model is a top-level package of the repo, not an installed one
 FROZEN = ROOT / "burst_ml/results/external_m7_m8"
+LIVE_SCORES = ROOT / "final_model/results/live_bubblebeat_scores.csv"
+ETA_GRID = (-7.0, 4.0, 276)  # BubbleBeat's table: eta from -7 to 4 in steps of 0.04
 OUT = ROOT / "matlab/delivery_models.json"
 SEED = 20261209
 LEVELS = (0.05, 0.25, 0.50, 0.75, 0.95)
@@ -54,6 +67,15 @@ MODEL_INFO = {
         "badge": "DOSE-ONLY - TESTED ON 2 MICE",
         "summary": "logit p = beta0 + a + beta1*log(dose); a ~ N(0, sigma_a) is the unknown mouse offset; "
                    "beta-binomial counts with dispersion phi. The band covers the offset and the counting noise.",
+    },
+    "BubbleBeat": {
+        "title": "BubbleBeat: dose + level + sync (live refit, Mice 1-8)",
+        "badge": "EXPLORATORY - POST HOC",
+        "summary": "logit p = beta0 + beta1*log(dose) + level + sync. level: how closely the controller held its "
+                   "harmonic goal on this mouse's targets so far. sync: how the harmonic and wideband levels moved "
+                   "together on this target, against this mouse's earlier targets (0 for its first target, and until "
+                   "45 bursts). Refit causally on 47 targets of Mice 1-8 (final_model/live.py); beta-binomial counts "
+                   "and an unknown mouse offset make the band.",
     },
     "M2": {
         "title": "M2: pooled log-dose (no mouse offset)",
@@ -161,6 +183,101 @@ def limits(rec: dict, lo: float, hi: float, n_train: int) -> list[str]:
     ]
 
 
+def bubblebeat_record() -> dict:
+    """Leave-one-mouse-out on Mice 1-8 (``final_model/live.py``), for the info page: BubbleBeat live, dose alone and
+    BubbleBeat as fitted, under the same folds and seeds."""
+    t = pd.read_csv(LIVE_SCORES).set_index("model")
+
+    def row(name: str) -> dict:
+        r = t.loc[name]
+        return {"n_targets": int(r["n_targets"]), "rmse_points": float(r["rmse_points"]),
+                "median_width90_points": float(r["median_width90_points"]), "inside_90": int(r["inside_90"]),
+                "inside_50": int(r["inside_50"]), "logit_rmse": float(r["rmse"]), "r2": float(r["r2"]),
+                "within_mouse_logit_rmse": float(r["within_rmse"]), "d_elpd_vs_dose_only": float(r["d_elpd_vs_b0"]),
+                "se_d_elpd": float(r["se_d_elpd"]), "mice_better_than_dose_only": int(r["mice_better_rmse_than_b0"])}
+
+    out = row("BubbleBeat_live")
+    out.update(kind="loao_mice_1_8", label="leave-one-mouse-out, Mice 1-8 (no held-out test)",
+               dose_only=row("B0_linear_dose"), as_fitted=row("BubbleBeat_as_fitted"),
+               source=str(LIVE_SCORES.relative_to(ROOT)))
+    return out
+
+
+def bubblebeat_limits(rec: dict, dose_range: list, fz: dict) -> list[str]:
+    b, d = rec, rec["dose_only"]
+    f = fz["features"]
+    return [
+        "EXPLORATORY, POST HOC: BubbleBeat was chosen after the Mice 7-8 labels existed and this refit uses all 8 mice, "
+        "so it has no held-out test. Leave-one-mouse-out: RMSE "
+        f"{b['rmse_points']:.1f} points against {d['rmse_points']:.1f} for dose alone, {b['inside_90']}/{b['n_targets']} "
+        f"inside the 90% band; on log-odds, delta elpd {b['d_elpd_vs_dose_only']:+.2f} (SE {b['se_d_elpd']:.2f}) over "
+        "dose alone, which is within noise.",
+        "The sync term rises with wideband events (on the older controller, targets that tripped the interlock "
+        "delivered more). It is information, not something to aim for: never raise the voltage or chase wideband "
+        "events to move it.",
+        "Fit on the older controller's harmonic and wideband levels. NewScopeTool's NMCavH2 and NMCavWB are taken to be "
+        "the same quantities x20, as the lab's ConvertOldScopeToolFiles.m converts them; not yet checked on a "
+        "NewScopeTool session.",
+        f"Sync is 0 for a mouse's first target and until a target has {f['min_sync_bursts']} bursts; the level term "
+        f"waits for {f['min_level_bursts']} bursts past the first burst at the goal. Until then the number is the dose "
+        "plus the terms that exist.",
+        "Fit on end-of-target values. 'If stopped now' during a sonication is an untested extrapolation.",
+        baseline_limit(),
+        f"Valid for dose {dose_range[0]:.2f}-{dose_range[1]:.2f}, the 837 kHz carrier and bins above, NMCavH2/NMCavWB "
+        "present, usebl off, FreqRatios(1:2) = [2 2] and the wideband band at 1.7 MHz (ReceiverFreq); and only inside "
+        "the feature ranges it was fit on. Outside that the readout shows no number.",
+        "Not a controller input: it changes neither the voltage nor the opt-in dose stop.",
+    ]
+
+
+def eta_table(draws: dict, grid: np.ndarray, n_nominal: int, replicates: int, rng: np.random.Generator,
+              blocks: int = 10) -> tuple[np.ndarray, np.ndarray]:
+    """(table (G, 5), standard error (G, 5)) of the GFP+ fraction against eta, as :func:`quantile_table`."""
+    from final_model.live import predictive_fractions
+    table = np.empty((len(grid), len(LEVELS)))
+    se = np.empty_like(table)
+    per = max(replicates // blocks, 1)
+    for g, eta in enumerate(grid):
+        chunks = [predictive_fractions(draws, float(eta), n_nominal, per, rng) for _ in range(blocks)]
+        table[g] = np.quantile(np.concatenate(chunks, axis=1), LEVELS)
+        se[g] = np.std([np.quantile(c, LEVELS) for c in chunks], axis=0, ddof=1) / math.sqrt(blocks)
+    return table, se
+
+
+@functools.lru_cache(maxsize=1)
+def _frozen() -> dict:
+    """The full-data live fit (deterministic: its own seed), once per process; the seed check reuses it."""
+    from final_model.live import frozen
+    return frozen()
+
+
+def build_bubblebeat(n_nominal: int, replicates: int, seed: int) -> dict:
+    fz = dict(_frozen())
+    draws = fz.pop("_draws")
+    lo, hi, n = ETA_GRID
+    grid = np.linspace(lo, hi, n)
+    table, se = eta_table(draws, grid, n_nominal, replicates, np.random.default_rng(seed + 1))
+    rec = bubblebeat_record()
+    dr = fz["fit"]["dose_range"]
+    e = fz["fit"]["eta_fit_range"]
+    assert grid[0] < e[0] - 2 and grid[-1] > e[1] + 2, (grid[[0, -1]], e)
+    return {
+        **MODEL_INFO["BubbleBeat"],
+        "kind": "eta",
+        "eta_grid": grid,
+        "table": table,
+        "dose_range": dr,
+        "coefficients": fz["coefficients"],
+        "features": fz["features"],
+        "fit": fz["fit"],
+        "mc_standard_error_max_points": float(100.0 * se.max()),
+        "source": {"module": "final_model/live.py", "scores": rec["source"], "n_posterior_draws": int(draws["log_phi"].size),
+                   "replicates": replicates, "seed": seed + 1},
+        "record": rec,
+        "limits": bubblebeat_limits(rec, dr, fz),
+    }
+
+
 # -- a JSON writer that keeps numeric arrays on one line ------------------------------------------
 
 def _num(v: float) -> str:
@@ -216,6 +333,7 @@ def build(grid_n: int, replicates: int, seed: int = SEED, check_seed: int | None
         mc_max[name] = float(100.0 * se.max())
         models[name] = {
             **MODEL_INFO[name],
+            "kind": "dose",
             "table": table,
             "slope_quantiles": {"levels": [0.05, 0.50, 0.95], "values": beta,
                                 "source": "burst_ml/results/posterior_summary.csv (full-data fit, 35 targets)",
@@ -227,6 +345,9 @@ def build(grid_n: int, replicates: int, seed: int = SEED, check_seed: int | None
             "test_mice_7_8": rec[key],
         }
         assert models[name]["source"]["sha256"] == models[name]["source"]["sha256_in_provenance"], key
+    bub = build_bubblebeat(n_nominal, replicates, seed)  # its own generator: M3a and M2 are as before
+    mc_max["BubbleBeat"] = bub["mc_standard_error_max_points"]
+    models = {"BubbleBeat": bub, **models}  # first in the file: the readout's default
     try:
         head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True,
                               check=True).stdout.strip()

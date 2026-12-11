@@ -21,10 +21,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 MAT = ROOT / "matlab"
 TOOL_FILES = ["DeliveryPredictorTool.m", "dose_update.m", "predict_delivery_core.m", "delivery_guard.m", "delivery_text.m",
-              "load_delivery_models.m", "check_session_file.m"]
+              "load_delivery_models.m", "check_session_file.m", "bubble_update.m", "predict_bubble_core.m"]
 DECIDER = "ScopeTool_Decider_Dose.m"
 DECIDER_MAY_WRITE = {"NMDose", "NMDeliveryQ", "NMDoseState", "NMDoseStopBurst", "NMDoseBaseline", "NMDoseBaselineN",
-                     "NMDoseStart", "NMDoseInfo", "status"}
+                     "NMDoseStart", "NMDoseInfo", "NMDoseLevel", "NMDoseSync", "status"}
 GLOBALS = ["parameters", "reviewparameters", "niscope", "AWG", "posx", "handles", "graphics", "timers"]
 
 # what the tool must never do on the lab PC: take focus, open a dialog, block the timer, or reach outside its own state

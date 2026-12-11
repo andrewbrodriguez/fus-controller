@@ -1,7 +1,10 @@
 # matlab/ — the delivery readout for NewScopeTool
 
-The running 2nd-harmonic **dose** of the target being sonicated, and what the two dose-only models (M3a, M2) say about
-GFP+ delivery *if the sonication stopped now*, in two forms that read the same numbers:
+The running 2nd-harmonic **dose** of the target being sonicated, and what a model says about GFP+ delivery *if the
+sonication stopped now*, in two forms that read the same numbers. The default model is **BubbleBeat, exploratory**: dose
+plus a level term and a sync term from the lab decider's harmonic and wideband levels, refit causally on Mice 1–8 and
+tested only by leaving one mouse out (its terms are shown on a line of their own; the sync term is information, not
+something to aim for). The dose-only M3a (the pre-registered primary) and M2, tested on Mice 7–8, are on the drop-down:
 
 - **a pop-up window**, `DeliveryPredictorTool`: read-only, called by one added line in the controller;
 - **a decider**, `ScopeTool_Decider_Dose`: the controller calls whatever function `parameters.CONTROLLERNAME` names on
@@ -29,6 +32,8 @@ file that the lab selects by name.
 | `ScopeTool_Decider_Dose.m` | the decider: calls the lab's decider (`parameters.NMDoseBaseDecider`, default `ScopeTool_Decider`), returns its voltage, adds the dose and prediction, optional dose stop. Call it with no arguments once before SONICATE to warm it up |
 | `dose_update.m` | the dose engine: `s = dose_update('new')`, `s = dose_update('step', s, parameters, bigindex)`, `[d, n] = dose_update('dose', s, ssn)`, `[B, nb] = dose_update('baseline', s, ssn)`, `f0 = dose_update('f0', parameters)`. One baseline **per target**. A pure function of its arguments (no globals) |
 | `predict_delivery_core.m` | `out = predict_delivery_core(models, 'M3a', dose [, dose_ref])`: interpolation in the exported table, nothing random |
+| `bubble_update.m` | BubbleBeat's features: `F = bubble_update(parameters, bigindex, models.models.BubbleBeat)` reads `Sub_Sonication_Index`, `NMCavH2`, `NMCavWB`, `NMgoalsSSN` (or `NMHgoal`) and, for its settings check, `usebl`, `FreqRatios`, `ReceiverFreq`; recomputed from the columns on every call (no state). Python twin: `src/fus/bubble.py` |
+| `predict_bubble_core.m` | `out = predict_bubble_core(models, 'BubbleBeat', dose, F.shift(j), F.in_range(j))`: η = β₀ + β₁·log(dose) + level + sync, looked up in the model's η table; its own dose range; `out_of_range` outside the features it was fit on |
 | `delivery_guard.m` | `probs = delivery_guard(models, parameters, engine)`: why the models do not apply to this session (carrier, bin width, baseline bursts, interleaving). Shared |
 | `delivery_text.m` | the readout's words: the number format, the band text, the "no number" reasons. Shared |
 | `load_delivery_models.m` | reads and validates `delivery_models.json` (version, quantile order, SHA-256). Shared |
@@ -39,6 +44,7 @@ file that the lab selects by name.
 | `verify_parity.m` | MATLAB vs the Python engine on all 49 recordings of Mice 1–8, both models |
 | `check_real_decider.m` | runs the lab's own `ScopeTool_Decider.m`, plain and under ours, on made-up spectra; skipped when the lab's folder is not next to the project |
 | `check_baselines.m` | per-target baselines over several SONICATE presses, a re-run, and mid-session recovery (called by `run_checks`) |
+| `check_bubblebeat.m` | BubbleBeat's features and lookup against Python's at every burst of Mice 1–8, that a burst's features need nothing after it, and its settings check (called by `run_checks`) |
 | `run_checks.m` | every check below in one call |
 | `harness_only/` | test stand-ins that are **never installed**: `StubLabDecider.m` (a stand-in for the lab's decider); `shims/` (`nanmean`, `nansum`, `nanmax`, `nanstd`: the Statistics Toolbox functions the lab's controller and decider call; this MATLAB does not have them); `newscopetool_trial/` (the emulated scope, motor and toolbox functions, and the driver, for the trial; its README says what is emulated) |
 | `replay_data/` | git-ignored `.mat` replays; `scripts/export_replay_mat.py` writes them from `data/acoustic/US_Data.zip` |
@@ -69,9 +75,9 @@ On the lab's copy, after the lab has reviewed [`hook.patch`](hook.patch) (the in
 .venv/bin/python scripts/install_newscopetool_readout.py --target <path to NewScopeTool> --revert
 ```
 
-Or copy the nine files the installer lists (`DeliveryPredictorTool.m`, `ScopeTool_Decider_Dose.m`, `dose_update.m`,
-`predict_delivery_core.m`, `delivery_guard.m`, `delivery_text.m`, `load_delivery_models.m`, `delivery_models.json`,
-`check_session_file.m`) next to the controller and apply `hook.patch` by hand. The installer selects no decider: that is
+Or copy the eleven files the installer lists (`DeliveryPredictorTool.m`, `ScopeTool_Decider_Dose.m`, `dose_update.m`,
+`predict_delivery_core.m`, `bubble_update.m`, `predict_bubble_core.m`, `delivery_guard.m`, `delivery_text.m`,
+`load_delivery_models.m`, `delivery_models.json`, `check_session_file.m`) next to the controller and apply `hook.patch` by hand. The installer selects no decider: that is
 the lines in a Controller Script below.
 
 **MATLAB version.** The models file is read with `jsondecode` (R2016b or later). On an older MATLAB the readout says so
@@ -113,7 +119,8 @@ Dose  SSN 1 burst 40: 0.40 | if stopped now: 7.2% GFP+  (50%: 1.8-17%, 90%: 0.0-
 |---|---|
 | `NMDose` | 1×N: the burst's target's dose after this burst (NaN until there is one) |
 | `NMDeliveryQ` | 5×N: q05, q25, q50, q75, q95 of the predicted GFP+ fraction (NaN unless the state is 1) |
-| `NMDoseState` | 1×N: 0 no dose yet, 1 prediction ok, 2 dose below the models' range, 3 above it, 4 acquisition settings not validated for these models |
+| `NMDoseState` | 1×N: 0 no dose yet, 1 prediction ok, 2 dose below the models' range, 3 above it, 4 acquisition settings not validated for these models (for BubbleBeat also its own settings, and a target with no finite level after 10 bursts), 5 a BubbleBeat feature outside the range it was fit on |
+| `NMDoseLevel`, `NMDoseSync` | 1×N: BubbleBeat's level and sync terms (logit) behind the burst's prediction; NaN while a term is off (no level until 10 bursts follow a target's first burst at the goal; no sync for a target's first 45 bursts) and under M3a or M2 |
 | `NMDoseStopBurst` | 1×targets: the burst at which the dose stop ended the target (0: never) |
 | `NMDoseBaseline`, `NMDoseBaselineN` | 1×targets: the zero-volt baseline each target's dose is divided by, and the number of bursts it was averaged over. Recorded when the target starts, because the controller clears `NMPREs` before every target; the pop-up rebuilds from them mid-session |
 | `NMDoseStart` | 1×targets: the controller's `StartTime` of the firing the target's fields above (and `NMDoseStopBurst`, and the target's `NMDose` columns) were written for. The readout trusts those fields only while it equals `StartTime`: the controller's `Initialize` leaves them behind when it puts the lab's decider back, and an operator can change decider mid-session |
@@ -121,7 +128,7 @@ Dose  SSN 1 burst 40: 0.40 | if stopped now: 7.2% GFP+  (50%: 1.8-17%, 90%: 0.0-
 
 A target's columns, stop burst and baseline are cleared on the decider's first call of a firing (the target's first burst, or
 the first burst it sees if it was selected later), so a target that is run again carries no old values. Options, all read
-from `parameters` on every burst and none has to exist: `NMmaxDose` (`inf`), `NMDoseModel` (`'M3a'`, or `'M2'`),
+from `parameters` on every burst and none has to exist: `NMmaxDose` (`inf`), `NMDoseModel` (unset: the file's first model, `'BubbleBeat'`; or `'M3a'`, `'M2'`),
 `NMDosePrintEvery` (10; 0 prints nothing), `NMDoseBaseDecider` (`'ScopeTool_Decider'`), `NMDoseF0` (unset: `f_0`).
 
 **The dose stop, `NMmaxDose`.** After the burst that brings the dose to the limit or above, the decider returns 0 V and
@@ -152,7 +159,7 @@ Toolbox; ours does not.)
 |---|---|
 | `DeliveryPredictorTool('Open')` | opens the window (the engine runs from the hook whether or not it is open; reopening backfills the history) |
 | `DeliveryPredictorTool('Close')` | closes it; the session is kept |
-| `DeliveryPredictorTool('SetModel', 'M2')` | switch model (also the drop-down) |
+| `DeliveryPredictorTool('SetModel', 'M2')` | switch model (also the drop-down; the default is the file's first, `'BubbleBeat'`) |
 | `DeliveryPredictorTool('SetReference', ssn)` | relative readout against a finished target (M3a only; `0` turns it off); also the window's "Reference" menu |
 | `DeliveryPredictorTool('Export', 'file.csv')` | one row per burst, with the models file's hash. The button writes `delivery_readout_<time>.csv` in `parameters.workingdirectory` if that folder exists, else the current folder; no dialog (a dialog would block the timer). The status line names the file |
 | `DeliveryPredictorTool('Reset')` | forget the session; it is rebuilt at the next burst from the columns and, with the dose decider selected, the baselines it recorded (see below) |
@@ -271,7 +278,7 @@ check, the models file's SHA-256) and `matlab_parity_out.csv`, and raises an err
 `check_real_decider.m` is part of `run_checks`; it needs the lab's `NewScopeTool/` folder next to the project and is skipped
 without it.
 
-The 38 checks cover: dose and quantiles equal Python's on 49 recordings of Mice 1–8 (to 1e-9); `parameters`, `niscope`,
+The 48 checks cover: dose and quantiles equal Python's on 49 recordings of Mice 1–8 (to 1e-9); `parameters`, `niscope`,
 `AWG` and `graphics` identical (`isequaln`) before and after every call over full replays with the window open; `gcf`/`gca`
 unchanged; a hook called only every 7th burst; the window closed at burst 300 and reopened at 500; a replay driven by a
 `BusyMode 'drop'` timer; NaN bursts, dropped bursts and a wrong carrier; a corrupted and an inconsistent models file;
@@ -281,8 +288,11 @@ every burst; agreement with the pop-up; the dose stop at limit 1.0, bad limits, 
 error inside our stage; the warm-up and the cold start; its call time; the lab's own `ScopeTool_Decider.m` underneath it
 on made-up spectra; the switch-off message with every warning off; per-target baselines over several presses and a re-run
 (`check_baselines.m`); recovery after a `Reset` and a `clear`; the window centre with and without `NMDoseF0`; `check_session_file` on a good file, a dB file, a file with
-no records and a file with the lab's 6.25 MHz settings; Code Analyzer syntax errors. Python's side:
-`.venv/bin/python -m pytest tests -q` (167 tests with `FUS_TEST_MATLAB=1`).
+no records and a file with the lab's 6.25 MHz settings; for BubbleBeat, features and quantiles equal to Python's at
+every burst of Mice 1–8 (`check_bubblebeat.m`), the decider with it as the default (same voltage, its stored terms, states
+and quantiles equal to Python's at every burst of Mice 7 and 8), NaN bursts through the decider and the pop-up, the pop-up
+with it (globals unchanged, its terms line) and its hook time; Code Analyzer syntax errors. Python's side:
+`.venv/bin/python -m pytest tests -q` (195 tests with `FUS_TEST_MATLAB=1`).
 
 What this cannot show, and only a run on the lab PC can: the PicoScope and AWG drivers and a real FFT, the controller's
 graphics load and timer behaviour on Windows, that a decider chosen by name survives the controller's own

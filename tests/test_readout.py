@@ -124,7 +124,7 @@ def test_the_measured_value_is_never_an_input(models):
 
 @needs_models
 def test_relative_readout_needs_the_reference_to_have_finished(models):
-    s = _session(models, show_relative=True)
+    s = _session(models, show_relative=True, model="M3a")
     s.seek(5)
     assert s.shown().relative is None
     s.seek(9 + 9)                                        # the reference (target 1) is done, target 2 is complete
@@ -158,7 +158,7 @@ def test_export_has_one_row_per_burst_with_the_file_hash(models):
 
 @needs_models
 def test_summary_and_info_text(models):
-    s = _session(models, truth={1: 0.2, 2: 0.3, 3: 0.4})
+    s = _session(models, truth={1: 0.2, 2: 0.3, 3: 0.4}, model="M3a")
     summ = s.summary()
     assert list(summ["ssn"]) == [1, 2, 3] and summ["bursts"].tolist() == [9, 9, 9]
     assert summ["measured_pct"].tolist() == pytest.approx([20.0, 30.0, 40.0])
@@ -166,19 +166,61 @@ def test_summary_and_info_text(models):
     assert "RMSE 10.8 points" in text and "17 points" in text and models.sha256[:16] in text
     s.model = "M2"
     assert "RMSE 10.7 points" in s.info_text()
+    s.model = "BubbleBeat"
+    text = s.info_text()
+    rec = models.doc["models"]["BubbleBeat"]["record"]
+    assert "EXPLORATORY" in text and "no held-out test" in text and f"RMSE {rec['rmse_points']:.1f} points" in text
+    assert "not something to aim for" in text and "17 points" not in text
     with pytest.raises(KeyError):
         readout.ReadoutSession(s.struct, models, model="M9")
+    with pytest.raises(KeyError):
+        s.model = "M9"
 
 
 @needs_models
 def test_model_switch_changes_the_band_not_the_dose(models):
-    s = _session(models)
+    s = _session(models, model="M3a")
     s.seek(9)
     d3, p3 = s.shown().dose, s.shown().prediction
     s.model = "M2"
     d2, p2 = s.shown().dose, s.shown().prediction
     assert d3 == d2 and p3.q != p2.q
     assert (p3.q[4] - p3.q[0]) > (p2.q[4] - p2.q[0])
+
+
+@needs_models
+def test_bubblebeat_is_the_default_and_its_terms_have_a_line_of_their_own(models):
+    s = _session(models)
+    assert s.model == "BubbleBeat" and s.bubble is not None and "EXPLORATORY" in s.badge_note
+    s.seek(9)
+    st = s.shown()
+    # nine bursts: no level yet (the fake recordings never reach the goal) and no sync (45 bursts needed)
+    assert st.parts_text.strip() == "BubbleBeat terms (logit):  level --  |  sync off (9/45 bursts)"
+    assert st.prediction.ok and st.prediction.eta == pytest.approx(
+        models.doc["models"]["BubbleBeat"]["coefficients"]["beta0"]
+        + models.doc["models"]["BubbleBeat"]["coefficients"]["beta1"] * math.log(st.dose))
+    d = st.dose
+    s.model = "M3a"
+    assert s.shown().dose == d and s.shown().parts_text == "" and s.bubble is None
+    s.model = "BubbleBeat"
+    assert s.shown().parts_text == st.parts_text
+    df = s.to_frame()
+    assert {"bb_level", "bb_sync"} <= set(df.columns) and df["bb_level"].isna().all() and df["bb_sync"].isna().all()
+    assert s.problems() == []
+
+
+@needs_models
+def test_bubblebeat_settings_the_model_was_not_fit_on_suppress_its_number(models):
+    # the same kind of session, with the lab decider's voltage baseline subtraction switched on
+    struct = replay.build_struct([_fake(f"Target{k}", seed=k, position=k) for k in (1, 2, 3)])
+    base = struct.parameters
+    struct.parameters = lambda big: {**base(big), "usebl": 1.0}
+    t = readout.ReadoutSession(struct, models)
+    t.seek(9)
+    st = t.shown()
+    assert st.prediction.status == "not_validated" and any("usebl" in g for g in st.guard) and np.isfinite(st.dose)
+    t.model = "M3a"
+    assert t.shown().prediction.ok, "the dose-only models do not read the harmonic level"
 
 
 # ---------------------------------------------------------------------------
@@ -209,8 +251,11 @@ def test_the_window_builds_and_plays_offscreen(models, tmp_path, monkeypatch):
     assert "If stopped now" in win.pred_lbl.text() and "GFP+" in win.pred_lbl.text()
     assert win.settings_lbl.text().startswith("Settings check: OK")
     assert win.table.item(0, 5).text().startswith(("2", "1", "3", "4", "5")) and win.table.item(0, 6).text() == "25%"
-    win.model_box.setCurrentIndex(1)
+    assert win.session.model == "BubbleBeat" and "BubbleBeat terms (logit)" in win.rel_lbl.text()
+    assert "BubbleBeat" in win.box.title() and "EXPLORATORY" in win.status.text()
+    win.model_box.setCurrentIndex(models.names.index("M2"))
     assert win.session.model == "M2" and "M2" in win.model_box.currentText()
+    assert "BubbleBeat terms" not in win.rel_lbl.text() and "dose-only" in win.box.title()
     win.advance(9)
     assert "stepped its goal down" in win.events_lbl.text()
     win.play()
@@ -237,10 +282,10 @@ def test_headless_run_writes_the_csv(models, tmp_path, monkeypatch, capsys):
     out = tmp_path / "r.csv"
     assert sim.main(["--headless", "--mouse", "7", "--dump-csv", str(out)]) == 0
     text = capsys.readouterr().out
-    assert "Mouse 7 - M3a - baseline session - 3 targets, 27 bursts" in text and "wrote" in text
+    assert "Mouse 7 - BubbleBeat - baseline session - 3 targets, 27 bursts" in text and "wrote" in text
     df = pd.read_csv(out)
     assert len(df) == 27 and df["status"].isin(["ok", "below_range", "above_range"]).all()
     for flag in (["--inject-nans", "0.2"], ["--drop-bursts", "0.2"], ["--settings", "wrong-carrier"],
-                 ["--spectra-gain", "10"], ["--baseline-source", "target"], ["--model", "M2"]):
+                 ["--spectra-gain", "10"], ["--baseline-source", "target"], ["--model", "M2"], ["--model", "M3a"]):
         assert sim.main(["--headless", "--mouse", "7", *flag]) == 0
         assert "nan" not in capsys.readouterr().out.lower().replace("nan%", "")

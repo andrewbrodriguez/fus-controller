@@ -35,6 +35,7 @@ ANCHOR = "ScopeToolController('Update Live Spectra'); drawnow limitrate;"
 # saved session (run by hand); nothing here is used until one of the first two is switched on
 FILES = [
     "DeliveryPredictorTool.m", "ScopeTool_Decider_Dose.m", "dose_update.m", "predict_delivery_core.m",
+    "bubble_update.m", "predict_bubble_core.m",
     "delivery_guard.m", "delivery_text.m", "load_delivery_models.m", "delivery_models.json", "check_session_file.m",
 ]
 

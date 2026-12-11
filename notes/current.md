@@ -34,13 +34,24 @@ journal-style write-up, with the Mice 7–8 external test as its validation sect
 
 ## Since 12/09: the NewScopeTool readout (updated 12/10)
 
-The running 2nd-harmonic dose of the target being sonicated, and the dose-only models' "if stopped now" GFP+ band, inside the
-lab's `NewScopeTool` controller. Spec `docs/newscopetool-integration/` (v5), MATLAB `matlab/` (`README.md`), Python side
+The running 2nd-harmonic dose of the target being sonicated, and a model's "if stopped now" GFP+ band, inside the
+lab's `NewScopeTool` controller. Spec `docs/newscopetool-integration/` (v6), MATLAB `matlab/` (`README.md`), Python side
 `src/fus/online.py`, `replay.py`, `readout.py`. The lab asked for it to live in the controller's decider function and
 described `NewScopeTool` as beta software; the controller lets a function of one's own be named through
 `parameters.CONTROLLERNAME`, so `matlab/ScopeTool_Decider_Dose.m` runs the lab's decider, returns its voltage unchanged and
 adds the dose and prediction (the pop-up and its one-line hook stay as the display). The lab's messages are in
 `docs/lab/correspondence.md` (local only).
+
+**Decision 12/10: BubbleBeat is the default model** (the project's call; spec §3–§4, v6). Not the fitted BubbleBeat: it
+centres its sync terms on the whole session and takes the mouse's level from all six targets, which no live readout knows.
+`final_model/live.py` refits it causally (level from the targets so far; sync against the mouse's targets so far, on after 45
+bursts) on Mice 1–8. Leave-one-mouse-out: log-odds RMSE 1.119 vs 1.176 for dose alone (fitted, non-causal: 1.049), Δelpd
++1.18 (SE 1.65), 4/8 mice better; GFP+ RMSE 16.4 vs 17.5 points (`final_model/results/live_bubblebeat_scores.csv`). **Within
+noise, post hoc, no held-out test**: badged `EXPLORATORY - POST HOC`. Its sync term rises with wideband events (the interlock
+confound below), so it is shown on its own line as information, and neither term reaches the voltage or the dose stop. Its
+inputs are the lab decider's `NMCavH2`/`NMCavWB` and goals, assumed to be the older controller's `HH`/`WB` ×20 (spec A23,
+unchecked on a NewScopeTool session). At the end of each target the live features equal the training ones (Mice 1–8,
+`tests/test_bubble.py`); MATLAB equals Python at every burst. M3a and M2 stay on the drop-down, tables unchanged.
 
 **Done, on this Mac (MATLAB R2026b):**
 - Stage 0: the online dose reproduces `cum_2nd_harmonic_xlsx` on all 145 recordings (1.6e-15), `results/online_dose/`. New on
@@ -50,7 +61,7 @@ adds the dose and prediction (the pop-up and its one-line hook stay as the displ
 - Models exported as predictive-quantile tables, `matlab/delivery_models.json` (4,000 replicates per grid point). Against the
   frozen Mice 7–8 predictions: at most 0.25 points (M3a), 5.1 (M2).
 - Stage 1, the Python replay window: built and tested offscreen. **No person has looked at it yet.**
-- Stage 2: pop-up and decider, 38 MATLAB checks pass (`run_checks`, ~20 s). The decider returns the lab decider's voltage on
+- Stage 2: pop-up and decider, 48 MATLAB checks pass (`run_checks`, ~20 s; 7 of them BubbleBeat's). The decider returns the lab decider's voltage on
   every burst of Mice 7 and 8, writes only its own `NMDose*` fields, stores the same dose as Python (to 1e-15), and also ran
   around the lab's own `ScopeTool_Decider.m` on made-up spectra.
 - **Stage 2b (12/10): the lab's own controller ran here, with the scope, AWGs and motor emulated** (`scripts/newscopetool_trial.py`
@@ -81,6 +92,9 @@ adds the dose and prediction (the pop-up and its one-line hook stay as the displ
   re-initialise is read, not run.
 - Stage 3 (the lab PC), the lab's review and sign-off of the hook and the decider, a person's look at the windows, and
   `check_session_file` on one real saved session (the live acquisition settings) are open.
+- BubbleBeat's levels in the trial came from the lab's decider on Mouse 7's harmonic band and an emulated floor (the wideband
+  band is all floor there: `NMCavWB` 0, sync 0). That shows the code path, not that NewScopeTool's levels match the older
+  controller's (A23).
 - The opt-in dose stop (`parameters.NMmaxDose`, off by default) has been replayed and, in the trial, run inside the lab's
   controller with emulated devices. Nothing supports any particular limit. It stops on dose, not delivery. Do not arm it on an
   animal before the lab has reviewed it.
@@ -264,10 +278,10 @@ pre-registration — say so if it goes in the write-up.
 | `scripts/rank_sections.py` + `data/section_quality.csv` | Qt window: rank one mouse's sections by quality from straightened thumbnails with zones. All six mice ranked 11/17. Only `top_k_sections.py` reads it |
 | `scripts/top_k_sections.py`, `scripts/leave_one_out.py` | Sensitivity of the pooled result: each mouse's top-k ranked sections; drop each mouse, then each target |
 | `scripts/mouse_effect.py` | Within-mouse trends, each mouse's level (shared-slope fit), and levels vs the shared treatment's acoustics → `results/histology/mouse_effect/` |
-| `tests/` | 167 tests (2 need MATLAB and skip without `FUS_TEST_MATLAB=1`), passing (`final_model/` 31, `burst_ml/` 63) |
+| `tests/` | 195 tests (2 need MATLAB and skip without `FUS_TEST_MATLAB=1`), passing (`final_model/` 31, `burst_ml/` 63) |
 | NewScopeTool readout: `src/fus/online.py`, `replay.py`, `readout.py`, `matlab/`, `scripts/dose_parity_check.py`, `export_delivery_models.py`, `export_replay_mat.py`, `sim_delivery_popup.py`, `install_newscopetool_readout.py`, `check_training_fft.py`, `newscopetool_trial.py` | Built and checked on replayed sessions, and run in the lab's controller with emulated devices (Since 12/09). **Not run on the lab PC, not reviewed by the lab, not for live use yet** |
 | `burst_ml/` | Pre-registered burst-level models. Own environment `burst_ml/.venv` (jax, numpyro). Per-burst cache in `burst_ml/cache/` (git-ignored; rebuild with `.venv/bin/python -m bml.cache` from `burst_ml/`, reads the zip). Full run `.venv/bin/python -m bml.run` (~20 min; re-run 11/29); 63 tests; `bml.data` defaults to Mice 1–6 (`PREREGISTERED_MICE`) although the labels file holds 8. `bml/external.py` + `plan_external.md`: frozen Mice 1–6 fits and committed predictions for Mice 7–8, scored once on 11/29 (results and deviations in the plan) |
-| `final_model/` | **Exploratory, post hoc** (11/29): BubbleBeat/BubbleGPS vs 2nd-harmonic AUC, LOAO on Mice 1–8; 31 tests. Not pre-registered (Since 11/29 (evening)). `nested_check.py`: does the sync gain survive selection (supports the feature choice only) |
+| `final_model/` | **Exploratory, post hoc** (11/29): BubbleBeat/BubbleGPS vs 2nd-harmonic AUC, LOAO on Mice 1–8; 31 tests. Not pre-registered (Since 11/29 (evening)). `nested_check.py`: does the sync gain survive selection (supports the feature choice only). `live.py` (12/10): the causal refit the readout runs (above) |
 | `scripts/external_template_sensitivity.py` | Pipeline A on plain template circles for Mice 7–8, the plan's sensitivity run after the score → `results/histology/mouse0[78]_template_only_slots.csv`, `burst_ml/results/external_m7_m8/template_only_*.csv` |
 
 ## Open — blocking or slowing

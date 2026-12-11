@@ -5,7 +5,7 @@ function s = delivery_text(kind, varargin)
 %   s = delivery_text('band', p)             "8.4%  (0.1-43%)", the table form ('' unless p.status is 'ok')
 %   s = delivery_text('num', x)              a percentage with the readout's rounding (one decimal below 9.5)
 %
-%   p: out of predict_delivery_core for ONE dose; probs: out of delivery_guard ({} when the settings are validated);
+%   p: out of predict_delivery_core or predict_bubble_core for ONE dose; probs: out of delivery_guard ({} when the settings are validated);
 %   n: bursts seen for the target (only changes the wording when there is no dose). Pure function.
 
 switch lower(kind)
@@ -42,6 +42,8 @@ switch p.status
         s = 'outside the range the models were fit on (dose too low)';
     case 'above_range'
         s = 'outside the range the models were fit on (dose too high)';
+    case 'out_of_range'
+        s = 'outside the range the model was fit on (harmonic/wideband terms)';
     otherwise
         if n > 0, s = 'no dose yet (no usable baseline)'; else, s = 'no dose yet'; end
 end

@@ -8,7 +8,7 @@ function varargout = DeliveryPredictorTool(action, varargin)
 %   DeliveryPredictorTool('Open' [,'Visible','off']) open the window (the engine keeps running while it is closed)
 %   DeliveryPredictorTool('Close')                  close the window; the session is kept, a reopened window backfills
 %   DeliveryPredictorTool('Reset')                  forget the session (the models file stays loaded)
-%   DeliveryPredictorTool('SetModel', 'M3a'|'M2')   switch the model
+%   DeliveryPredictorTool('SetModel', name)         switch the model: 'BubbleBeat' (the default: the file's first), 'M3a', 'M2'
 %   DeliveryPredictorTool('SetReference', ssn)      relative readout against a finished target (0: off, the default;
 %                                                   also the window's "Reference" menu)
 %   DeliveryPredictorTool('Export' [,path])         write the session to CSV (no dialog: a dialog would block the timer);
@@ -21,8 +21,10 @@ function varargout = DeliveryPredictorTool(action, varargin)
 %
 %   READ-ONLY. Declares `global parameters` and only reads it; assigns to no global; draws only through explicit
 %   handles (no gcf, gca, figure(h), drawnow, dialogs or waits). Any error disables the tool with a message and the
-%   sonication carries on. Models: delivery_models.json (scripts/export_delivery_models.py), dose-only, tested on
-%   2 mice. The numbers are not a controller input and are not validated beyond that: see 'Model info / limits'.
+%   sonication carries on. Models: delivery_models.json (scripts/export_delivery_models.py). BubbleBeat, the default, is
+%   EXPLORATORY: dose plus a level and a sync term from the lab decider's harmonic and wideband levels (bubble_update.m),
+%   fit on Mice 1-8 with leave-one-mouse-out as its only test; its terms are shown on their own line. M3a and M2 are
+%   dose-only, tested on 2 mice. None is a controller input or validated beyond that: see 'Model info / limits'.
 %   Spec: docs/newscopetool-integration/integration-spec.md.
 
 persistent S tbuf tn
@@ -124,7 +126,7 @@ end
 % ================================================================================================
 function S = init_(file)
 S = struct('enabled', true, 'disabled', false, 'msg', '', 'models', [], 'sha256', '', 'file', file, ...
-           'model', 'M3a', 'label', 'Live', 'eng', dose_update('new'), 'cur_ssn', NaN, 'cur_burst', NaN, ...
+           'model', '', 'label', 'Live', 'eng', dose_update('new'), 'cur_ssn', NaN, 'cur_burst', NaN, ...
            'ref_ssn', 0, 'export_note', '', 'show_info', false, 'since', 0, 'redraw_every', 5, 'events_at', {{}}, ...
            'last_event_count', zeros(1, 0), 'window_open', false, 'H', struct('fig', []));
 [m, msg, sha] = load_delivery_models(file);
@@ -136,15 +138,17 @@ end
 S.models = m;
 S.sha256 = sha;
 names = fieldnames(m.models);
-if ~any(strcmp(names, S.model)), S.model = names{1}; end
+S.model = names{1};                                   % the default: the file's first model (BubbleBeat)
 try
     Pw = fake_p_();                                   % pay MATLAB's first-call costs now, not in the burst loop
     Sw = S;
     Sw.eng = dose_update('step', dose_update('new'), Pw, 3);
     Sw.cur_ssn = 1; Sw.cur_burst = 3;
-    compose_(Sw, Pw);
-    predict_delivery_core(m, S.model, [0.5 1 2], 1);
-    predict_delivery_core(m, S.model, 1, 0.8);
+    for q = 1:numel(names)
+        Sw.model = names{q};
+        compose_(Sw, Pw);
+    end
+    predict_delivery_core(m, 'M3a', 1, 0.8);
 catch
 end
 end
@@ -154,7 +158,8 @@ function P = fake_p_()
 f = 1.6e6 + 19.0735 * (0:99)';
 P = struct('NMs', ones(100, 6), 'NMPREs', ones(100, 5), 'NMpresonication_N', 5, 'f', f, 'f_0', f(50) / 2, ...
            'Sub_Sonication_Index', [1 1 1 NaN NaN NaN], 'Burst_Number', [1 2 3 NaN NaN NaN], 'bigindex', 3, ...
-           'NUMWBevents', 0, 'NBurstsForSonication', 6, 'NumberOfSubSonications', 1);
+           'NUMWBevents', 0, 'NBurstsForSonication', 6, 'NumberOfSubSonications', 1, ...
+           'NMCavH2', [14 15 16 NaN NaN NaN], 'NMCavWB', [1 1.2 1.1 NaN NaN NaN], 'NMgoalsSSN', [15 17]);
 end
 
 function delete_fig_(S)
@@ -261,7 +266,7 @@ end
 % ================================================================================================
 function T = compose_(S, P)
 T = struct('title', '', 'badge', '', 'settings', '', 'events', '', 'target', '', 'dose', '', 'pred', '', ...
-           'rel', '', 'table', {{}}, 'status', '', 'guard', {{}}, 'ssn', NaN, 'dose_value', NaN, ...
+           'rel', '', 'parts', '', 'table', {{}}, 'status', '', 'guard', {{}}, 'ssn', NaN, 'dose_value', NaN, ...
            'q', nan(1, 5), 'pstatus', 'no_dose', 'info', {{}}, 'ctrl', '', 'ctrl_warn', false, 'ctrl_armed', false);
 if isempty(S.models)
     T.title = 'Delivery readout - DISABLED';
@@ -269,7 +274,11 @@ if isempty(S.models)
     return
 end
 info = S.models.models.(S.model);
-T.title = sprintf('Delivery readout   [%s]   dose-only | AAV9 | 837 kHz', S.label);
+if is_eta_(S.models, S.model)
+    T.title = sprintf('Delivery readout   [%s]   BubbleBeat | AAV9 | 837 kHz', S.label);
+else
+    T.title = sprintf('Delivery readout   [%s]   dose-only | AAV9 | 837 kHz', S.label);
+end
 T.badge = info.badge;
 T.info = info_lines_(S);
 if S.disabled
@@ -287,12 +296,13 @@ if ~isstruct(P) || ~isfield(P, 'f') || isnan(S.cur_ssn)
     T.target = 'CURRENT TARGET   waiting for the first burst';
     T.dose = '   Dose so far:      --';
     T.pred = '   If stopped now:   --';
-    T.table = table_lines_(S, P, 0);
+    T.table = table_lines_(S, P, 0, []);
     T.status = status_(S);
     return
 end
 ssn = S.cur_ssn;
-probs = problems_(S, P);
+F = bubble_(S, P);                                       % [] unless the model is BubbleBeat
+[probs, j] = problems_(S, P, F, ssn);
 T.guard = probs;
 df = P.f(2) - P.f(1);
 if isempty(probs)
@@ -314,10 +324,14 @@ nb = '';
 if isfield(P, 'NBurstsForSonication') && isscalar(P.NBurstsForSonication), nb = sprintf(' / %d', P.NBurstsForSonication); end
 T.target = sprintf('CURRENT TARGET   SSN %d | burst %d%s', ssn, S.cur_burst, nb);
 if isfinite(d), T.dose = sprintf('   Dose so far:      %.2f', d); else, T.dose = '   Dose so far:      --'; end
-p = predict_delivery_core(S.models, S.model, d);
+p = predict_(S, d, F, j);
 T.ssn = ssn; T.dose_value = d; T.q = p.q; T.pstatus = p.status;
 if ~isempty(probs), T.pstatus = 'not_validated'; end
 T.pred = ['   If stopped now:   ' delivery_text('pred', p, probs, n)];
+if ~isempty(F) && j > 0                                  % BubbleBeat's two terms, on a line of their own
+    T.parts = parts_(F, j, info.features.min_sync_bursts);
+    T.rel = T.parts;
+end
 if S.ref_ssn > 0 && S.ref_ssn ~= ssn && strcmp(S.model, 'M3a') && isempty(probs)
     dref = dose_update('dose', S.eng, S.ref_ssn);
     if isfinite(dref)
@@ -328,9 +342,47 @@ if S.ref_ssn > 0 && S.ref_ssn ~= ssn && strcmp(S.model, 'M3a') && isempty(probs)
         end
     end
 end
-T.table = table_lines_(S, P, ssn);
+T.table = table_lines_(S, P, ssn, F);
 T.status = status_(S);
 [T.ctrl, T.ctrl_warn, T.ctrl_armed] = ctrl_text_(P);
+end
+
+function s = parts_(F, j, min_sync)
+% the level and sync terms (logit) at column j; Python twin: fus.readout.parts_text
+if F.level_on(j), lv = sprintf('level %+.2f', round(F.level(j), 2) + 0); else, lv = 'level --'; end   % + 0: no '-0.00'
+if F.sync_on(j), sy = sprintf('sync %+.2f', round(F.sync(j), 2) + 0); else, sy = sprintf('sync off (%d/%d bursts)', F.n_valid(j), min_sync); end
+s = sprintf('   BubbleBeat terms (logit):  %s  |  %s', lv, sy);
+end
+
+function tf = is_eta_(models, name)
+tf = isfield(models.models.(name), 'kind') && strcmp(models.models.(name).kind, 'eta');
+end
+
+function F = bubble_(S, P)
+% BubbleBeat's features for every column the engine has processed ([] for the dose-only models)
+F = [];
+if is_eta_(S.models, S.model) && isstruct(P)
+    F = bubble_update(P, S.eng.last_big, S.models.models.(S.model));
+end
+end
+
+function p = predict_(S, d, F, cols)
+% the selected model's prediction at doses d; for BubbleBeat at F's columns cols (one per dose)
+if isempty(F)
+    p = predict_delivery_core(S.models, S.model, d);
+elseif isempty(cols) || any(cols < 1)
+    p = predict_bubble_core(S.models, S.model, d, NaN, false);
+else
+    p = predict_bubble_core(S.models, S.model, d, F.shift(cols), F.in_range(cols));
+end
+end
+
+function c = colprobs_(F, j)
+% the column j's target has had ten bursts or more and no finite harmonic/wideband level: BubbleBeat says nothing
+c = {};
+if ~isempty(F) && j >= 1 && F.pos(j) >= 10 && F.n_valid(j) == 0
+    c = {sprintf('no finite harmonic/wideband level in the %d bursts of this target so far', F.pos(j))};
+end
 end
 
 function [s, warn, armed] = ctrl_text_(P)
@@ -359,25 +411,38 @@ end
 end
 
 function s = status_(S)
-s = sprintf('%d bursts processed   |   dose-only, tested on 2 mice (AAV9, 837 kHz)   |   models file %s', sum(S.eng.ssn_n), S.sha256(1:min(12, end)));
+note = 'dose-only, tested on 2 mice (AAV9, 837 kHz)';
+if is_eta_(S.models, S.model), note = 'EXPLORATORY: fit on Mice 1-8, leave-one-mouse-out only (AAV9, 837 kHz)'; end
+s = sprintf('%d bursts processed   |   %s   |   models file %s', sum(S.eng.ssn_n), note, S.sha256(1:min(12, end)));
 if ~isempty(S.export_note)
     [~, f, e] = fileparts(S.export_note);
     s = sprintf('%s   |   exported %s%s', s, f, e);
 end
 end
 
-function probs = problems_(S, P)
-probs = delivery_guard(S.models, P, S.eng, S.cur_ssn);   % the zero-volt bursts behind the current target's baseline
+function [probs, j] = problems_(S, P, F, ssn)
+% why no number is shown: the acquisition settings (the zero-volt bursts behind the current target's baseline), and for
+% BubbleBeat (F not empty) its own settings and, given ssn, that target's levels; j: ssn's last column in F (0: none)
+probs = delivery_guard(S.models, P, S.eng, S.cur_ssn);
+j = 0;
+if nargin >= 3 && ~isempty(F)
+    probs = [probs, F.problems];
+    if nargin >= 4 && isscalar(ssn) && ssn >= 1 && ssn <= numel(F.t_last_col), j = F.t_last_col(ssn); end
+    probs = [probs, colprobs_(F, j)];
+end
 end
 
-function L = table_lines_(S, P, cur)
+function L = table_lines_(S, P, cur, F)
 nS = numel(S.eng.ssn_n);
 if isstruct(P) && isfield(P, 'NumberOfSubSonications') && isscalar(P.NumberOfSubSonications)
     nS = max(nS, P.NumberOfSubSonications);
 end
 nS = min(max(nS, 1), 24);
 probs = {};
-if isstruct(P) && isfield(P, 'f') && ~isnan(S.cur_ssn), probs = problems_(S, P); end
+if isstruct(P) && isfield(P, 'f') && ~isnan(S.cur_ssn)
+    if isempty(F), F = bubble_(S, P); end
+    probs = problems_(S, P, F);
+end
 L = cell(nS + 1, 1);
 L{1} = sprintf('   %-4s %6s %7s %7s   %s', 'SSN', 'Bursts', 'Dose', 'Events', 'If stopped now (90% band)');
 for ssn = 1:nS
@@ -388,14 +453,17 @@ for ssn = 1:nS
     ds = '--'; ps = '--';
     if isfinite(d)
         ds = sprintf('%.2f', d);
-        if ~isempty(probs)
+        jj = 0;
+        if ~isempty(F) && ssn <= numel(F.t_last_col), jj = F.t_last_col(ssn); end
+        if ~isempty(probs) || ~isempty(colprobs_(F, jj))
             ps = 'not validated';
         else
-            p = predict_delivery_core(S.models, S.model, d);
+            p = predict_(S, d, F, jj);
             switch p.status
-                case 'ok',          ps = delivery_text('band', p);
-                case 'below_range', ps = 'out of range';
-                case 'above_range', ps = 'out of range';
+                case 'ok',           ps = delivery_text('band', p);
+                case 'below_range',  ps = 'out of range';
+                case 'above_range',  ps = 'out of range';
+                case 'out_of_range', ps = 'out of range';
             end
         end
     end
@@ -409,12 +477,19 @@ end
 
 function L = info_lines_(S)
 m = S.models.models.(S.model);
-r = m.test_mice_7_8;
-L = {m.title; ''; m.summary; ''; ...
-     sprintf('Test record (Mice 7-8, scored once): RMSE %.1f points, median 90%% band %.0f points wide,', r.rmse_points, r.median_width90_points); ...
-     sprintf('%d/%d targets inside the 90%% band, %d/%d inside the 50%% band.', r.inside_90, r.n_targets, r.inside_50, r.n_targets); ...
-     ''; 'Limits:'};
+if isfield(m, 'record')                                  % BubbleBeat: leave-one-mouse-out on Mice 1-8, no held-out test
+    r = m.record; d0 = r.dose_only;
+    rec = {sprintf('Record (%s): RMSE %.1f points (dose alone %.1f),', r.label, r.rmse_points, d0.rmse_points); ...
+           sprintf('median 90%% band %.0f points wide, %d/%d targets inside the 90%% band, %d/%d inside the 50%% band.', ...
+                   r.median_width90_points, r.inside_90, r.n_targets, r.inside_50, r.n_targets)};
+else
+    r = m.test_mice_7_8;
+    rec = {sprintf('Test record (Mice 7-8, scored once): RMSE %.1f points, median 90%% band %.0f points wide,', r.rmse_points, r.median_width90_points); ...
+           sprintf('%d/%d targets inside the 90%% band, %d/%d inside the 50%% band.', r.inside_90, r.n_targets, r.inside_50, r.n_targets)};
+end
+L = [{m.title; ''; m.summary; ''}; rec; {''; 'Limits:'}];
 lim = S.models.limits;
+if isfield(m, 'limits'), lim = m.limits; end
 for k = 1:numel(lim), L{end+1, 1} = ['  - ' lim{k}]; end %#ok<AGROW>
 L{end+1, 1} = '';
 L{end+1, 1} = sprintf('delivery_models.json sha256 %s  (built %s)', S.sha256(1:min(16, end)), S.models.created);
@@ -436,20 +511,26 @@ last = min(numel(S.eng.dose_by_col), numel(P.Sub_Sonication_Index));   % every c
 cols = find(isfinite(P.Sub_Sonication_Index(1:last)) & P.Sub_Sonication_Index(1:last) >= 1);
 ssn = P.Sub_Sonication_Index(cols)';
 dose = S.eng.dose_by_col(cols)';
-p = predict_delivery_core(S.models, S.model, dose);
-probs = problems_(S, P);
+F = bubble_(S, P);
+p = predict_(S, dose, F, cols);
+probs = problems_(S, P, F);
+lv = nan(numel(cols), 1); sy = nan(numel(cols), 1);         % BubbleBeat's terms (NaN while off, and for M3a / M2)
+if ~isempty(F)
+    on = F.level_on(cols); lv(on) = F.level(cols(on));
+    on = F.sync_on(cols); sy(on) = F.sync(cols(on));
+end
 st = p.status;
 if ~isempty(probs), st = repmat({'not_validated'}, numel(cols), 1); end
 if isscalar(cols), st = {st}; end
 fid = fopen(path, 'w');
 if fid < 0, error('DeliveryPredictorTool:export', 'cannot write %s', path); end
 cleaner = onCleanup(@() fclose(fid));
-fprintf(fid, 'ssn,burst,t_in_sonication_s,dose,model,q05,q25,q50,q75,q95,status,in_range,models_sha256,export_time\n');
+fprintf(fid, 'ssn,burst,t_in_sonication_s,dose,model,q05,q25,q50,q75,q95,status,in_range,models_sha256,export_time,bb_level,bb_sync\n');
 stamp = datestr(now, 'yyyy-mm-dd HH:MM:SS'); %#ok<TNOW1,DATST>
 for k = 1:numel(cols)
     q = 100 * p.q(k, :);
-    fprintf(fid, '%d,%d,%.6g,%.10g,%s,%.6g,%.6g,%.6g,%.6g,%.6g,%s,%d,%s,%s\n', ssn(k), P.Burst_Number(cols(k)), ...
-            P.T_in_Sonication(cols(k)), dose(k), S.model, q, st{k}, strcmp(st{k}, 'ok'), S.sha256, stamp);
+    fprintf(fid, '%d,%d,%.6g,%.10g,%s,%.6g,%.6g,%.6g,%.6g,%.6g,%s,%d,%s,%s,%.6g,%.6g\n', ssn(k), P.Burst_Number(cols(k)), ...
+            P.T_in_Sonication(cols(k)), dose(k), S.model, q, st{k}, strcmp(st{k}, 'ok'), S.sha256, stamp, lv(k), sy(k));
 end
 end
 
@@ -517,7 +598,8 @@ set(H.events, 'String', T.events);
 set(H.target, 'String', T.target);
 set(H.dose, 'String', T.dose);
 set(H.pred, 'String', T.pred);
-set(H.rel, 'String', T.rel);
+set(H.rel, 'String', T.rel, 'TooltipString', tern_(isempty(T.parts), '', ...
+    'BubbleBeat''s level and sync terms (logit). The sync term rises with wideband events: information, not something to aim for.'));
 set(H.ctrl, 'String', T.ctrl, 'ForegroundColor', tern_(T.ctrl_warn, [0.7 0 0.1], tern_(T.ctrl_armed, [0.55 0.30 0], [0.35 0.35 0.35])));
 nref = max([numel(T.table) - 1, S.ref_ssn, 1]);
 set(H.ref, 'String', [{'Reference: none'}, arrayfun(@(k) sprintf('vs S%d', k), 1:nref, 'UniformOutput', false)], ...
@@ -534,7 +616,7 @@ if isfinite(ssn) && isstruct(P) && S.eng.last_big > 0
     cols = find(P.Sub_Sonication_Index(1:S.eng.last_big) == ssn);
     x = P.Burst_Number(cols);
     y = S.eng.dose_by_col(cols);
-    p = predict_delivery_core(S.models, S.model, y);
+    p = predict_(S, y, bubble_(S, P), cols);
     q = 100 * p.q;
     if ~isempty(T.guard), q(:) = NaN; end
     xmax = max([x(:); 10]);

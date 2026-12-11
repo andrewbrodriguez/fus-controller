@@ -29,6 +29,9 @@ function newVoltage = ScopeTool_Decider_Dose(bigindx, curindx)
 %       parameters.NMDeliveryQ   5-by-N  predicted fraction of GFP+ cells, quantiles 5/25/50/75/95 % (NaN unless state 1)
 %       parameters.NMDoseState   0 no dose yet | 1 prediction ok | 2 dose below the models' range | 3 above it
 %                                | 4 acquisition settings not validated for these models
+%                                | 5 BubbleBeat: a harmonic/wideband feature outside the range it was fit on
+%       parameters.NMDoseLevel   BubbleBeat's level and sync terms (logit) behind the burst's prediction; NaN while a term
+%       parameters.NMDoseSync    is off (bubble_update.m) and for the dose-only models
 %       parameters.NMDoseStopBurst   1-by-NumberOfSubSonications: burst at which the dose stop ended the target (0: never)
 %       parameters.NMDoseBaseline    1-by-NumberOfSubSonications: the zero-volt baseline each target's dose is divided by (the
 %       parameters.NMDoseBaselineN   2nd-harmonic window sum averaged over NMDoseBaselineN bursts). The controller zeroes NMPREs
@@ -50,7 +53,9 @@ function newVoltage = ScopeTool_Decider_Dose(bigindx, curindx)
 %                                the burst that brings the dose to this value or above. The burst that reaches it is
 %                                delivered: the dose can overshoot by one burst. Not applied, with a message, while the
 %                                acquisition settings are not validated, while the dose is unavailable, or after an error here.
-%       NMDoseModel      'M3a'   'M2': which delivery model the prediction comes from (integration-spec.md section 3)
+%       NMDoseModel      (the file's first model, BubbleBeat)   'M3a' | 'M2': which delivery model the prediction comes from
+%                                (integration-spec.md section 3). BubbleBeat is EXPLORATORY (fit on Mice 1-8, leave-one-mouse-
+%                                out only) and reads the lab decider's NMCavH2 / NMCavWB; M3a and M2 are dose-only
 %       NMDosePrintEvery 10      print a line every n-th burst and at the last burst of a target (0: print nothing)
 %       NMDoseBaseDecider 'ScopeTool_Decider'   the decider to wrap
 %
@@ -59,11 +64,12 @@ function newVoltage = ScopeTool_Decider_Dose(bigindx, curindx)
 %   session with one warning, and the voltage stays the lab decider's; an error INSIDE the lab decider is not caught (as
 %   before). Reset after fixing the cause with:  clear ScopeTool_Decider_Dose
 %
-%   STATUS  Dose-only models tested on 2 mice, scored once; the readout is information, not a controller input. The dose stop is
+%   STATUS  BubbleBeat (the default) is exploratory; M3a and M2 are dose-only models tested on 2 mice, scored once. The
+%   prediction is information, not a controller input: no model's number reaches the voltage or the dose stop. The dose stop is
 %   a new, unvalidated rule: it has been replayed against saved sessions (matlab/run_checks.m) but never run on a live
 %   system. It ends sonications early; use it only after the lab has reviewed it. Spec: docs/newscopetool-integration/.
-%   Needs next to it: dose_update.m, predict_delivery_core.m, delivery_guard.m, delivery_text.m, load_delivery_models.m,
-%   delivery_models.json (scripts/install_newscopetool_readout.py copies them).
+%   Needs next to it: dose_update.m, predict_delivery_core.m, bubble_update.m, predict_bubble_core.m, delivery_guard.m,
+%   delivery_text.m, load_delivery_models.m, delivery_models.json (scripts/install_newscopetool_readout.py copies them).
 
 global parameters
 persistent S
@@ -134,6 +140,18 @@ try                                                      % pay MATLAB's first-ca
     predict_delivery_core(m, 'M2', [0.5 1 2]);
 catch
 end
+try                                                      % and BubbleBeat's features and lookup
+    names = fieldnames(m.models);
+    for q = 1:numel(names)
+        if is_eta_(m, names{q})
+            for k = 1:50
+                F = bubble_update(Pw, 3, m.models.(names{q}));
+                predict_bubble_core(m, names{q}, 0.8, F.shift(3), F.in_range(3));
+            end
+        end
+    end
+catch
+end
 end
 
 function ready_(S)
@@ -155,7 +173,12 @@ function P = fake_p_()
 f = 1.6e6 + 19.0735 * (0:99)';
 P = struct('NMs', ones(100, 6), 'NMPREs', ones(100, 5), 'NMpresonication_N', 5, 'f', f, 'f_0', f(50) / 2, ...
            'Sub_Sonication_Index', [1 1 1 NaN NaN NaN], 'Burst_Number', [1 2 3 NaN NaN NaN], 'bigindex', 3, ...
-           'NUMWBevents', 0, 'NBurstsForSonication', 6, 'NumberOfSubSonications', 1);
+           'NUMWBevents', 0, 'NBurstsForSonication', 6, 'NumberOfSubSonications', 1, ...
+           'NMCavH2', [14 15 16 NaN NaN NaN], 'NMCavWB', [1 1.2 1.1 NaN NaN NaN], 'NMgoalsSSN', [15 17]);
+end
+
+function tf = is_eta_(m, name)
+tf = isfield(m.models.(name), 'kind') && strcmp(m.models.(name).kind, 'eta');
 end
 
 % ================================================================================================
@@ -178,6 +201,8 @@ if ~series_ok_(P, n)
     parameters.NMDeliveryQ = nan(5, n);
     parameters.NMDoseState = nan(1, n);
 end
+if ~isfield(P, 'NMDoseLevel') || numel(P.NMDoseLevel) ~= n, parameters.NMDoseLevel = nan(1, n); end
+if ~isfield(P, 'NMDoseSync') || numel(P.NMDoseSync) ~= n, parameters.NMDoseSync = nan(1, n); end
 if ~isfield(P, 'NMDoseStopBurst') || numel(P.NMDoseStopBurst) < nss
     old = zeros(1, 0);
     if isfield(P, 'NMDoseStopBurst'), old = P.NMDoseStopBurst; end
@@ -201,7 +226,8 @@ end
 
 % ---- options -------------------------------------------------------------------------------------
 [lim, limnote] = limit_(P);
-mname = 'M3a';
+names = fieldnames(S.models.models);
+mname = names{1};                                        % the file's first model: BubbleBeat
 if isfield(P, 'NMDoseModel') && ischar(P.NMDoseModel) && isfield(S.models.models, P.NMDoseModel), mname = P.NMDoseModel; end
 every = 10;
 if isfield(P, 'NMDosePrintEvery') && isnumeric(P.NMDosePrintEvery) && isscalar(P.NMDosePrintEvery), every = P.NMDosePrintEvery; end
@@ -216,6 +242,8 @@ if cur == 1 || (isfinite(st) && ~(parameters.NMDoseStart(ssn) == st))
     parameters.NMDose(blk) = NaN;
     parameters.NMDeliveryQ(:, blk) = NaN;
     parameters.NMDoseState(blk) = NaN;
+    parameters.NMDoseLevel(blk) = NaN;
+    parameters.NMDoseSync(blk) = NaN;
     parameters.NMDoseStopBurst(ssn) = 0;
     parameters.NMDoseBaseline(ssn) = NaN;               % this firing's baseline is fixed below, from what is current now
     parameters.NMDoseBaselineN(ssn) = 0;
@@ -239,7 +267,20 @@ if isfinite(Bk) && Bk > 0
     parameters.NMDoseBaselineN(ssn) = nbk;
 end
 probs = delivery_guard(S.models, P, S.eng, ssn);
-p = predict_delivery_core(S.models, mname, d);
+lv = NaN; sy = NaN; terms = '';
+if is_eta_(S.models, mname)                              % BubbleBeat: dose plus its level and sync terms at this burst
+    F = bubble_update(P, big, S.models.models.(mname));
+    probs = [probs, F.problems];
+    if F.pos(big) >= 10 && F.n_valid(big) == 0
+        probs{end+1} = sprintf('no finite harmonic/wideband level in the %d bursts of this target so far', F.pos(big));
+    end
+    p = predict_bubble_core(S.models, mname, d, F.shift(big), F.in_range(big));
+    if F.level_on(big), lv = F.level(big); end
+    if F.sync_on(big), sy = F.sync(big); end
+    terms = sprintf(' | level %s, sync %s', num_or_off_(lv), num_or_off_(sy));
+else
+    p = predict_delivery_core(S.models, mname, d);
+end
 state = 0;
 if ~isempty(probs)
     state = 4;
@@ -249,12 +290,16 @@ elseif strcmp(p.status, 'below_range')
     state = 2;
 elseif strcmp(p.status, 'above_range')
     state = 3;
+elseif strcmp(p.status, 'out_of_range')
+    state = 5;
 end
 q = nan(5, 1);
 if state == 1, q = p.q(:); end
 parameters.NMDose(big) = d;
 parameters.NMDeliveryQ(:, big) = q;
 parameters.NMDoseState(big) = state;
+parameters.NMDoseLevel(big) = lv;
+parameters.NMDoseSync(big) = sy;
 
 % ---- the opt-in stop ------------------------------------------------------------------------------
 stopped = false;
@@ -276,8 +321,12 @@ end
 if every > 0 && (rem(cur, every) == 0 || cur == nb) && ~stopped
     ds = '--';
     if isfinite(d), ds = sprintf('%.2f', d); end
-    fprintf('Dose  SSN %d burst %d: %s | if stopped now: %s\n', ssn, cur, ds, delivery_text('pred', p, probs, nseen));
+    fprintf('Dose  SSN %d burst %d: %s | if stopped now: %s%s\n', ssn, cur, ds, delivery_text('pred', p, probs, nseen), terms);
 end
+end
+
+function s = num_or_off_(x)
+if isfinite(x), s = sprintf('%+.2f', round(x, 2) + 0); else, s = 'off'; end   % + 0: no '-0.00'
 end
 
 function ok = records_ok_(P, nss)

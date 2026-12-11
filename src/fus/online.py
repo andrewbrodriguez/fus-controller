@@ -20,7 +20,9 @@ Two baseline conventions:
 
 **Prediction** is a table lookup: ``matlab/delivery_models.json`` (written by
 ``scripts/export_delivery_models.py``) holds predictive quantiles of the GFP+ fraction on a
-log-dose grid, so neither language samples anything.
+log-dose grid, so neither language samples anything. BubbleBeat (exploratory, the file's first and
+default model) is looked up on a grid of its linear predictor instead: ``beta0 + beta1 * log(dose)``
+plus the level and sync terms of :mod:`fus.bubble`, passed in as ``shift``.
 """
 
 from __future__ import annotations
@@ -491,8 +493,9 @@ def check_settings(s: Settings, requires: Mapping[str, Any]) -> list[str]:
 class Prediction:
     model: str
     dose: float
-    status: str  # ok | below_range | above_range | no_dose | not_validated
+    status: str  # ok | below_range | above_range | no_dose | not_validated | out_of_range (BubbleBeat's features)
     q: tuple[float, float, float, float, float] | None = None  # fractions: q05 q25 q50 q75 q95
+    eta: float = math.nan  # BubbleBeat: the linear predictor looked up
 
     @property
     def ok(self) -> bool:
@@ -521,8 +524,20 @@ class DeliveryModels:
         self.dose_range = (float(lo), float(hi))
         self.grid = np.asarray(self.doc["grid"]["log_dose"], float)
         self.names = list(self.doc["models"])
+        self.default = self.names[0]  # the readout's default: the first model in the file
         self.sha256 = ""
         self._tables = {m: np.asarray(v["table"], float) for m, v in self.doc["models"].items()}
+        self._kind = {m: str(v.get("kind", "dose")) for m, v in self.doc["models"].items()}
+        self._eta = {m: np.asarray(v["eta_grid"], float) for m, v in self.doc["models"].items() if self._kind[m] == "eta"}
+
+    def kind(self, model: str) -> str:
+        """``dose`` (a table over log dose) or ``eta`` (BubbleBeat: a table over its linear predictor)."""
+        return self._kind[model]
+
+    def spec(self, model: str):
+        """The model's :class:`fus.bubble.BubbleSpec` (``eta`` models only)."""
+        from fus.bubble import BubbleSpec
+        return BubbleSpec.from_model(self.doc["models"][model])
 
     @classmethod
     def load(cls, path: str | Path = MODELS_JSON) -> "DeliveryModels":
@@ -531,9 +546,13 @@ class DeliveryModels:
         self.sha256 = hashlib.sha256(raw).hexdigest()
         return self
 
-    def predict(self, model: str, dose: float) -> Prediction:
+    def predict(self, model: str, dose: float, shift: float | None = None, in_range: bool = True) -> Prediction:
+        """The predicted GFP+ fraction at ``dose``. For BubbleBeat also ``shift`` (level + sync, from
+        :func:`fus.bubble.features`) and ``in_range``; the MATLAB twin is ``predict_bubble_core``."""
         if model not in self._tables:
             raise KeyError(f"unknown model {model!r}; have {self.names}")
+        if self._kind[model] == "eta":
+            return self._predict_eta(model, dose, shift, in_range)
         if dose is None or not math.isfinite(dose) or dose <= 0:
             return Prediction(model, math.nan, "no_dose")
         lo, hi = self.dose_range
@@ -545,6 +564,26 @@ class DeliveryModels:
         tab = self._tables[model]
         q = tuple(float(np.interp(x, self.grid, tab[:, k])) for k in range(tab.shape[1]))
         return Prediction(model, dose, "ok", q)  # type: ignore[arg-type]
+
+    def _predict_eta(self, model: str, dose: float, shift: float | None, in_range: bool) -> Prediction:
+        if shift is None:
+            raise ValueError(f"{model} needs its features: pass shift and in_range (fus.bubble.features)")
+        if dose is None or not math.isfinite(dose) or dose <= 0:
+            return Prediction(model, math.nan, "no_dose")
+        m = self.doc["models"][model]
+        lo, hi = (float(v) for v in m["dose_range"])
+        if dose < lo:
+            return Prediction(model, dose, "below_range")
+        if dose > hi:
+            return Prediction(model, dose, "above_range")
+        c = m["coefficients"]
+        eta = float(c["beta0"]) + float(c["beta1"]) * math.log(dose) + float(shift)
+        g = self._eta[model]
+        if not in_range or not math.isfinite(eta) or eta < g[0] or eta > g[-1]:
+            return Prediction(model, dose, "out_of_range", eta=eta)
+        tab = self._tables[model]
+        q = tuple(float(np.interp(eta, g, tab[:, k])) for k in range(tab.shape[1]))
+        return Prediction(model, dose, "ok", q, eta=eta)  # type: ignore[arg-type]
 
     def relative(self, model: str, dose: float, dose_ref: float) -> Relative | None:
         """``(dose / dose_ref) ** beta1`` at beta1's 5th, 50th and 95th percentiles.
@@ -573,6 +612,7 @@ def percent_text(p: Prediction) -> str:
         return {"below_range": "outside the range the models were fit on (dose too low)",
                 "above_range": "outside the range the models were fit on (dose too high)",
                 "not_validated": "not validated for these acquisition settings",
+                "out_of_range": "outside the range the model was fit on (harmonic/wideband terms)",
                 "no_dose": "no dose yet"}[p.status]
     q = p.percent()
     assert q is not None

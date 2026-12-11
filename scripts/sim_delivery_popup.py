@@ -26,7 +26,7 @@ import pandas as pd
 
 from fus import replay
 from fus.online import DeliveryModels
-from fus.readout import BADGE_NOTE, IF_STOPPED, ReadoutSession
+from fus.readout import IF_STOPPED, ReadoutSession
 
 SPEEDS = {"1x": 1.0, "5x": 5.0, "10x": 10.0, "30x": 30.0, "100x": 100.0, "Max": 1e6}
 TICK_S = 0.05
@@ -37,7 +37,8 @@ def parse(argv=None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n", 2)[2])
     ap.add_argument("--mouse", type=int, nargs="+", default=[7], help="mouse number(s); the window shows the first")
-    ap.add_argument("--model", default="M3a", choices=["M3a", "M2"])
+    ap.add_argument("--model", default=None, choices=["BubbleBeat", "M3a", "M2"],
+                    help="default: the models file's first, BubbleBeat (exploratory)")
     ap.add_argument("--speed", default="10x", choices=list(SPEEDS), help="replay speed (1x = one burst per second)")
     ap.add_argument("--baseline-source", default="session", choices=["session", "target"],
                     help="session: the first target's zero-volt bursts, as when the whole session is fired in one press; target: each recording's own (training)")
@@ -159,13 +160,14 @@ def build_window(args: argparse.Namespace):
                 row.addWidget(b)
             col.addWidget(bar)
 
-            box = W.QGroupBox("DELIVERY READOUT   [Replay]   dose-only | AAV9 | 837 kHz")
+            box = W.QGroupBox("DELIVERY READOUT   [Replay]")
+            self.box = box
             inner = W.QVBoxLayout(box)
             top = W.QHBoxLayout()
             self.model_box = W.QComboBox()
             for n in models.names:
                 self.model_box.addItem(models.doc["models"][n]["title"], n)
-            self.model_box.setCurrentIndex(models.names.index(args.model))
+            self.model_box.setCurrentIndex(models.names.index(args.model or models.default))
             self.badge = W.QLabel()
             self.badge.setStyleSheet("font-weight: bold; color: #8a4b00;")
             top.addWidget(W.QLabel("Model:"))
@@ -276,6 +278,10 @@ def build_window(args: argparse.Namespace):
             st = s.shown()
             info = models.doc["models"][s.model]
             self.badge.setText(info["badge"])
+            kind = "BubbleBeat" if s.bubble is not None else "dose-only"
+            self.box.setTitle(f"DELIVERY READOUT   [Replay]   {kind} | AAV9 | 837 kHz")
+            self.rel_lbl.setToolTip("BubbleBeat's level and sync terms (logit). The sync term rises with wideband events: "
+                                    "information, not something to aim for." if s.bubble is not None else "")
             if st.pos == 0:
                 self.settings_lbl.setText("Settings check: --")
                 self.events_lbl.setText("Safety events this target: --")
@@ -295,11 +301,14 @@ def build_window(args: argparse.Namespace):
                 self.target_lbl.setText(f"CURRENT TARGET   SSN {st.ssn} (position {st.position}) | burst {st.burst} / {st.burst_total}")
                 self.dose_lbl.setText("   Dose so far:      " + ("--" if not np.isfinite(st.dose) else f"{st.dose:.2f}"))
                 self.pred_lbl.setText(f"   {IF_STOPPED}:   {st.text}")
-                self.rel_lbl.setText("   " + st.relative_text if st.relative_text else "")
+                if st.parts_text:                                   # BubbleBeat: its two terms on a line of their own
+                    self.rel_lbl.setText(st.parts_text)
+                else:
+                    self.rel_lbl.setText("   " + st.relative_text if st.relative_text else "")
                 _ = req
             self._plot(st)
             self._fill_table()
-            self.status.setText(f"burst {st.pos} / {st.total}   |   {BADGE_NOTE}   |   models file {models.sha256[:12]}")
+            self.status.setText(f"burst {st.pos} / {st.total}   |   {s.badge_note}   |   models file {models.sha256[:12]}")
 
         def _plot(self, st) -> None:
             ax1, ax2 = self.ax_dose, self.ax_pred

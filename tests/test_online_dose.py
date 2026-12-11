@@ -600,14 +600,15 @@ def models():
 
 @needs_models
 def test_table_schema_and_shape(models):
-    assert models.names == ["M3a", "M2"]
+    assert models.names == ["BubbleBeat", "M3a", "M2"] and models.default == "BubbleBeat"
+    assert [models.kind(m) for m in models.names] == ["eta", "dose", "dose"]
     assert models.doc["schema"] == 1 and models.doc["n_nominal"] == 15085
     assert models.grid.shape == (200,) and np.all(np.diff(models.grid) > 0)
     lo, hi = models.dose_range
     assert models.grid[0] == pytest.approx(math.log(lo)) and models.grid[-1] == pytest.approx(math.log(hi))
     assert (lo, hi) == pytest.approx((0.3422, 3.3316), abs=1e-4)
     assert models.doc["requires"]["f0_hz"] == 837000.0 and models.doc["dose"]["half_window_bins"] == 20
-    for name in models.names:
+    for name in ("M3a", "M2"):
         t = models._tables[name]
         assert t.shape == (200, 5) and np.isfinite(t).all()
         assert (t >= 0).all() and (t <= 1).all()
@@ -709,8 +710,11 @@ def test_exporter_output_parses_and_has_the_committed_layout():
     parsed = json.loads(ex.dump(doc))
     committed = json.loads(online.MODELS_JSON.read_text())
     assert list(parsed) == list(committed)
-    assert list(parsed["models"]["M3a"]) == list(committed["models"]["M3a"])
+    assert list(parsed["models"]) == list(committed["models"])
+    for m in parsed["models"]:
+        assert list(parsed["models"][m]) == list(committed["models"][m]), m
     assert np.asarray(parsed["models"]["M3a"]["table"]).shape == (12, 5)
+    assert np.asarray(parsed["models"]["BubbleBeat"]["table"]).shape == (len(parsed["models"]["BubbleBeat"]["eta_grid"]), 5)
     assert parsed["dose"] == committed["dose"] and parsed["requires"] == committed["requires"]
     with pytest.raises(ValueError):
         ex.dump({"x": float("nan")})

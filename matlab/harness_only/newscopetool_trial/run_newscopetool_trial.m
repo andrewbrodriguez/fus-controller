@@ -136,6 +136,16 @@ res.B.popup_vs_decider = max(abs(St.eng.dose_by_col(cols) - P.NMDose(cols)) ./ P
 pyB = arrayfun(@(j) R.py_dose_by_burst(R.Sub_Sonication_Index == P.Sub_Sonication_Index(j) & R.Burst_Number == P.Burst_Number(j)), cols);
 res.B.stored_vs_python = max(abs(P.NMDose(cols) - pyB) ./ pyB);   % one press, one baseline: Python's training doses
 res.B.text = DeliveryPredictorTool('Text');
+% information, not a pass/fail: BubbleBeat (the default model) on the levels the lab's own decider computed from the emulated
+% scope. Its harmonic band is recorded; the wideband band is partly the emulator's made-up floor, so these terms are not
+% Mouse 7's. What it shows: the decider and the window run BubbleBeat on NewScopeTool's own NMCavH2 / NMCavWB.
+st = P.NMDoseState(cols);
+res.B.bubblebeat = struct('popup_model', St.model, 'decider_model', 'default (BubbleBeat)', ...
+    'n_bursts', numel(cols), 'n_with_number', nnz(st == 1), 'n_not_validated', nnz(st == 4), 'n_out_of_range', nnz(st == 5), ...
+    'n_level_on', nnz(isfinite(P.NMDoseLevel(cols))), 'n_sync_on', nnz(isfinite(P.NMDoseSync(cols))), ...
+    'cavh2_range', [min(P.NMCavH2(cols)), max(P.NMCavH2(cols))], 'cavwb_range', [min(P.NMCavWB(cols)), max(P.NMCavWB(cols))], ...
+    'parts', strtrim(res.B.text.parts));
+if isfield(P, 'NMDoseModel'), res.B.bubblebeat.decider_model = P.NMDoseModel; end
 res.B.ok = isequal(res.B.targets_run, 1:nT) && isequal(res.B.last_burst, res.B.expected_last) && ...
            isequal(res.B.stop_burst, res.B.expected_stop) && res.B.popup_vs_decider <= 1e-12 && res.B.stored_vs_python <= 1e-12;
 
