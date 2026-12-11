@@ -20,7 +20,7 @@ say: [`integration-spec.md`](../docs/newscopetool-integration/integration-spec.m
 **Status.** Written and checked on replayed sessions of Mice 1–8, in MATLAB R2026b on the author's Mac (base product
 only); the decider also run around the lab's own `ScopeTool_Decider.m` on made-up spectra; and **run inside the lab's own
 `NewScopeTool` controller on that Mac, with the scope, the AWGs and the motor emulated** (the trial, below). **Not run on
-the lab PC, not reviewed by the lab. The dose stop has never run on a live system or an animal.** Nothing in this folder
+the lab PC (no run there is planned: dropped 2026-12-11), not reviewed by the lab. The dose stop has never run on a live system or an animal.** Nothing in this folder
 edits the lab's code: the one-line hook is [`hook.patch`](hook.patch), for the lab to review, and the decider is a new
 file that the lab selects by name.
 
@@ -251,7 +251,7 @@ change to the copy. Result: [`results/online_dose/newscopetool_trial.json`](../r
 
 **What it cannot show:** the PicoScope and AWG drivers, a real FFT and real timing on Windows and the lab's MATLAB
 release, the lab's own settings (the trial's script is the lab's `ScriptTemplate_H3.m` with the training acquisition and a
-shorter cycle), a person looking at the window. The 30-second check above and a run on the lab PC cover those.
+shorter cycle), a person looking at the window. A run on the lab PC would show the first two (none is planned: dropped 2026-12-11); the 30-second check above reads the settings from one saved file; the window needs a person.
 
 **Things the trial turned up in the lab's code on R2026b** (not changed here; for the lab):
 `NewScopeToolStart` runs `warning off` for the session; `for a=1:size(X);` with a matrix argument is a vector colon
@@ -294,7 +294,7 @@ and quantiles equal to Python's at every burst of Mice 7 and 8), NaN bursts thro
 with it (globals unchanged, its terms line) and its hook time; Code Analyzer syntax errors. Python's side:
 `.venv/bin/python -m pytest tests -q` (195 tests with `FUS_TEST_MATLAB=1`).
 
-What this cannot show, and only a run on the lab PC can: the PicoScope and AWG drivers and a real FFT, the controller's
+What this cannot show, and only a run on the lab PC could (none is planned: dropped 2026-12-11): the PicoScope and AWG drivers and a real FFT, the controller's
 graphics load and timer behaviour on Windows, that a decider chosen by name survives the controller's own
 re-initialising (read, never run), the lab's MATLAB version and toolboxes, what the live acquisition is set to
 (`check_session_file` answers that from one saved file), and a person looking at the window. The lab's own decider has

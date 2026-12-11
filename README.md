@@ -89,14 +89,15 @@ The acoustic recordings were made with an **837 kHz** carrier (second harmonic a
 Current state, blockers and next steps: [`notes/current.md`](notes/current.md). Working
 conventions for anyone (or any agent) picking this up: [`AGENTS.md`](AGENTS.md).
 
-As of 2026-11-29:
+As of 2026-12-11:
 - **Acoustics:** feature extraction reproduces the lab's numbers; all 24 mice (4 sessions) are processed.
 - **Tissue:** 8 brains (Mice 1–8, all AAV9) are imaged, oriented by hand, measured with both pipelines and joined to dose (43 sections, 47 sonicated targets). The lab sent Mice 7–8 on 2026-11-29; whether any of Mice 9–24 will be stained is open.
 - **Region:** no brain-region effect once dose is accounted for; right anterior striatum (T1) reads below left (T4) at matched dose in 7/7 mice ([`results/histology/region/`](results/histology/region/README.md)).
 - **Burst models:** a pre-registered comparison on Mice 1–6 found that per-burst acoustic detail adds nothing to the cumulative second harmonic ([`burst_ml/`](burst_ml/README.md)).
 - **External test:** the frozen Mice 1–6 predictions were scored once on Mice 7–8, animals from a second surgery day. Dose predicts delivery in the new mice, the intervals are calibrated (12 of 12 targets inside the 90% intervals), and the burst-record null replicated. [`burst_ml/plan_external.md`](burst_ml/plan_external.md) holds the results and the deviations from the plan.
 - **Exploratory:** [`final_model/`](final_model/) (BubbleBeat, BubbleGPS) adds within-mouse acoustic and target-site terms to the dose model. It was built after the Mice 7–8 labels existed and is not pre-registered, so it is a candidate rather than a result.
-- **Plan:** analysis wraps up by 2026-11-30; from 2026-12-01 the work is the journal-style write-up.
+- **NewScopeTool readout:** a live dose and delivery readout for the lab's `NewScopeTool` controller ([`matlab/`](matlab/README.md), [`docs/newscopetool-integration/`](docs/newscopetool-integration/integration-spec.md)). Written and checked on this Mac, including a run of the lab's own controller with emulated devices; never run on the lab PC or an animal, and not reviewed by the lab. The lab-PC stage was dropped on 2026-12-11.
+- **Plan:** the project is wrapping up (from 2026-12-11). The analysis was to finish on 2026-11-30 and the journal-style write-up has run since 2026-12-01; what is left is closing the open items and finishing the report, as [`notes/current.md`](notes/current.md) lists. No new stage is planned.
 - **Still open:** which cross-animal delivery measure to use, a hand count to validate pipeline B, review verdicts and exclusion reasons for Mice 7–8, and the section order and depth.
 
 The limiting factor is still tissue.

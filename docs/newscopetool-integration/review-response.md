@@ -95,7 +95,7 @@ The lab's code, seen on MATLAB R2026b, **not changed** (listed for the lab, whic
 
 ## What is still open
 
-Only the lab, or a person, can close these: Stage 3 on the lab PC; the lab's review and sign-off of the hook and the decider; a person looking at the Stage 1 and the pop-up windows; rule A3 (waits on the lab's answer about presses); `check_session_file` on one real file; and the lab's MATLAB release. The trial used emulated devices on R2026b, with training's acquisition and a shorter cycle than the lab's, and one recorded session's spectra. It shows our files work inside the lab's own control flow. It does not show the drivers, a real FFT, Windows, or the lab's settings.
+Only the lab, or a person, can close these. A run on the lab PC was dropped on 2026-12-11 (the lab cannot be reached for it), so it stays undone. Open: the lab's review and sign-off of the hook and the decider; a person looking at the Stage 1 and the pop-up windows; rule A3 (waits on the lab's answer about presses); `check_session_file` on one real file; and the lab's MATLAB release. The trial used emulated devices on R2026b, with training's acquisition and a shorter cycle than the lab's, and one recorded session's spectra. It shows our files work inside the lab's own control flow. It does not show the drivers, a real FFT, Windows, or the lab's settings.
 
 ## Questions for the lab
 

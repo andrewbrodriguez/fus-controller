@@ -29,6 +29,6 @@
 
 ## 3. Readiness & Next Step
 
-Everything testable off the lab PC is done and verified. The remaining open items belong to a human / the lab Windows rig:
+Everything testable off the lab PC is done and verified. A run on the lab PC was dropped on 2026-12-11 (the lab cannot be reached for it), so what needs that rig stays undone. The remaining open items belong to a human / the lab:
 - Visual check of the Stage 1 and MATLAB pop-up windows (especially the new `H.ref` dropdown and `listbox` layout).
 - Running the 5 lab handoff checks from [`review-response.md`](review-response.md#questions-for-the-lab): one-target vs. multi-target presses, `5 MHz` vs. `6.25 MHz` Controller Script, lab PC MATLAB version (`ver`), whether to add `parameters.NMDoseF0 = AWG.AWG1.Frequency;`, and running `check_session_file` on one real saved session file.

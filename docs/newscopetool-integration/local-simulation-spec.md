@@ -1,8 +1,8 @@
 # Local Simulation & Replay Spec — NewScopeTool Delivery Readout
 
-> **Status:** v5, 2026-12-10. Stages 0–2b are built and were run on this Mac (§8 gives each result), including the decider `ScopeTool_Decider_Dose.m`, on made-up spectra the lab's own decider, and, in Stage 2b, the lab's own controller with an emulated scope, AWGs and motor. Stage 3 and a person's look at the Stage 1 window are open. [integration-spec.md](integration-spec.md) §11 lists what changed from v1 to v3, in v4 and in v5.
+> **Status:** v6, 2026-12-11. Stages 0–2b are built and were run on this Mac (§8 gives each result), including the decider `ScopeTool_Decider_Dose.m`, on made-up spectra the lab's own decider, and, in Stage 2b, the lab's own controller with an emulated scope, AWGs and motor. A person's look at the Stage 1 window is open. The lab-PC stage (Stage 3 up to v5) was dropped on 2026-12-11 (§7). [integration-spec.md](integration-spec.md) §11 lists what changed, version by version.
 > **Companion:** [integration-spec.md](integration-spec.md): dose definition (§2), models and export (§3), hazards (§6).
-> **Goal:** check the delivery readout (the read-only pop-up, and the same numbers inside the controller's decider) **without ultrasound hardware**, in five steps: **Stage 0** the dose definition, on this Mac, no MATLAB; **Stage 1** a replay GUI on this Mac (Python); **Stage 2** the production MATLAB code against replayed sessions (MATLAB R2026b is installed on this Mac); **Stage 2b** the lab's own controller on this Mac with the devices emulated; **Stage 3** on the lab PC.
+> **Goal:** check the delivery readout (the read-only pop-up, and the same numbers inside the controller's decider) **without ultrasound hardware**, in four steps: **Stage 0** the dose definition, on this Mac, no MATLAB; **Stage 1** a replay GUI on this Mac (Python); **Stage 2** the production MATLAB code against replayed sessions (MATLAB R2026b is installed on this Mac); **Stage 2b** the lab's own controller on this Mac with the devices emulated. There is no step on the lab PC (§7).
 
 ---
 
@@ -12,7 +12,7 @@
 
 1. **Random noise, not bubbles.** `MyniScopeReadFFT.m` fills each spectrum with `rand(1, ffN)` (lines 56–57): no harmonic ramp, no plateau, no wideband events.
 2. **Windows plumbing.** The folder ships `.mexw64` binaries, `NewScopeToolStart.m` hard-codes `H:\waveforms`, and simulate mode is chosen by `getenv('COMPUTERNAME')` (the `PHS011269` case, Nathan's machine).
-3. **A different machine.** The lab PC is Windows. This Mac has `.venv/bin/python` (`PyQt6`, `matplotlib` 3.11, `scipy` 1.18, `fus.archive`) and MATLAB R2026b (base product; `matlab -batch` works), so Stages 0–2 run here and only Stage 3 needs the lab.
+3. **A different machine.** The lab PC is Windows. This Mac has `.venv/bin/python` (`PyQt6`, `matplotlib` 3.11, `scipy` 1.18, `fus.archive`) and MATLAB R2026b (base product; `matlab -batch` works), so Stages 0–2b run here, and nothing was run on the lab PC.
 
 The simulator replays **the recordings the models were fit on**, read straight out of `data/acoustic/US_Data.zip` through `fus.archive` (the zip is the only copy: never unpack it, per `AGENTS.md`).
 
@@ -152,21 +152,17 @@ It shows that our files work inside the lab's own control flow, that per-target 
 
 ---
 
-## 7. Stage 3 — `NewScopeTool` simulate mode on the lab PC
+## 7. What was not run: the lab PC
 
-0. **First, on the lab PC, with any session file a real run saved:** `check_session_file('<file>')` (30 seconds; [`matlab/README.md`](../../matlab/README.md)). Its verdict says whether the acquisition is training's, the spectra linear and the settings pass the guard. Also `ver`, to see the MATLAB release and toolboxes (integration-spec A20).
-1. Put the eleven files into `NewScopeTool/`: `DeliveryPredictorTool.m`, `ScopeTool_Decider_Dose.m`, `dose_update.m`, `predict_delivery_core.m`, `bubble_update.m`, `predict_bubble_core.m`, `delivery_guard.m`, `delivery_text.m`, `load_delivery_models.m`, `delivery_models.json` and `check_session_file.m` (`scripts/install_newscopetool_readout.py` copies them and applies the hook; it has been run on scratch copies and the Stage 2b copy only, and the lab may copy by hand instead).
-2. The lab reviews and applies `matlab/hook.patch`, the one line from [integration-spec §1](integration-spec.md#1-how-newscopetool-runs-a-burst-and-where-the-hook-goes).
-3. Start `NewScopeToolStart` in simulate mode. That mode is keyed to the computer name (`PHS011269`), so the lab adds a case for its PC or the run is on that machine. (In the copy we have, `Devices/niscope simulate/` lacks `MyniScopeReadFFTnew.m`, which the controller calls, so simulate mode may not acquire there; Stage 2b's emulated read is one way around it.)
-4. **Run 1, the lab's decider and the pop-up.** A 6-target mock sonication, 120 bursts per target. Simulate-mode spectra are random noise, so this stage tests **wiring, timing and crash safety, not numbers**, except one: normalised ratios sit near 1, the dose stays near (5 + 120) / 10⁴ ≈ 0.012, and the settings guard or the range guard must fire and no number is shown. (The template's carrier and bin width, 0.2743 MHz and 33.3 Hz, are not the models' 837 kHz and 19.07 Hz, so with those settings it is the settings guard that should fire.)
-5. **Run 2, our decider.** In the Controller Script, after the `ScopeToolController` line, set `parameters.CONTROLLERNAME = 'ScopeTool_Decider_Dose';` (and `parameters.NMDoseF0 = AWG.AWG1.Frequency;` in a two-AWG script) and call `ScopeTool_Decider_Dose;` once (the warm-up; [`matlab/README.md`](../../matlab/README.md)). Repeat the run and compare it with run 1: the same voltages, the `NMDose*` fields saved with the session, the console line every 10th burst, time per burst, tick spacing, no extra dropped ticks, and a SONICATE that follows a change in the number of targets still using our decider (integration-spec §1, A13).
-6. **Run 3, the dose stop, only if the lab agrees to try it.** Exercising `parameters.NMmaxDose` in simulate mode needs a session the settings guard accepts, because the stop is not applied while the guard fails: a carrier of 837 kHz and 19.07 Hz bins, as the recordings have, which the lab says whether simulate mode can be set to. A limit just below the mock sessions' dose then ends each target at its first burst at or above it, with 0 V, and the controller must go on to the next target the way it does after its own `NMmaxHsum` rule (integration-spec §9, A15; Stage 2b showed this with emulated devices).
+A run of `NewScopeTool`'s simulate mode on the lab's Windows PC was planned here as Stage 3 (v1 to v5). It was dropped on 2026-12-11, because the lab cannot be reached for it. The readout has therefore never run with the real PicoScope and AWG drivers, a real FFT, Windows, or the lab's MATLAB release and acquisition settings, and the opt-in dose stop has never run on a live system or an animal. [integration-spec.md](integration-spec.md) §6 and §9 say, hazard by hazard and assumption by assumption, what that leaves unchecked.
+
+For anyone who does take it to the lab PC, the tools are here: `scripts/install_newscopetool_readout.py` (`--check` reports what is in place, `--apply` copies the eleven files and inserts the hook, `--revert` takes them out), [`matlab/hook.patch`](../../matlab/hook.patch) (the one line, for the lab to review), `matlab/check_session_file.m` (30 seconds on one saved session: whether the acquisition is training's, the spectra are linear and the settings pass the guard), and the two lines that select the decider, in [`matlab/README.md`](../../matlab/README.md). The old run list is in git: `git show c40bb90:docs/newscopetool-integration/local-simulation-spec.md`, §7.
 
 ---
 
-## 8. Acceptance checklist (before any live animal)
+## 8. Acceptance checklist (what was run, all on this Mac)
 
-Results are from 2026-12-09 and 2026-12-10, on this Mac, and come from the files named. A row marked **open** has not been done.
+Results are from 2026-12-09 and 2026-12-10, on this Mac, and come from the files named. A row marked **open** has not been done. The lab-PC rows this table had up to v5 were dropped on 2026-12-11 (§7). Passing every row here does not clear the readout for an animal: it has not run on the lab PC and the lab has not reviewed it.
 
 | Stage | Test | Pass criterion | Result |
 |---|---|---|---|
@@ -205,7 +201,3 @@ Results are from 2026-12-09 and 2026-12-10, on this Mac, and come from the files
 | **2b** | C: the target list cut to four, the controller initialises again, one press (`scripts/newscopetool_trial.py`) | as above | see the committed `newscopetool_trial.json`: the line below gives its numbers |
 | **2b** | the session file SaveAll wrote, through `check_session_file` | "spectra and settings as in training" | **pass**, 2e-16 (the controller's screenshot `print` after the save fails on R2026b: a lab-code issue) |
 | **2b** | pop-up `Update` time inside the controller's timer, window open, no burst dropped | maximum ≤ 5% of the lab's 1 s `Cycle` (the trial's `Cycle` was 0.05 s) | **pass**: median 0.14 ms, maximum 11 ms = 1.1% of 1 s in the committed run (maxima 11 to 39 ms over four runs, up to 3.9% of 1 s); 565 of 565 bursts served |
-| **3** | run 0: `check_session_file` on one session file saved on the lab PC; `ver` | "spectra and settings as in training"; a release with `jsondecode` | **open** |
-| **3** | run 1 (§7): 6-target mock run, the lab's decider and the pop-up | hook time max and 99.9th percentile ≤ 5% of `Cycle`; bursts fired per target and tick spacing identical to a run without the hook; no errors on close; a corrupted `delivery_models.json` disables the tool and the sonication is unaffected; a guard fires and no number is shown | **open** |
-| **3** | run 2: the same with `ScopeTool_Decider_Dose` selected | same voltages as run 1; `NMDose*` saved; no extra dropped ticks; the decider survives a re-initialise or the pop-up says it did not | **open** |
-| **3** | run 3: the dose stop (lab's decision) | the target ends at the first burst at or above the limit, the controller moves on as after `NMmaxHsum` | **open** |

@@ -39,7 +39,7 @@ function out = sim_replay_newscopetool(mouse, varargin)
 %
 %   out: per-target doses, errors against the Python answers stored in the replay file, `globals_ok`, `hook_errors`,
 %   hook times (`t_hook`, `t_max_pct_cycle`, `t_p999_pct_cycle`), and the window checks.
-%   Replay files come from scripts/export_replay_mat.py. This is the harness the lab's Stage 3 run replaces with the real controller.
+%   Replay files come from scripts/export_replay_mat.py. This harness stands in for the real controller; scripts/newscopetool_trial.py runs the lab's own controller with emulated devices.
 
 opt = struct('OpenWindow', false, 'Visible', 'off', 'UseTimer', false, 'Period', 0.005, 'UpdateEvery', 1, ...
              'CloseAt', [], 'ReopenAt', [], 'Verify', true, 'Model', 'M3a', 'Reference', 0, 'File', '', ...
