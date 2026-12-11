@@ -65,7 +65,7 @@ What the review did not know, and the work turned up:
 ## 3. Additions
 
 - **3.1–3.4** (reference menu, scrolling table, export folder, stop tag) are in `DeliveryPredictorTool.m`. I have not seen the window; agents here cannot see figures, and the Stage 1 "a person looks at it" item stays open.
-- **3.5** is `check_session_file.m` (above); it is installed with the other files (nine at the time; eleven since BubbleBeat's two were added).
+- **3.5** is `check_session_file.m` (above); it is installed with the other files (nine at the time; eleven since BubbleBeat's two were added; twelve since the training-row export, 2026-12-11).
 - **3.6, an 8-mouse export, is not done.** The frozen Mice 1–6 fit is what the Mice 7–8 test scored, and a refit on all eight has no test of its own (`notes/current.md`, Open 0). Offering it needs the lab's wish to use the tool prospectively on Mice 9 onward and a decision on how it is versioned and labelled; it is a modelling decision, not an implementation one.
 - **3.7** agreed at the time. Later on 2026-12-10 the project reversed it: BubbleBeat is now the default, as a causal refit on Mice 1–8 that is still exploratory (integration-spec v6 §4, `final_model/live.py`). M3a and M2 stay on the dropdown with their tables unchanged. That BubbleBeat refit is not the 3.6 export: 3.6 is about M3a and M2 refit on eight mice, which is still not done.
 

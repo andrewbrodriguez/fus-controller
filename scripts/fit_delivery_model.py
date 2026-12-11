@@ -2,7 +2,8 @@
 
     .venv/bin/python scripts/fit_delivery_model.py --table my_targets.csv --base matlab/delivery_models.json --out new_models.json
 
-Needs only numpy, scipy and pandas and the files in this repository: no acoustic zip, no histology. ``--table`` is a CSV with
+Needs only numpy, scipy and pandas and the files in this repository (nothing to install: it finds ``final_model/`` and
+``src/fus/`` itself): no acoustic zip, no histology. ``--table`` is a CSV with
 one row per target that has a measured delivery (columns and meaning: ``final_model/retrain.py``; the 47 targets the shipped
 model was fit on are ``data/delivery_training_targets.csv``, so a lab's own targets are appended to that file).
 ``matlab/export_training_rows.m`` writes each saved session's dose and features in the columns the table wants; the cell
@@ -42,8 +43,9 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))  # final_model is a top-level package of the repo, not an installed one
+for _p in (ROOT, ROOT / "src"):     # final_model is a top-level package of the repo; fus lives in src/ and need not be installed
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 from final_model import retrain  # noqa: E402
 from fus.modelfile import ModelFileError, dump, require_valid  # noqa: E402
@@ -123,7 +125,7 @@ def refit(table: Path, base_path: Path, *, replicates: int, seed: int, n_nominal
             return [s for s in fresh if s] + [note]
         return retrain.carried_limits(base_limits, fresh, note)
 
-    say(f"table: {len(t)} targets, {retrain.mice_text(mice)}; fitting (the leave-one-mouse-out record takes about a minute)...")
+    say(f"table: {len(t)} targets, {retrain.mice_text(mice)}; fitting (about 4 minutes at the default settings, under half a minute with --replicates 400 --no-seed-check)...")
     d = retrain.training_frame(t)
     rec = retrain.loao_record(d)
     src = {"table": table.name, "table_sha256": _sha(table), "n_targets": int(len(t)), "mice": mice, "base_sha256": base_sha}

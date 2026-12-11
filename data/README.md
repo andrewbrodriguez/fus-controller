@@ -16,6 +16,13 @@ data/
 ├── section_quality.csv           tracked — hand ranking of each mouse's sections by quality
 │                                 (rank 1 = best) with notes, from scripts/rank_sections.py.
 │                                 A record only: exclusions live in section_orientation.csv
+├── delivery_training_targets.csv tracked — the 47 labelled targets of Mice 1-8 that BubbleBeat (the
+│                                 NewScopeTool readout's default model) is fit on: mouse, target, order,
+│                                 dose, GFP+ and total cell counts, and its three causal features.
+│                                 Written by scripts/export_delivery_training_table.py (needs the
+│                                 project's results); read by final_model/retrain.py, so that a lab can
+│                                 append its own rows and refit (scripts/fit_delivery_model.py,
+│                                 docs/newscopetool-integration/model-file.md). Floats are %.17g
 ├── acoustic/                     git-ignored
 │   └── US_Data.zip               all 4 sessions as received from Dropbox (48.6 GB, stored, not
 │                                 compressed). The ONLY copy: never unpack it; read it with

@@ -36,13 +36,15 @@ file that the lab selects by name.
 | `predict_bubble_core.m` | `out = predict_bubble_core(models, 'BubbleBeat', dose, F.shift(j), F.in_range(j))`: η = β₀ + β₁·log(dose) + level + sync, looked up in the model's η table; its own dose range; `out_of_range` outside the features it was fit on |
 | `delivery_guard.m` | `probs = delivery_guard(models, parameters, engine)`: why the models do not apply to this session (carrier, bin width, baseline bursts, interleaving). Shared |
 | `delivery_text.m` | the readout's words: the number format, the band text, the "no number" reasons. Shared |
-| `load_delivery_models.m` | reads and validates `delivery_models.json` (version, quantile order, SHA-256). Shared |
-| `delivery_models.json` | the predictive-quantile tables, the range and settings it was fit on, the test record. Written by `scripts/export_delivery_models.py`; its SHA-256 is shown in the window and stored with the session |
+| `load_delivery_models.m` | reads `delivery_models.json` and refuses a file that breaks any rule in [`model-file.md`](../docs/newscopetool-integration/model-file.md) (schema 2, shapes, quantile order, a feature set it implements), with a message that names the cause; returns its SHA-256. Shared. `[m, msg, sha] = load_delivery_models('<file>')` checks a file by itself |
+| `delivery_models.json` | **the model, frozen**: the predictive-quantile tables, the coefficients, the range and settings it was fit on, the test record, the limits text. No `.m` file holds a model number. Written by `scripts/export_delivery_models.py` (this project's) or `scripts/fit_delivery_model.py` (a retrain: [below](#retraining-the-model)); its SHA-256 is shown in the window and stored with the session |
+| `export_training_rows.m` | **for a retrain:** `T = export_training_rows('<session>.mat', 'Mouse', 11, 'CSV', 'rows.csv')` writes one row per target, the dose and BubbleBeat's features as the readout showed them at its last burst, in the columns the fit reads. Read-only |
 | `hook.patch` | the single added line for `ScopeToolController.m` |
 | `sim_replay_newscopetool.m` | harness: declares the controller's globals, builds `parameters` the way the controller does, replays a saved session burst by burst through the hook, and optionally through a decider the way the controller calls it |
 | `check_session_file.m` | **for the lab PC:** `check_session_file('<a session file NewScopeTool saved>')` says whether the readout's numbers can be trusted on it (acquisition settings against training's, linear amplitude spectra, the stored doses recomputed from the file); see "Check one saved session" below. Installed with the others |
 | `verify_parity.m` | MATLAB vs the Python engine on all 49 recordings of Mice 1–8, both models |
 | `check_real_decider.m` | runs the lab's own `ScopeTool_Decider.m`, plain and under ours, on made-up spectra; skipped when the lab's folder is not next to the project |
+| `check_drop_in.m` | **a test of ours, not installed:** copies the installed files into a scratch folder with a given models file as `delivery_models.json`, replays Mouse 7 through the decider and the pop-up from there, and says whether the file works dropped in |
 | `check_baselines.m` | per-target baselines over several SONICATE presses, a re-run, and mid-session recovery (called by `run_checks`) |
 | `check_bubblebeat.m` | BubbleBeat's features and lookup against Python's at every burst of Mice 1–8, that a burst's features need nothing after it, and its settings check (called by `run_checks`) |
 | `run_checks.m` | every check below in one call |
@@ -75,9 +77,9 @@ On the lab's copy, after the lab has reviewed [`hook.patch`](hook.patch) (the in
 .venv/bin/python scripts/install_newscopetool_readout.py --target <path to NewScopeTool> --revert
 ```
 
-Or copy the eleven files the installer lists (`DeliveryPredictorTool.m`, `ScopeTool_Decider_Dose.m`, `dose_update.m`,
+Or copy the twelve files the installer lists (`DeliveryPredictorTool.m`, `ScopeTool_Decider_Dose.m`, `dose_update.m`,
 `predict_delivery_core.m`, `bubble_update.m`, `predict_bubble_core.m`, `delivery_guard.m`, `delivery_text.m`,
-`load_delivery_models.m`, `delivery_models.json`, `check_session_file.m`) next to the controller and apply `hook.patch` by hand. The installer selects no decider: that is
+`load_delivery_models.m`, `delivery_models.json`, `check_session_file.m`, `export_training_rows.m`) next to the controller and apply `hook.patch` by hand. The installer selects no decider: that is
 the lines in a Controller Script below.
 
 **MATLAB version.** The models file is read with `jsondecode` (R2016b or later). On an older MATLAB the readout says so
@@ -225,6 +227,33 @@ differs from the training one`; `NOT a linear amplitude spectrum`; `the stored d
 returns the same report as a struct. A file that holds only one location's bursts (a save from a single target) is
 recognised and said so.
 
+## Retraining the model
+
+The model is data. Every number a model decides is in `delivery_models.json`; the `.m` files hold none. So a retrained model
+is **dropped in**: put the new file next to the `.m` files as `delivery_models.json` (keep the old one under another name) and
+start the readout. The console prints `Dose readout ready: models <date> (sha256 <12 characters>)`, the window shows the same
+characters, and the decider stores the full SHA-256 with every session. A file the loader finds wrong is refused whole, with the
+cause, and the window shows nothing; the sonication is unaffected. A file may hold any of BubbleBeat, M3a and M2; the first is
+the default.
+
+To refit BubbleBeat from the lab's own sessions and histology (the whole procedure, the columns, what a refit keeps and what it
+cannot do: [`model-file.md`](../docs/newscopetool-integration/model-file.md)):
+
+```matlab
+T = export_training_rows('<a session file>.mat', 'Mouse', 11, 'CSV', 'rows_mouse11.csv');   % per target: dose, level and sync features
+```
+
+```bash
+# add k and n (GFP+ cells, cells counted) to those rows, drop the ones marked valid = 0, append them to a copy of
+# data/delivery_training_targets.csv (the 47 targets the shipped model was fit on), then:
+python scripts/fit_delivery_model.py --table my_table.csv --base matlab/delivery_models.json --out new_models.json
+```
+
+It needs numpy, scipy and pandas and nothing else of this project's: no acoustic zip, no histology. It checks the table, refits
+BubbleBeat, carries M3a, M2 and the dose definition over from `--base`, checks the new file against the loader's rules and,
+where MATLAB is found, with `load_delivery_models` itself, and prints the leave-one-mouse-out record, the model's only test.
+The feature definition (`feature_set`: `bubble_update.m` and its constants) is not refit: a different one is new MATLAB code.
+
 ## The trial: the lab's controller on this Mac, devices emulated
 
 ```bash
@@ -246,8 +275,9 @@ change to the copy. Result: [`results/online_dose/newscopetool_trial.json`](../r
   burst at or above the limit, and after each the controller went on to the next target; targets 2, 4 and 6 ran to burst
   52. So `status = 4` ends the target, not the press. Stored doses against Python's: 5e-16.
 - **SaveAll** wrote the session file, and `check_session_file` on it says "spectra and settings as in training".
-- No burst was dropped (565 served = 312 + 253 expected); the pop-up's `Update` took a median 0.14 ms and at most 11 ms in the committed
-  run (maxima of 11 to 39 ms over the four runs made; window open, headless, `Cycle` 0.05 s, so 4% of the lab's 1 s at worst).
+- No burst was dropped (1,051 served = 55 zero-volt + 996 sonicating, none beyond what was armed); the pop-up's `Update` took a
+  median 0.14 ms and at most 25 ms in the committed run (maxima of 13, 22 and 25 ms in the last three committed runs; window
+  open, headless, `Cycle` 0.05 s, so 2.5% of the lab's 1 s at worst).
 
 **What it cannot show:** the PicoScope and AWG drivers, a real FFT and real timing on Windows and the lab's MATLAB
 release, the lab's own settings (the trial's script is the lab's `ScriptTemplate_H3.m` with the training acquisition and a
@@ -267,7 +297,7 @@ cannot acquire anywhere else; each saved file of 6 × 52 bursts is about 223 MB.
 
 ```bash
 .venv/bin/python scripts/export_replay_mat.py          # once: matlab/replay_data/*.mat (reads the zip; git-ignored)
-/Applications/MATLAB_R2026b.app/bin/matlab -batch "cd matlab; run_checks"     # about 20 s
+/Applications/MATLAB_R2026b.app/bin/matlab -batch "cd matlab; run_checks"     # about 30 s
 ```
 
 `run_checks` writes [`results/online_dose/matlab_checks.json`](../results/online_dose/matlab_checks.json) (every
@@ -278,7 +308,7 @@ check, the models file's SHA-256) and `matlab_parity_out.csv`, and raises an err
 `check_real_decider.m` is part of `run_checks`; it needs the lab's `NewScopeTool/` folder next to the project and is skipped
 without it.
 
-The 48 checks cover: dose and quantiles equal Python's on 49 recordings of Mice 1–8 (to 1e-9); `parameters`, `niscope`,
+The 51 checks cover: dose and quantiles equal Python's on 49 recordings of Mice 1–8 (to 1e-9); `parameters`, `niscope`,
 `AWG` and `graphics` identical (`isequaln`) before and after every call over full replays with the window open; `gcf`/`gca`
 unchanged; a hook called only every 7th burst; the window closed at burst 300 and reopened at 500; a replay driven by a
 `BusyMode 'drop'` timer; NaN bursts, dropped bursts and a wrong carrier; a corrupted and an inconsistent models file;
@@ -291,8 +321,12 @@ on made-up spectra; the switch-off message with every warning off; per-target ba
 no records and a file with the lab's 6.25 MHz settings; for BubbleBeat, features and quantiles equal to Python's at
 every burst of Mice 1–8 (`check_bubblebeat.m`), the decider with it as the default (same voltage, its stored terms, states
 and quantiles equal to Python's at every burst of Mice 7 and 8), NaN bursts through the decider and the pop-up, the pop-up
-with it (globals unchanged, its terms line) and its hook time; Code Analyzer syntax errors. Python's side:
-`.venv/bin/python -m pytest tests -q` (195 tests with `FUS_TEST_MATLAB=1`).
+with it (globals unchanged, its terms line) and its hook time; for a retrain, `export_training_rows` on saved Mice 7–8
+sessions (the readout's dose and the training table's features), the loader's refusals with the cause named, and a models
+file without M3a dropped in next to scratch copies of the readout's files (`check_drop_in.m`); Code Analyzer syntax errors.
+Python's side: `.venv/bin/python -m pytest tests -q` (274 tests; 5 of them run MATLAB and need `FUS_TEST_MATLAB=1`, among them
+the loader's verdict on 45 model files against Python's validator, a saved session exported in MATLAB and refit in Python,
+and a retrained file dropped in).
 
 What this cannot show, and only a run on the lab PC could (none is planned: dropped 2026-12-11): the PicoScope and AWG drivers and a real FFT, the controller's
 graphics load and timer behaviour on Windows, that a decider chosen by name survives the controller's own

@@ -266,6 +266,37 @@ HAVE_REPLAY = (MAT / "replay_data").exists() and len(list((MAT / "replay_data").
 
 
 @pytest.mark.skipif(not (RUN and _matlab() and HAVE_REPLAY), reason="set FUS_TEST_MATLAB=1 (needs MATLAB and matlab/replay_data/)")
+def test_a_session_exported_in_matlab_feeds_the_fit_as_the_lab_would_use_it(table, tmp_path):
+    """The whole path across the language boundary: a saved session -> export_training_rows -> labels added by hand -> appended to
+    the committed table -> checked, fit, and valid. Mouse 7 stands in for the lab's animal (id 11), its histology counts for the lab's."""
+    session, rows = tmp_path / "session.mat", tmp_path / "rows_mouse11.csv"
+    script = (f"cd('{MAT.as_posix()}'); o = sim_replay_newscopetool(7, 'Decider', 'dose', 'Hook', false, 'ReturnParameters', true, 'Model', ''); "
+              "curparameters = o.parameters_final; curposx = struct(); MFtext = ''; "
+              "curniscope = struct('Scope', 'PicoScope3403Dn', 'SampleRate', 5e6, 'NumSamples', 150000, 'ffttype', 2, 'fftaddwindow', 1); "
+              f"save('{session.as_posix()}', 'curparameters', 'curposx', 'curniscope', 'MFtext'); "
+              f"export_training_rows('{session.as_posix()}', 'Mouse', 11, 'CSV', '{rows.as_posix()}', 'Quiet', true);")
+    r = subprocess.run([_matlab(), "-batch", script], capture_output=True, text=True, timeout=600)
+    assert rows.exists(), r.stdout[-2000:] + r.stderr[-800:]
+    ex = pd.read_csv(rows)
+    assert list(ex.columns)[:9] == list(retrain.TABLE_COLUMNS) and len(ex) == 6
+    assert (ex["valid"] == 1).all() and (ex["mouse"] == 11).all() and ex[["k", "n"]].isna().all().all()
+    # the labels the lab adds by hand: here Mouse 7's own counts
+    lab = table[table["mouse"] == 7].set_index("target")
+    ex["k"], ex["n"] = ex["target"].map(lab["k"]), ex["target"].map(lab["n"])
+    # without the labels the table is refused, naming the column
+    with pytest.raises(TableError, match="k: 6 value"):
+        retrain.check_table(pd.concat([table, ex.assign(k=np.nan, n=np.nan)], ignore_index=True))
+    mine = tmp_path / "my_table.csv"
+    pd.concat([table, ex], ignore_index=True).to_csv(mine, index=False)          # the committed rows have no `valid` column: blank
+    t = retrain.read_table(mine)
+    assert len(t) == 53 and sorted(t["mouse"].unique()) == list(range(1, 9)) + [11]
+    new, _ = fit_cli.refit(mine, SHIPPED, replicates=50, seed=fit_cli.DEFAULT_SEED, n_nominal=None, seed_check=False, quiet=True)
+    e = new["models"]["BubbleBeat"]
+    assert validate(new) == [] and e["record"]["n_targets"] == 53 and 11 in e["fit"]["mice"]
+    assert e["features"]["mu_u"] == json.loads(SHIPPED.read_text())["models"]["BubbleBeat"]["features"]["mu_u"]
+
+
+@pytest.mark.skipif(not (RUN and _matlab() and HAVE_REPLAY), reason="set FUS_TEST_MATLAB=1 (needs MATLAB and matlab/replay_data/)")
 def test_a_retrained_file_dropped_in_runs_the_decider_and_the_window_in_matlab(refit, tmp_path):
     new, _ = refit
     f = tmp_path / "retrained.json"
