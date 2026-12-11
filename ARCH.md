@@ -8,17 +8,18 @@
 ## Project Title
 Machine Learning Based Acoustic Feedback Controller for FUS-BBB Mediated AAV Delivery
 
-## Status — 2026-12-11: wrapping up
+## Status — 2026-12-11: complete, handed off
 
-The project is being wrapped up: no new stage, experiment or model is planned, and the work is closing the open items and
-finishing the report (due by the end of Reading Period). What is left, in order: [`notes/current.md`](notes/current.md).
+The project is finished: no new stage, experiment or model is planned. Where to start: the root [`README.md`](README.md)
+("Start here"), then [`notes/current.md`](notes/current.md) for the final state and what was left open, and
+[`AGENTS.md`](AGENTS.md) for every command.
 
 | Phase | Plan | Actual |
 |---|---|---|
 | 1 — Preparation & data (wk 1–4) | Import, filter, feature extraction | **Done.** The lab's MATLAB extraction is ported to Python and reproduces its numbers on all 138 targets of mice 2–24 |
 | 2 — Experimental (wk 5–8) | In vivo work, sectioning, staining, microscopy | **Done for what was imaged.** Eight brains (Mice 1–8) oriented by hand and measured two ways, pixel coverage (A) and GFP+ neuron fraction (B): 43 sections, 47 sonicated targets. B has no hand count yet |
 | 3 — Integration & ML (wk 9–12) | Align ground truth to acoustics, fit a model | **Done on Mice 1–8.** Dose and delivery joined per target (pooled r +0.62 over 48 targets, positive within all eight mice); pre-registered burst models, with the burst-level null replicated on Mice 7–8; exploratory BubbleBeat/BubbleGPS. A live readout for the lab's `NewScopeTool` was built and checked on this Mac; its lab-PC stage was dropped on 2026-12-11 |
-| 4 — Report (wk 13) | Draft manuscript | **In progress** (`docs/manuscript/`) |
+| 4 — Report (wk 13) | Draft manuscript | **Drafted** (`docs/manuscript/`; one paragraph quotes older test and check counts, see `notes/current.md`) |
 
 The status below, from 2026-09-30, is kept for the record.
 

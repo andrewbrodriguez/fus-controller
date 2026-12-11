@@ -4,8 +4,8 @@ Mapping acoustic emissions recorded during focused-ultrasound BBB opening to how
 actually reached the tissue. Background and study design: [README.md](README.md). Charter and
 weekly plan: [ARCH.md](ARCH.md).
 
-**Read [`notes/current.md`](notes/current.md) first** — it is the moment-in-time state: what
-works, what is blocked, what to do next.
+**The project is complete and handed off (2026-12-11).** **Read [`notes/current.md`](notes/current.md) first** — it is the
+final state: what works, what is not verified, what was left open. The root [README.md](README.md) has a "Start here" section.
 
 ## Environment
 
@@ -78,6 +78,7 @@ Jupyter kernel: **Python 3.12 (fus-research .venv)**.
 .venv/bin/python scripts/sim_delivery_popup.py --mouse 7   # Stage 1 replay GUI (PyQt6; GUI, run it yourself); --headless --mouse 7 --dump-csv out.csv needs no display
 /Applications/MATLAB_R2026b.app/bin/matlab -batch "cd matlab; run_checks"   # Stage 2, 51 checks: parity, globals untouched, close/reopen, timing, the decider ScopeTool_Decider_Dose (stop rule, faults), the lab's own decider on made-up spectra, per-target baselines, the saved-session check, BubbleBeat, the retrain path (training-row export, loader refusals, a models file without M3a dropped in) (~30 s); rewrites results/online_dose/matlab_* (timings move a little each run)
 .venv/bin/python scripts/install_newscopetool_readout.py --scratch --apply   # the one-line hook + the twelve files (decider included, selected by nothing) into a throwaway copy; matlab/hook.patch is the same change for the lab to review
+.venv/bin/python scripts/demo_lab_controller.py --readout --targets 6 --cycle 0.25   # to WATCH it: the lab's real controller GUI in MATLAB's desktop on emulated devices (omit --readout for the lab's code as it is; --models FILE drops in another models file; docs/newscopetool-integration/README.md)
 .venv/bin/python scripts/newscopetool_trial.py      # Stage 2b: the lab's own controller run on a scratch copy with emulated scope/AWG/motor, readout installed (~1.5 min; needs export_replay_mat.py once); writes results/online_dose/newscopetool_trial.json
 
 .venv/bin/python scripts/mouse01_example_figure.py

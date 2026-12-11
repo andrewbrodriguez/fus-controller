@@ -1,12 +1,15 @@
-# Where the project is — updated 2026-12-11: wrapping up (the NewScopeTool section is as of 12/10 and 12/11; everything else is as of 2026-11-29)
+# Where the project is — handoff state, 2026-12-11 (the NewScopeTool section is as of 12/11; everything else is as of 2026-11-29)
 
-Week ~11 of 13. This file is the moment-in-time picture; the durable method write-ups are in
-`docs/`.
+The project is complete and handed off as of 2026-12-11. This file is the moment-in-time picture; the durable method
+write-ups are in `docs/`. New here? Read the root `README.md` ("Start here") first, ideally with a coding agent.
 
-## Wrapping up (from 2026-12-11)
+## Handoff (2026-12-11)
 
-The project is being wrapped up. No new stage, experiment or model is planned: what is left is closing the open items
-below and finishing the report (due by the end of Reading Period, `ARCH.md`).
+The project is finished. No new stage, experiment or model is planned. What exists: the acoustic extraction (all 24 mice), the
+tissue measurement and dose–delivery analysis (Mice 1–8, two pipelines), the pre-registered burst models and their external
+test (Mice 7–8), the exploratory BubbleBeat/BubbleGPS models, the NewScopeTool readout with a retrainable model file, and the
+manuscript draft (`docs/manuscript/`). What follows lists what is done, what is not verified, and what was left open for
+whoever continues. Nothing in it is waiting on a reply or in progress.
 
 - **Decision 12/11: the NewScopeTool readout has no lab-PC stage.** Stage 3 (the controller's simulate mode on the lab's
   Windows PC) is dropped from the spec (v7) because the lab cannot be reached for it. The readout stays as built: checked on
@@ -21,12 +24,19 @@ below and finishing the report (due by the end of Reading Period, `ARCH.md`).
   leave-one-mouse-out record. A refit from the committed rows reproduces the shipped BubbleBeat table exactly; the file may
   omit M3a and M2. Lab-facing description: `docs/newscopetool-integration/model-file.md` (spec v8). Never run on the lab PC or
   on the lab's labels; the feature definition is fixed (a new feature is new MATLAB code); M3a and M2 are not retrainable here.
-  **Open (the user's call):** have the decider drive the window too, so that the lab edits nothing in
-  `ScopeToolController.m` (the hook stays as an option), and split `matlab/` into a shipped folder and a dev folder.
-- **What is left**, each already an open item below, in the order of "Next steps": Mice 7–8 exclusion reasons and review ✓
-  (Open 0); the cross-animal measure and the section rule (Open 3, Analysis 3–4); the pipeline B hand count (Open 2), or say
-  in the report that it was not done; a person looks at the regenerated figures and the readout's two windows; freeze the
-  dataset with a git tag and re-run every script (Analysis 5); the tier-3 simplification call; commit.
+  **Considered, not done:** have the decider drive the window too, so that the lab edits nothing in `ScopeToolController.m`
+  (the hook stays as an option), and split `matlab/` into a shipped folder and a dev folder (the lab would add one `addpath`
+  line). The install today is 12 files copied in plus the hook line and four Controller Script lines
+  (`docs/newscopetool-integration/README.md`, top).
+- **Left open, for whoever continues** (each is an item under "Open items" below): Mice 7–8 exclusion reasons and review ✓
+  (Open 0); the cross-animal measure and the section rule (Open 3, Analysis 3–4); the pipeline B hand count (Open 2), which
+  nothing yet validates pipeline B against; a person looking at the regenerated figures and the readout's windows (agents here
+  can't); freezing the dataset with a git tag and re-running every script (Analysis 5); the tier-3 simplification call.
+- **Known stale numbers outside this file:** the manuscript's NewScopeTool paragraph (`docs/manuscript/manuscript.tex`, ~line
+  340) quotes 195 tests, 48 MATLAB checks and "<1.3 ms max overhead"; today there are 274 tests, 51 MATLAB checks, and the
+  committed timings show up to 1.8 ms (pop-up) and 2.9 ms (decider). Parity (4.2e-16) is unchanged. The manuscript was not edited.
+- **Try the readout:** `docs/newscopetool-integration/README.md` has the install steps, four demos (a headless replay, the MATLAB
+  window, the lab's controller before and after on emulated devices, a different model file) and the retrain steps.
 
 ---
 
@@ -407,10 +417,10 @@ Computed but **not yet scripted or written into `docs/`**. Re-derive before citi
 - **Use `.venv/bin/python`**: system `python3` is 3.9.
 - **Agents here are text-only**: any regenerated figure needs a human to look at it.
 
-## Next steps, in the order I would do them
+## Open items, if someone continues (in the order I would do them)
 
 **Now:**
-- **NewScopeTool readout (wrapping up; no lab-PC stage since 12/11):** a person looks at the Stage 1 window
+- **NewScopeTool readout (finished as far as it can be without the lab; no lab-PC stage since 12/11):** a person looks at the Stage 1 window
   (`.venv/bin/python scripts/sim_delivery_popup.py --mouse 7`) and at the MATLAB pop-up (`sim_replay_newscopetool` with
   `'OpenWindow', true, 'Visible', 'on'`; see its help). Handing the lab `matlab/` and the specs (the hook patch and the
   decider), with the questions collected in
@@ -431,7 +441,7 @@ Computed but **not yet scripted or written into `docs/`**. Re-derive before citi
   section rule is "every kept section"; slim or archive `final_model/`; fold the method docs (`ground-truth-spec`,
   `histology-pipeline`, `decisions/001`, `gfp-cell-tagging`) into the manuscript's Methods.
 
-**Analysis to finish by 11/30 (now Mice 1–8):**
+**Analysis left open (was planned for 11/30 and not finished; now Mice 1–8):**
 1. ~~Re-measure with the 11/17 zones~~ (done 11/29). ~~Ingest Mice 7–8 and score the external test~~
    (done 11/29, with the deviations above).
 2. **Hand count** (open 2) — the only validation of pipeline B.
@@ -448,7 +458,7 @@ Computed but **not yet scripted or written into `docs/`**. Re-derive before citi
 imaged, and for Mouse 3's and Mouse 4's missing scans. If 9–12 are coming, freeze `final_model`
 predictions for them first, before any tissue arrives.
 
-**From 12/01: write-up.** Draft journal manuscript by end of reading period. On current data that is:
+**Write-up** (the draft is in `docs/manuscript/`). On current data the paper can claim:
 - a validated pipeline (once the hand count is done);
 - a consistent within-animal dose–delivery relationship in eight animals;
 - a calibrated leave-one-mouse-out baseline (log dose with a per-mouse offset);
