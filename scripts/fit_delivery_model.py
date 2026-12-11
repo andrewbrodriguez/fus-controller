@@ -137,7 +137,9 @@ def refit(table: Path, base_path: Path, *, replicates: int, seed: int, n_nominal
     new["created"] = today
     new["git_head"] = _git_head()
     new["script"] = "scripts/fit_delivery_model.py"
-    new["models"] = {"BubbleBeat": entry, **{k: v for k, v in base["models"].items() if k != "BubbleBeat"}}
+    # the models keep the base file's order (the first is the readout's default); a base with no BubbleBeat gets it first
+    new["models"] = ({k: (entry if k == "BubbleBeat" else v) for k, v in base["models"].items()} if old is not None
+                     else {"BubbleBeat": entry, **base["models"]})
     sc = base.get("seed_check") or {}
     if seed_diff is not None:
         diffs = {k: v for k, v in (sc.get("max_abs_difference_points") or {}).items() if k != "BubbleBeat"}
@@ -146,8 +148,9 @@ def refit(table: Path, base_path: Path, *, replicates: int, seed: int, n_nominal
                              "met": bool(max(diffs.values()) <= SEED_CHECK_CRITERION_POINTS)}
     else:
         new["seed_check"] = None
+    new = json.loads(dump(new))        # the document exactly as it will read back (lists and floats, not arrays), so it is what is judged
     require_valid(new, "the new file")
-    return new, {"record": rec, "entry": entry, "seed_diff": seed_diff, "base_sha": base_sha}
+    return new, {"record": rec, "entry": new["models"]["BubbleBeat"], "seed_diff": seed_diff, "base_sha": base_sha}
 
 
 def main(argv=None) -> int:

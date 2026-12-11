@@ -1,7 +1,7 @@
 {
-  "schema": 1,
-  "created": "2026-12-10",
-  "git_head": "096064fd019e0ceed24b6f33d11b934a29c6a1be",
+  "schema": 2,
+  "created": "2026-12-11",
+  "git_head": "4957a163ca9af985ecb38b361950183eb115688e",
   "script": "scripts/export_delivery_models.py",
   "dose_definition": "dose = (sum over all bursts of A_j / B) / 1e4 = (n_baseline + sum over the sonicating bursts of A_j / B) / 1e4, where A_j is the sum of the linear magnitude spectrum over the 41 bins centred on the bin nearest 2*f0 (half_window_bins = 20, +/-381 Hz at 19.07 Hz bins) and B is the mean of A_j over the zero-volt baseline bursts. No logarithm, no clipping, no time integral. Equals cum_2nd_harmonic_xlsx in src/fus/extract.py.",
   "requires": {
@@ -34,6 +34,7 @@
       "badge": "EXPLORATORY - POST HOC",
       "summary": "logit p = beta0 + beta1*log(dose) + level + sync. level: how closely the controller held its harmonic goal on this mouse's targets so far. sync: how the harmonic and wideband levels moved together on this target, against this mouse's earlier targets (0 for its first target, and until 45 bursts). Refit causally on 47 targets of Mice 1-8 (final_model/live.py); beta-binomial counts and an unknown mouse offset make the band.",
       "kind": "eta",
+      "feature_set": "bubblebeat_v1",
       "eta_grid": [-7.0,-6.96,-6.92,-6.88,-6.84,-6.8,-6.76,-6.72,-6.68,-6.64,-6.6,-6.56,-6.52,-6.48,-6.4399999999999995,-6.4,-6.36,-6.32,-6.28,-6.24,-6.2,-6.16,-6.12,-6.08,-6.04,-6.0,-5.96,-5.92,-5.88,-5.84,-5.8,-5.76,-5.72,-5.68,-5.64,-5.6,-5.5600000000000005,-5.52,-5.48,-5.4399999999999995,-5.4,-5.359999999999999,-5.32,-5.28,-5.24,-5.2,-5.16,-5.12,-5.08,-5.04,-5.0,-4.96,-4.92,-4.88,-4.84,-4.8,-4.76,-4.72,-4.68,-4.640000000000001,-4.6,-4.5600000000000005,-4.52,-4.48,-4.4399999999999995,-4.4,-4.359999999999999,-4.32,-4.279999999999999,-4.24,-4.199999999999999,-4.16,-4.12,-4.08,-4.04,-4.0,-3.96,-3.92,-3.88,-3.84,-3.8,-3.76,-3.7199999999999998,-3.6799999999999997,-3.64,-3.6,-3.56,-3.52,-3.48,-3.44,-3.4,-3.36,-3.32,-3.28,-3.2399999999999998,-3.1999999999999997,-3.16,-3.12,-3.08,-3.04,-3.0,-2.96,-2.92,-2.88,-2.84,-2.8,-2.76,-2.7199999999999998,-2.6799999999999997,-2.6399999999999997,-2.5999999999999996,-2.5599999999999996,-2.5199999999999996,-2.4799999999999995,-2.4399999999999995,-2.3999999999999995,-2.3600000000000003,-2.3200000000000003,-2.2800000000000002,-2.24,-2.2,-2.16,-2.12,-2.08,-2.04,-2.0,-1.96,-1.92,-1.88,-1.8399999999999999,-1.7999999999999998,-1.7599999999999998,-1.7199999999999998,-1.6799999999999997,-1.6399999999999997,-1.5999999999999996,-1.5599999999999996,-1.5199999999999996,-1.4799999999999995,-1.4399999999999995,-1.3999999999999995,-1.3600000000000003,-1.3200000000000003,-1.2800000000000002,-1.2400000000000002,-1.2000000000000002,-1.1600000000000001,-1.12,-1.08,-1.04,-1.0,-0.96,-0.9199999999999999,-0.8799999999999999,-0.8399999999999999,-0.7999999999999998,-0.7599999999999998,-0.7199999999999998,-0.6799999999999997,-0.6399999999999997,-0.5999999999999996,-0.5599999999999996,-0.5199999999999996,-0.47999999999999954,-0.4399999999999995,-0.39999999999999947,-0.35999999999999943,-0.3200000000000003,-0.28000000000000025,-0.2400000000000002,-0.20000000000000018,-0.16000000000000014,-0.1200000000000001,-0.08000000000000007,-0.040000000000000036,0.0,0.040000000000000036,0.08000000000000007,0.1200000000000001,0.16000000000000014,0.20000000000000018,0.2400000000000002,0.28000000000000025,0.3200000000000003,0.3600000000000003,0.40000000000000036,0.4400000000000004,0.4800000000000004,0.5200000000000005,0.5600000000000005,0.6000000000000005,0.6400000000000006,0.6799999999999997,0.7199999999999998,0.7599999999999998,0.7999999999999998,0.8399999999999999,0.8799999999999999,0.9199999999999999,0.96,1.0,1.040000000000001,1.08,1.120000000000001,1.1600000000000001,1.1999999999999993,1.2400000000000002,1.2799999999999994,1.3200000000000003,1.3599999999999994,1.4000000000000004,1.4399999999999995,1.4800000000000004,1.5199999999999996,1.5600000000000005,1.5999999999999996,1.6400000000000006,1.6799999999999997,1.7200000000000006,1.7599999999999998,1.8000000000000007,1.8399999999999999,1.8800000000000008,1.92,1.9600000000000009,2.0,2.040000000000001,2.08,2.120000000000001,2.16,2.200000000000001,2.24,2.2799999999999994,2.3200000000000003,2.3599999999999994,2.4000000000000004,2.4399999999999995,2.4800000000000004,2.5199999999999996,2.5600000000000005,2.5999999999999996,2.6400000000000006,2.6799999999999997,2.7200000000000006,2.76,2.8000000000000007,2.84,2.880000000000001,2.92,2.960000000000001,3.0,3.040000000000001,3.08,3.120000000000001,3.16,3.200000000000001,3.24,3.2799999999999994,3.3200000000000003,3.3599999999999994,3.4000000000000004,3.4399999999999995,3.4800000000000004,3.5199999999999996,3.5600000000000005,3.5999999999999996,3.6400000000000006,3.6799999999999997,3.7200000000000006,3.76,3.8000000000000007,3.84,3.880000000000001,3.92,3.960000000000001,4.0],
       "table": [
         [0.0,0.0,0.0,0.0,0.0009280742459396752],
@@ -360,8 +361,11 @@
       },
       "mc_standard_error_max_points": 0.036255927921509994,
       "source": {
-        "module": "final_model/live.py",
-        "scores": "final_model/results/live_bubblebeat_scores.csv",
+        "module": "final_model/retrain.py",
+        "table": "data/delivery_training_targets.csv",
+        "table_sha256": "e9852408c22bc22c4acf05962b9a38d6edb004a566bb3b6adc48225eaca6f3ef",
+        "n_targets": 47,
+        "mice": [1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0],
         "n_posterior_draws": 1000,
         "replicates": 4000,
         "seed": 20261210
@@ -387,12 +391,13 @@
           "inside_90": 42,
           "inside_50": 22,
           "logit_rmse": 1.176421849449471,
-          "r2": 0.3692535410785202,
+          "r2": 0.36925354107852026,
           "within_mouse_logit_rmse": 0.9104637775451596,
           "d_elpd_vs_dose_only": 0.0,
           "se_d_elpd": 0.0,
           "mice_better_than_dose_only": 0
         },
+        "source": "final_model/results/live_bubblebeat_scores.csv",
         "as_fitted": {
           "n_targets": 47,
           "rmse_points": 15.401183731409311,
@@ -405,8 +410,7 @@
           "d_elpd_vs_dose_only": 3.875428874054819,
           "se_d_elpd": 2.7618542569477333,
           "mice_better_than_dose_only": 7
-        },
-        "source": "final_model/results/live_bubblebeat_scores.csv"
+        }
       },
       "limits": ["EXPLORATORY, POST HOC: BubbleBeat was chosen after the Mice 7-8 labels existed and this refit uses all 8 mice, so it has no held-out test. Leave-one-mouse-out: RMSE 16.4 points against 17.5 for dose alone, 42/47 inside the 90% band; on log-odds, delta elpd +1.18 (SE 1.65) over dose alone, which is within noise.", "The sync term rises with wideband events (on the older controller, targets that tripped the interlock delivered more). It is information, not something to aim for: never raise the voltage or chase wideband events to move it.", "Fit on the older controller's harmonic and wideband levels. NewScopeTool's NMCavH2 and NMCavWB are taken to be the same quantities x20, as the lab's ConvertOldScopeToolFiles.m converts them; not yet checked on a NewScopeTool session.", "Sync is 0 for a mouse's first target and until a target has 45 bursts; the level term waits for 10 bursts past the first burst at the goal. Until then the number is the dose plus the terms that exist.", "Fit on end-of-target values. 'If stopped now' during a sonication is an untested extrapolation.", "Each target's dose is divided by the zero-volt baseline the controller recorded before the SONICATE press that fired it (once per press, before the press's first target). A target that has a press of its own has its own baseline, as in the training data; targets 2 onward of a longer press share the first target's, while the models were fit with each target's own. For such targets, on 121 later targets of the saved recordings the first target's baseline moved the dose by a median of 0.065 and at most 0.230 in log units (Stage 0, results/online_dose/).", "Valid for dose 0.34-3.33, the 837 kHz carrier and bins above, NMCavH2/NMCavWB present, usebl off, FreqRatios(1:2) = [2 2] and the wideband band at 1.7 MHz (ReceiverFreq); and only inside the feature ranges it was fit on. Outside that the readout shows no number.", "Not a controller input: it changes neither the voltage nor the opt-in dose stop."]
     },

@@ -353,6 +353,29 @@ checks{end+1} = chk_('hook time with BubbleBeat and the window open: max and 99.
     sprintf('median %.0f us, max %.2f ms = %.2f%% of Cycle', tb.t_median_us, 1e3 * max(tb.t_hook), tb.t_max_pct_cycle));
 sim_replay_newscopetool(7, 'MaxBursts', 3);                % leave the tool on its default model
 
+% ---- 8h. retraining: the session export gives the training table's rows; the loader says why it refuses; a file without M3a drops in ----
+tr = training_rows_check_(here, 7:8);
+results.training_rows = tr;
+checks{end+1} = chk_(['export_training_rows on saved Mice 7-8 sessions: every target''s u3c, dz7 and dz8 equal its row of ' ...
+    'data/delivery_training_targets.csv (the table BubbleBeat was fit on) and its dose equals the readout''s (Python''s online dose at the end of the target); ' ...
+    'every row is valid'], ...
+    tr.n_matched == tr.n_rows && tr.n_rows > 0 && tr.n_valid == tr.n_rows && tr.max_dose_rel <= 1e-9 && tr.max_feature_abs <= 1e-9, ...
+    sprintf(['%d targets: dose %.2g relative to the readout''s, features %.2g absolute to the table''s, %d valid. (The live dose is not the table''s dose: ' ...
+             'the table has each recording''s own baseline, a session one baseline per press; they differ by up to %.0f%% on these targets)'], ...
+            tr.n_rows, tr.max_dose_rel, tr.max_feature_abs, tr.n_valid, 100 * tr.max_dose_vs_table_rel));
+rf = refusals_(here);
+results.loader_refusals = rf;
+checks{end+1} = chk_('load_delivery_models refuses an old schema, an unknown feature set and a table of the wrong shape, each with a message that names the cause', ...
+    rf.schema.refused && contains(rf.schema.msg, 'schema') && rf.feature_set.refused && contains(rf.feature_set.msg, 'feature_set') && ...
+    rf.table.refused && contains(rf.table.msg, 'table'), ...
+    sprintf('schema: %s | feature set: %s | table: %s', rf.schema.msg, rf.feature_set.msg, rf.table.msg));
+di = drop_in_without_m3a_(here);
+results.drop_in_without_m3a = di;
+checks{end+1} = chk_(['a models file without M3a, dropped in next to copies of the readout files (check_drop_in.m): it loads, the copies are the ' ...
+    'files that run, the decider and the window run on it with BubbleBeat as the default and stay on, and the decider stores the file''s SHA-256'], ...
+    di.pass && strcmp(di.model, 'BubbleBeat') && isequal(di.models, {'BubbleBeat', 'M2'}), di.why);
+sim_replay_newscopetool(7, 'MaxBursts', 3);                % leave a healthy tool behind
+
 % ---- which models file these results belong to (tests/test_delivery_models_parity.py compares it) --------------
 Sm = DeliveryPredictorTool('State');
 results.models_sha256 = Sm.sha256;
@@ -361,7 +384,7 @@ results.models_sha256 = Sm.sha256;
 files = {'DeliveryPredictorTool.m', 'dose_update.m', 'predict_delivery_core.m', 'delivery_text.m', 'delivery_guard.m', 'load_delivery_models.m', ...
          'bubble_update.m', 'predict_bubble_core.m', 'check_bubblebeat.m', ...
          'ScopeTool_Decider_Dose.m', 'check_real_decider.m', 'sim_replay_newscopetool.m', 'verify_parity.m', ...
-         'check_baselines.m', 'check_session_file.m'};
+         'check_baselines.m', 'check_session_file.m', 'export_training_rows.m', 'check_drop_in.m'};
 cc = struct();
 nerr = 0;
 for k = 1:numel(files)
@@ -424,6 +447,60 @@ d = zeros(1, nss);
 for k = 1:nss
     d(k) = dose_update('dose', s, k);
 end
+end
+
+function tr = training_rows_check_(here, mice)
+% Sessions of the replayed mice saved the way ScopeToolController's SaveAll writes them, exported, against the committed training table.
+tab = readtable(fullfile(here, '..', 'data', 'delivery_training_targets.csv'));
+train = struct('Scope', 'PicoScope3403Dn', 'SampleRate', 5e6, 'NumSamples', 150000, 'ffttype', 2, 'fftaddwindow', 1);
+tr = struct('n_rows', 0, 'n_matched', 0, 'n_valid', 0, 'max_dose_rel', 0, 'max_feature_abs', 0, 'max_dose_vs_table_rel', 0);
+for mouse = mice
+    Rm = load(fullfile(here, 'replay_data', sprintf('replay_mouse%02d.mat', mouse))); Rm = Rm.R;
+    o = sim_replay_newscopetool(mouse, 'Decider', 'dose', 'Hook', false, 'ReturnParameters', true, 'Model', '');
+    curparameters = o.parameters_final; curposx = struct(); curniscope = train; MFtext = ''; %#ok<NASGU>
+    f = [tempname '.mat'];
+    save(f, 'curparameters', 'curposx', 'curniscope', 'MFtext');
+    T = export_training_rows(f, 'Mouse', mouse, 'Quiet', true);
+    delete(f);
+    ref = tab(tab.mouse == mouse, :);
+    for i = 1:height(T)
+        j = find(ref.target == T.target(i));
+        tr.n_rows = tr.n_rows + 1;
+        if isempty(j), continue; end
+        tr.n_matched = tr.n_matched + 1;
+        tr.n_valid = tr.n_valid + double(T.valid(i));
+        tr.max_dose_rel = max(tr.max_dose_rel, abs(T.dose(i) - Rm.py_dose_final(T.target(i))) / Rm.py_dose_final(T.target(i)));
+        tr.max_dose_vs_table_rel = max(tr.max_dose_vs_table_rel, abs(T.dose(i) - ref.dose(j)) / ref.dose(j));
+        tr.max_feature_abs = max([tr.max_feature_abs, abs(T.u3c(i) - ref.u3c(j)), abs(T.dz7(i) - ref.dz7(j)), abs(T.dz8(i) - ref.dz8(j))]);
+    end
+end
+clear ScopeTool_Decider_Dose
+end
+
+function rf = refusals_(here)
+% The loader's refusals on three edits of the shipped file, with the message it gives for each.
+good = jsondecode(fileread(fullfile(here, 'delivery_models.json')));
+a = good; a.schema = 1;
+b = good; b.models.BubbleBeat.feature_set = 'bubblebeat_v2';
+c = good; c.models.BubbleBeat.table = c.models.BubbleBeat.table(1:end-1, :);
+rf = struct('schema', try_load_(a), 'feature_set', try_load_(b), 'table', try_load_(c));
+end
+
+function r = try_load_(doc)
+f = [tempname '.json'];
+fid = fopen(f, 'w'); fwrite(fid, jsonencode(doc)); fclose(fid);
+[m, msg] = load_delivery_models(f);
+delete(f);
+r = struct('refused', isempty(m), 'msg', msg);
+end
+
+function di = drop_in_without_m3a_(here)
+nm = jsondecode(fileread(fullfile(here, 'delivery_models.json')));
+nm.models = rmfield(nm.models, 'M3a');
+f = [tempname '.json'];
+fid = fopen(f, 'w'); fwrite(fid, jsonencode(nm)); fclose(fid);
+di = check_drop_in(f);
+delete(f);
 end
 
 function r = one_(curparameters, curniscope)

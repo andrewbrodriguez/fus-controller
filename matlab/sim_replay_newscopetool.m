@@ -178,6 +178,7 @@ if opt.Hook
         mq = 0;
         for k = 1:nT
             for m = {'M3a', 'M2'}
+                if ~isfield(St.models.models, m{1}), continue; end    % a retrained file may hold neither (check_drop_in.m)
                 p = predict_delivery_core(St.models, m{1}, R.py_dose_final(k));
                 ref = R.(['py_q_' m{1}])(k, :);
                 if strcmp(p.status, 'ok'), mq = max(mq, max(abs(p.q - ref))); end

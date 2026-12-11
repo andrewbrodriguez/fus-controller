@@ -1,7 +1,7 @@
 {
   "matlab_version": "26.2.0.3476561 (R2026b) Update 3",
   "computer": "MACA64",
-  "date": "2026-12-10 23:34:17",
+  "date": "2026-12-11 11:18:29",
   "parity": {
     "n_recordings": 49,
     "max_dose_rel_err": 4.1899667323449844E-16,
@@ -15,30 +15,30 @@
     "final_text_identical": true
   },
   "timer": {
-    "ticks": 588,
+    "ticks": 583,
     "bursts": 582
   },
   "timing": {
     "bursts": 778,
-    "median_us": 21.708333333333332,
-    "max_ms": 1.5092083333333333,
-    "max_pct_cycle": 0.15092083333333334,
-    "p999_pct_cycle": 0.13212390833333504,
+    "median_us": 22.125,
+    "max_ms": 1.7924166666666668,
+    "max_pct_cycle": 0.17924166666666669,
+    "p999_pct_cycle": 0.14211725416667004,
     "cycle_s": 1
   },
   "timing_closed": {
-    "median_us": 14.583333333333334,
-    "max_ms": 0.296375,
-    "max_pct_cycle": 0.029637499999999997
+    "median_us": 15.75,
+    "max_ms": 0.17745833333333333,
+    "max_pct_cycle": 0.017745833333333336
   },
-  "decider_cold_first_burst_ms": 40.479666666666667,
+  "decider_cold_first_burst_ms": 49.069916666666664,
   "decider_timing": {
     "bursts": 777,
-    "median_us": 71.875,
-    "stub_median_us": 6.75,
-    "p999_ms": 1.8049806666666783,
-    "max_ms": 1.9986249999999999,
-    "max_pct_cycle": 0.1998625,
+    "median_us": 74.458333333333329,
+    "stub_median_us": 6.333333333333333,
+    "p999_ms": 2.4711106666666947,
+    "max_ms": 2.9437916666666668,
+    "max_pct_cycle": 0.29437916666666664,
     "cycle_s": 1
   },
   "decider": {
@@ -157,7 +157,7 @@
   },
   "session_file": {
     "ok": {
-      "file": "/private/var/folders/_4/ykqt5y3x1g9g_q8_17d7jbhm0000gn/T/tp33cf286b_44f3_4ff9_8a13_c07505029947.mat",
+      "file": "/private/var/folders/_4/ykqt5y3x1g9g_q8_17d7jbhm0000gn/T/tp5fa02bb7_9663_49a1_905d_c56da62676b8.mat",
       "scope": "PicoScope3403Dn",
       "sample_rate": 5.0E+6,
       "num_samples": 150000,
@@ -210,7 +210,7 @@
       "verdict": "spectra and settings as in training"
     },
     "db": {
-      "file": "/private/var/folders/_4/ykqt5y3x1g9g_q8_17d7jbhm0000gn/T/tp7afea899_5dac_4d67_972b_5758eb5d71b6.mat",
+      "file": "/private/var/folders/_4/ykqt5y3x1g9g_q8_17d7jbhm0000gn/T/tp66670b6d_6b82_40e1_be0a_bfce2799c13d.mat",
       "scope": "PicoScope3403Dn",
       "sample_rate": 5.0E+6,
       "num_samples": 150000,
@@ -267,7 +267,7 @@
       "verdict": "NOT a linear amplitude spectrum: the dose is not defined on these spectra"
     },
     "plain": {
-      "file": "/private/var/folders/_4/ykqt5y3x1g9g_q8_17d7jbhm0000gn/T/tpd920390c_7ce7_446b_9015_a0a03ab5016b.mat",
+      "file": "/private/var/folders/_4/ykqt5y3x1g9g_q8_17d7jbhm0000gn/T/tp864744b6_c087_4d84_9e38_fed4be13df9c.mat",
       "scope": "PicoScope3403Dn",
       "sample_rate": 5.0E+6,
       "num_samples": 150000,
@@ -313,7 +313,7 @@
       "verdict": "spectra and settings as in training"
     },
     "lab": {
-      "file": "/private/var/folders/_4/ykqt5y3x1g9g_q8_17d7jbhm0000gn/T/tpc905e4ed_1879_4a90_b94d_622838208534.mat",
+      "file": "/private/var/folders/_4/ykqt5y3x1g9g_q8_17d7jbhm0000gn/T/tp0f8245a8_b0e3_4368_84dc_a7221bf25753.mat",
       "scope": "PicoScope3403Dn",
       "sample_rate": 6.25E+6,
       "num_samples": 187500,
@@ -393,12 +393,54 @@
     "settings_ok": true
   },
   "timing_bubblebeat": {
-    "median_us": 19.8125,
-    "max_ms": 2.5183750000000003,
-    "max_pct_cycle": 0.25183750000000005,
-    "p999_pct_cycle": 0.18945087500000563
+    "median_us": 21.708333333333332,
+    "max_ms": 3.0602083333333332,
+    "max_pct_cycle": 0.3060208333333333,
+    "p999_pct_cycle": 0.27871899583333581
   },
-  "models_sha256": "733a7b0c4d9aa07242bf81ea9ed57967c7d8bdda844556a11c4b52806c3ef678",
+  "training_rows": {
+    "n_rows": 12,
+    "n_matched": 12,
+    "n_valid": 12,
+    "max_dose_rel": 2.5266785915405536E-16,
+    "max_feature_abs": 3.866718056855234E-11,
+    "max_dose_vs_table_rel": 0.15858146040529977
+  },
+  "loader_refusals": {
+    "schema": {
+      "refused": true,
+      "msg": "unsupported schema: this loader reads schema 2"
+    },
+    "feature_set": {
+      "refused": true,
+      "msg": "model BubbleBeat: feature_set is not one this readout implements (bubblebeat_v1)"
+    },
+    "table": {
+      "refused": true,
+      "msg": "model BubbleBeat: bad table (needs 276 rows of 5 fractions between 0 and 1)"
+    }
+  },
+  "drop_in_without_m3a": {
+    "pass": true,
+    "loaded": true,
+    "msg": "",
+    "sha12": "ad1e2ffc032d",
+    "scratch_used": true,
+    "models": [
+      "BubbleBeat",
+      "M2"
+    ],
+    "model": "BubbleBeat",
+    "n_bursts": 777,
+    "hook_errors": 0,
+    "window_on": true,
+    "decider_on": true,
+    "info_sha_ok": true,
+    "frac_ok": 0.96480331262939956,
+    "quantiles_ordered": true,
+    "why": ""
+  },
+  "models_sha256": "14ac93ca8b3ef598bd7fdff8c3485500f705241d235746595c943d29f1350d0c",
   "checkcode_messages": {
     "DeliveryPredictorTool": 0,
     "dose_update": 0,
@@ -414,7 +456,9 @@
     "sim_replay_newscopetool": 2,
     "verify_parity": 0,
     "check_baselines": 0,
-    "check_session_file": 0
+    "check_session_file": 0,
+    "export_training_rows": 0,
+    "check_drop_in": 3
   },
   "checks": [
     {
@@ -465,7 +509,7 @@
     {
       "name": "timer-driven replay (BusyMode drop), window open: same doses, no errors",
       "ok": true,
-      "detail": "588 ticks for 582 bursts"
+      "detail": "583 ticks for 582 bursts"
     },
     {
       "name": "5% NaN bursts: no error, finite doses, bursts counted as skipped",
@@ -495,7 +539,7 @@
     {
       "name": "hook time with the window open: max and 99.9th percentile <= 5% of Cycle (1 s; this Mac, hidden window)",
       "ok": true,
-      "detail": "median 22 us, 99.9th 1.32 ms, max 1.51 ms = 0.15% of Cycle"
+      "detail": "median 22 us, 99.9th 1.42 ms, max 1.79 ms = 0.18% of Cycle"
     },
     {
       "name": "Mouse 7 decider: same voltage as the base decider on every burst; no parameters field changed but its own (NMDose*)",
@@ -565,12 +609,12 @@
     {
       "name": "no warm-up call: same results, and the first burst reports that it started the readout",
       "ok": true,
-      "detail": "first burst 40 ms"
+      "detail": "first burst 49 ms"
     },
     {
       "name": "decider call time (base + dose layer), hidden, this Mac: 99.9th percentile <= 5% and max <= 10% of Cycle (1 s)",
       "ok": true,
-      "detail": "median 72 us (base alone 7), 99.9th 1.80 ms, max 2.00 ms = 0.20% of Cycle"
+      "detail": "median 74 us (base alone 6), 99.9th 2.47 ms, max 2.94 ms = 0.29% of Cycle"
     },
     {
       "name": "the lab's own ScopeTool_Decider.m under ScopeTool_Decider_Dose (synthetic spectra, 2 targets, 80 bursts): same voltage on every burst, same value in every parameters field but NMDose*, stored dose equals the one computed directly",
@@ -650,14 +694,29 @@
     {
       "name": "hook time with BubbleBeat and the window open: max and 99.9th percentile <= 5% of Cycle (this Mac, hidden window)",
       "ok": true,
-      "detail": "median 20 us, max 2.52 ms = 0.25% of Cycle"
+      "detail": "median 22 us, max 3.06 ms = 0.31% of Cycle"
+    },
+    {
+      "name": "export_training_rows on saved Mice 7-8 sessions: every target's u3c, dz7 and dz8 equal its row of data/delivery_training_targets.csv (the table BubbleBeat was fit on) and its dose equals the readout's (Python's online dose at the end of the target); every row is valid",
+      "ok": true,
+      "detail": "12 targets: dose 2.5e-16 relative to the readout's, features 3.9e-11 absolute to the table's, 12 valid. (The live dose is not the table's dose: the table has each recording's own baseline, a session one baseline per press; they differ by up to 16% on these targets)"
+    },
+    {
+      "name": "load_delivery_models refuses an old schema, an unknown feature set and a table of the wrong shape, each with a message that names the cause",
+      "ok": true,
+      "detail": "schema: unsupported schema: this loader reads schema 2 | feature set: model BubbleBeat: feature_set is not one this readout implements (bubblebeat_v1) | table: model BubbleBeat: bad table (needs 276 rows of 5 fractions between 0 and 1)"
+    },
+    {
+      "name": "a models file without M3a, dropped in next to copies of the readout files (check_drop_in.m): it loads, the copies are the files that run, the decider and the window run on it with BubbleBeat as the default and stay on, and the decider stores the file's SHA-256",
+      "ok": true,
+      "detail": ""
     },
     {
       "name": "checkcode: no syntax errors in the delivery readout files",
       "ok": true,
-      "detail": "{\"DeliveryPredictorTool\":0,\"dose_update\":0,\"predict_delivery_core\":0,\"delivery_text\":0,\"delivery_guard\":0,\"load_delivery_models\":0,\"bubble_update\":0,\"predict_bubble_core\":0,\"check_bubblebeat\":0,\"ScopeTool_Decider_Dose\":4,\"check_real_decider\":2,\"sim_replay_newscopetool\":2,\"verify_parity\":0,\"check_baselines\":0,\"check_session_file\":0}"
+      "detail": "{\"DeliveryPredictorTool\":0,\"dose_update\":0,\"predict_delivery_core\":0,\"delivery_text\":0,\"delivery_guard\":0,\"load_delivery_models\":0,\"bubble_update\":0,\"predict_bubble_core\":0,\"check_bubblebeat\":0,\"ScopeTool_Decider_Dose\":4,\"check_real_decider\":2,\"sim_replay_newscopetool\":2,\"verify_parity\":0,\"check_baselines\":0,\"check_session_file\":0,\"export_training_rows\":0,\"check_drop_in\":3}"
     }
   ],
   "all_pass": true,
-  "windowless_median_us": 14.583333333333334
+  "windowless_median_us": 15.75
 }

@@ -602,7 +602,7 @@ def models():
 def test_table_schema_and_shape(models):
     assert models.names == ["BubbleBeat", "M3a", "M2"] and models.default == "BubbleBeat"
     assert [models.kind(m) for m in models.names] == ["eta", "dose", "dose"]
-    assert models.doc["schema"] == 1 and models.doc["n_nominal"] == 15085
+    assert models.doc["schema"] == 2 and models.doc["n_nominal"] == 15085
     assert models.grid.shape == (200,) and np.all(np.diff(models.grid) > 0)
     lo, hi = models.dose_range
     assert models.grid[0] == pytest.approx(math.log(lo)) and models.grid[-1] == pytest.approx(math.log(hi))

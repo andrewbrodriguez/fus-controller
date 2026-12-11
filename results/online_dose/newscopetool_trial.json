@@ -1,7 +1,7 @@
 {
  "matlab": "26.2.0.3476561 (R2026b) Update 3",
  "statistics_shims": true,
- "startup_s": 13.636177875,
+ "startup_s": 14.894198375,
  "warnings_after_startup": "off",
  "settings": {
   "Scope": "PicoScope3403Dn",
@@ -31,42 +31,42 @@
    {
     "tag": "A1",
     "error": "",
-    "s": 4.137831833333333,
+    "s": 4.011744583333333,
     "timer_errors": 0,
     "dose_lines": 6
    },
    {
     "tag": "A2",
     "error": "",
-    "s": 3.522744041666667,
+    "s": 3.3916539583333334,
     "timer_errors": 0,
     "dose_lines": 6
    },
    {
     "tag": "A3",
     "error": "",
-    "s": 3.5028195833333333,
+    "s": 3.3948638333333334,
     "timer_errors": 0,
     "dose_lines": 6
    },
    {
     "tag": "A4",
     "error": "",
-    "s": 3.3852922083333334,
+    "s": 3.29039575,
     "timer_errors": 0,
     "dose_lines": 6
    },
    {
     "tag": "A5",
     "error": "",
-    "s": 3.3857858333333333,
+    "s": 3.4160901666666668,
     "timer_errors": 0,
     "dose_lines": 6
    },
    {
     "tag": "A6",
     "error": "",
-    "s": 3.402932416666667,
+    "s": 3.6117442083333335,
     "timer_errors": 0,
     "dose_lines": 6
    }
@@ -132,7 +132,7 @@
  },
  "save_error": "UI components are not supported. To include UI components, use the 'exportapp' function. (MATLAB:print:ExportappForPrintFigureWithUIControl at ScopeToolController line 1304)",
  "saved": [
-  "data_20261210_233520.mat"
+  "data_20261211_112044.mat"
  ],
  "session_file": {
   "scope": "PicoScope3403Dn",
@@ -191,7 +191,7 @@
   "press": {
    "tag": "B",
    "error": "",
-   "s": 16.704845583333334,
+   "s": 16.514227833333333,
    "timer_errors": 0,
    "dose_lines": 35
   },
@@ -275,7 +275,7 @@
   "press": {
    "tag": "C",
    "error": "",
-   "s": 15.435433375,
+   "s": 15.447045541666666,
    "timer_errors": 0,
    "dose_lines": 0
   },
@@ -377,7 +377,7 @@
   "press": {
    "tag": "C2",
    "error": "",
-   "s": 3.291897958333333,
+   "s": 3.28636075,
    "timer_errors": 0,
    "dose_lines": 6
   },
@@ -417,7 +417,7 @@
   "press1": {
    "tag": "D1",
    "error": "",
-   "s": 5.316465791666666,
+   "s": 5.362862916666667,
    "timer_errors": 0,
    "dose_lines": 7
   },
@@ -438,7 +438,7 @@
   "press2": {
    "tag": "D2",
    "error": "",
-   "s": 6.696643875,
+   "s": 6.776190708333333,
    "timer_errors": 0,
    "dose_lines": 12
   },
@@ -477,10 +477,10 @@
   "dummy_line": 718,
   "son_line": 536
  },
- "models_sha256": "733a7b0c4d9aa07242bf81ea9ed57967c7d8bdda844556a11c4b52806c3ef678",
+ "models_sha256": "14ac93ca8b3ef598bd7fdff8c3485500f705241d235746595c943d29f1350d0c",
  "popup_update_ms": [
-  0.11283333333333333,
-  21.50945833333333
+  0.13756249999999998,
+  24.750375000000002
  ],
  "lab_controller_sha256": "c52526c8a271c5c1f53e3ffc3c129bcad733a1127b6ec6ba9dd3aa52769be29e",
  "lab_script_sha256": "bf661ffeba5a631d80892b0ef155240ac0a7e133c084954f10773c59d97f1aa4",

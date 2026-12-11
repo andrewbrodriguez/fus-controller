@@ -75,8 +75,10 @@ end
 
 function leave_(tmp, old_dir, here, had_here)
 cd(old_dir);
-if ~had_here, try, rmpath(here); catch, end, end
-try, rehash; catch, end
+if ~had_here
+    try rmpath(here); catch; end
+end
+rehash;
 clear DeliveryPredictorTool ScopeTool_Decider_Dose
-try, rmdir(tmp, 's'); catch, end
+try rmdir(tmp, 's'); catch; end
 end

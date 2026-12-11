@@ -91,6 +91,13 @@ def check_table(t: pd.DataFrame) -> pd.DataFrame:
     if miss:
         raise TableError(f"missing column(s): {', '.join(miss)} (needs {', '.join(_REQUIRED)}; optional: order)")
     t = t.copy()
+    if "valid" in t.columns:      # matlab/export_training_rows.m flags the rows its own checks would not trust
+        ok = pd.to_numeric(t["valid"], errors="coerce").to_numpy(float) == 1
+        if not ok.all():
+            i = int(np.argmin(ok))
+            why = str(t["why"].iloc[i]) if "why" in t.columns else ""
+            probs.append(f"{int((~ok).sum())} row(s) are flagged not valid by the session export (valid = 0), the first at row "
+                         f"{i + 2}{': ' + why if why and why != 'nan' else ''}; drop them, or fix the session, before fitting")
     for c in _REQUIRED:
         v = pd.to_numeric(t[c], errors="coerce")
         bad = ~np.isfinite(v.to_numpy(float))

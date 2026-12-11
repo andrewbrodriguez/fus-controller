@@ -21,7 +21,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 MAT = ROOT / "matlab"
 TOOL_FILES = ["DeliveryPredictorTool.m", "dose_update.m", "predict_delivery_core.m", "delivery_guard.m", "delivery_text.m",
-              "load_delivery_models.m", "check_session_file.m", "bubble_update.m", "predict_bubble_core.m"]
+              "load_delivery_models.m", "check_session_file.m", "bubble_update.m", "predict_bubble_core.m", "export_training_rows.m"]
 DECIDER = "ScopeTool_Decider_Dose.m"
 DECIDER_MAY_WRITE = {"NMDose", "NMDeliveryQ", "NMDoseState", "NMDoseStopBurst", "NMDoseBaseline", "NMDoseBaselineN",
                      "NMDoseStart", "NMDoseInfo", "NMDoseLevel", "NMDoseSync", "status"}
