@@ -37,6 +37,7 @@ from typing import Any, Mapping
 import numpy as np
 
 from fus.extract import HARMONIC_HALF_WIN_BINS, XLSX_HARMONIC_SCALE
+from fus.modelfile import require_valid
 
 ROOT = Path(__file__).resolve().parents[2]
 MODELS_JSON = ROOT / "matlab" / "delivery_models.json"
@@ -542,7 +543,9 @@ class DeliveryModels:
     @classmethod
     def load(cls, path: str | Path = MODELS_JSON) -> "DeliveryModels":
         raw = Path(path).read_bytes()
-        self = cls(json.loads(raw))
+        doc = json.loads(raw)
+        require_valid(doc, Path(path).name)   # the rules matlab/load_delivery_models.m applies (src/fus/modelfile.py)
+        self = cls(doc)
         self.sha256 = hashlib.sha256(raw).hexdigest()
         return self
 

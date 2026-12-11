@@ -148,7 +148,9 @@ try
         Sw.model = names{q};
         compose_(Sw, Pw);
     end
-    predict_delivery_core(m, 'M3a', 1, 0.8);
+    for q = 1:numel(names)                            % a dose-kind model, whichever the file holds (M3a in the shipped one)
+        if ~is_eta_(m, names{q}), predict_delivery_core(m, names{q}, 1, 0.8); break; end
+    end
 catch
 end
 end

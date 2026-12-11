@@ -127,17 +127,18 @@ if isempty(m)
 end
 S.models = m;
 S.sha = sha;
+dn = first_dose_model_(m);                               % the file need not hold a dose-only model
 try                                                      % pay MATLAB's first-call and tier-up costs now, not in a burst
     Pw = fake_p_();
     for k = 1:300
         e = dose_update('step', dose_update('new'), Pw, 3);
         d = dose_update('dose', e, 1);
-        pw = predict_delivery_core(m, 'M3a', d + 0.5);
+        if ~isempty(dn), pw = predict_delivery_core(m, dn, d + 0.5); end
         delivery_guard(m, Pw, e, 1);
         dose_update('baseline', e, 1);
-        if k == 1, delivery_text('pred', pw, {}, 3); end
+        if k == 1 && ~isempty(dn), delivery_text('pred', pw, {}, 3); end
     end
-    predict_delivery_core(m, 'M2', [0.5 1 2]);
+    if ~isempty(dn), predict_delivery_core(m, dn, [0.5 1 2]); end
 catch
 end
 try                                                      % and BubbleBeat's features and lookup
@@ -179,6 +180,15 @@ end
 
 function tf = is_eta_(m, name)
 tf = isfield(m.models.(name), 'kind') && strcmp(m.models.(name).kind, 'eta');
+end
+
+function dn = first_dose_model_(m)
+% the first dose-kind model of the file (M3a in the shipped one), '' when it holds only BubbleBeat-type models
+dn = '';
+names = fieldnames(m.models);
+for q = 1:numel(names)
+    if ~is_eta_(m, names{q}), dn = names{q}; return; end
+end
 end
 
 % ================================================================================================
