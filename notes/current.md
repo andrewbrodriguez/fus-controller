@@ -135,8 +135,8 @@ unchecked on a NewScopeTool session). At the end of each target the live feature
   `final_model/README.md`), the undocumented `01_mouse01_target_regions.ipynb`, and the Cellpose and CPU StarDist
   environments. Results folders stay as records and say where their code went. **Kept on purpose, against the first
   proposal:** `docs/mouse01-dose-delivery.md` and `mouse01_dose_vs_coverage.py` (the doc holds the assumptions table A1–A15
-  that AGENTS.md points at), `segmentation_alpha/export_figures.py` and the 1.1 MB pilot CSV (they make and back the
-  README's tagging figures), and the two pre-registered exploratory tests (`exploratory_collapse_test.py`,
+  that AGENTS.md points at), `segmentation_alpha/export_figures.py` and the 1.1 MB pilot CSV (they made and backed the
+  README's tagging figures; the whole folder was then removed 12/11 at wrap-up, in git commit `925bdac`), and the two pre-registered exploratory tests (`exploratory_collapse_test.py`,
   `exploratory_events_test.py`). Recover anything with `git show pre-simplification-2026-11-29:<path>`. **Tier 3 is open** (Next steps).
 - **Mice 7–8 downloaded, ingested and measured.** The lab's whole IF folder came down as one zip
   (93.9 GB, CRC-checked, zip deleted) and replaced the raw copies of Mice 1–6; every existing `ds4`
@@ -297,7 +297,7 @@ pre-registration — say so if it goes in the write-up.
 | `src/fus/orientation.py` | napari: `annotate` (centre, front, notch side) and `review` (✓/✗). Each window writes only its own fields |
 | `src/fus/rois.py` + `data/roi_locations.csv` | Hand-finetuned T1–T6 shapes per section. **All kept sections of Mice 1–8 finetuned** (Mice 1–6 re-finetuned 11/17, measured 11/29) |
 | `data/section_orientation.csv` | 70 rows for Mice 1–8, clicks on all 43 kept sections. Review ✓ on every kept section of Mice 3–6; **none on record for Mice 1–2 or 7–8**, and no exclusion reason for Mice 7–8 (Open 0, 1) |
-| `src/fus/cells.py` | **Pipeline B**: per-ROI cell count and GFP+ fraction. Run on every kept section of Mice 1–8; ~1–1.5 min per section on `segmentation_alpha/.venv-stardist-gpu` |
+| `src/fus/cells.py` | **Pipeline B**: per-ROI cell count and GFP+ fraction. Run on every kept section of Mice 1–8; ~1–1.5 min per section on `.venv-stardist` (git-ignored; `docs/gfp-cell-tagging.md`) |
 | `src/fus/archive.py` | Reads recordings straight out of `data/acoustic/US_Data.zip` (48.6 GB, all 24 mice). **The only copy — don't unpack it** |
 | `notebooks/ingest_new_histology.ipynb` | Per-animal workflow: export → orient → measure → review |
 | `scripts/finetune_rois.py` | napari: move and resize T1–T6 on every kept section of every mouse in one window (`--mouse N` for one); writes `data/roi_locations.csv` |
@@ -397,9 +397,8 @@ Computed but **not yet scripted or written into `docs/`**. Re-derive before citi
   Click-based runs write `mouseNN_template_slots.csv`; don't overwrite the reference.
 - **Don't run `histology.tissue_mask` on a crop.** On an all-tissue crop Otsu splits bright from
   dim tissue instead of tissue from glass.
-- **The StarDist environment is `segmentation_alpha/.venv-stardist-gpu`** (what `fus.cells` uses). The CPU and Cellpose
-  environments were removed on 11/29; `fus.cells` falls back to the CPU path only if the GPU one is missing, and
-  `segmentation_alpha/README.md` has the rebuild commands.
+- **The StarDist environment is `.venv-stardist/` at the repo root** (git-ignored, what `fus.cells` uses; build commands in
+  `docs/gfp-cell-tagging.md`). The pilot folder `segmentation_alpha/` and its old environment were deleted 12/11 (git commit `925bdac`).
 - **Pipeline B scores are fold over the slice's background**, not the pilot's 0.0575 percentile
   scale.
 - **Disk is tight (~18 GB free, 96% full, after the 11/29 cleanup).** Exports are ~0.4 GB per section

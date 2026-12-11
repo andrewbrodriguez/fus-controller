@@ -1,4 +1,4 @@
-"""Run StarDist 2D segmentation on a NeuN image (invoked by fus.cells via .venv-stardist-gpu)."""
+"""Run StarDist 2D segmentation on a NeuN image (invoked by fus.cells via the StarDist environment, .venv-stardist)."""
 
 import argparse
 import json

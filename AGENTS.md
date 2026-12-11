@@ -63,7 +63,7 @@ Jupyter kernel: **Python 3.12 (fus-research .venv)**.
 .venv/bin/python -m final_model.nested_check        # does the sync gain survive choosing the feature inside the training folds? (~2 s; writes final_model/results/nested_check_{A,B}.csv)
 .venv/bin/python scripts/sonication_eda.py           # design, controller, noise; all 24 mice from the zip (~6 min first run, then ~40 s)
 
-# pipeline B: ROI -> StarDist cells -> GFP-tagged cells (needs segmentation_alpha/.venv-stardist-gpu)
+# pipeline B: ROI -> StarDist cells -> GFP-tagged cells (needs the git-ignored .venv-stardist: build it as docs/gfp-cell-tagging.md says)
 .venv/bin/python -m fus.cells --mouse 2 --section slide04_s3     # ~1-1.5 min per section
 .venv/bin/python -m fus.cells --mouse 2 --all                    # every clicked section
 
@@ -80,10 +80,6 @@ Jupyter kernel: **Python 3.12 (fus-research .venv)**.
 .venv/bin/python scripts/install_newscopetool_readout.py --scratch --apply   # the one-line hook + the twelve files (decider included, selected by nothing) into a throwaway copy; matlab/hook.patch is the same change for the lab to review
 .venv/bin/python scripts/newscopetool_trial.py      # Stage 2b: the lab's own controller run on a scratch copy with emulated scope/AWG/motor, readout installed (~1.5 min; needs export_replay_mat.py once); writes results/online_dose/newscopetool_trial.json
 
-# cell-level pilot (own environment; see docs/gfp-cell-tagging.md)
-.venv/bin/python segmentation_alpha/make_crop.py 3000
-segmentation_alpha/.venv-stardist-gpu/bin/python segmentation_alpha/run_stardist.py segmentation_alpha/<crop>.ome.tif
-.venv/bin/python segmentation_alpha/gfp_tagging.py segmentation_alpha/<crop>.ome.tif
 .venv/bin/python scripts/mouse01_example_figure.py
 ```
 
@@ -102,7 +98,7 @@ segmentation_alpha/.venv-stardist-gpu/bin/python segmentation_alpha/run_stardist
 | `src/fus/archive.py` | Reads recordings straight out of `data/acoustic/US_Data.zip` (all 24 mice). The zip is the **only copy**: don't unpack it or keep extracted copies |
 | `src/fus/cells.py` | Pipeline B: per-ROI cell counts and GFP+ fraction (StarDist via `scripts/stardist_segment.py`) |
 | `notebooks/` | `ingest_new_histology.ipynb` (per-animal workflow), `cell_pipeline_one_slice.ipynb` (A vs B on one slice), `view_slice.ipynb` (full-resolution viewer) |
-| `segmentation_alpha/` | Cell segmentation pilot and its environment: `.venv-stardist-gpu` (used by `fus.cells` and the pilot); the CPU and Cellpose ones were removed 2026-11-29. See its README |
+| `.venv-stardist/` (not in the repo) | StarDist's own environment, used by `fus.cells`; build it as `docs/gfp-cell-tagging.md` says. The old `segmentation_alpha/` pilot folder was removed 2026-12-11 (git commit `925bdac`) |
 | `src/fus/online.py`, `replay.py`, `readout.py`, `bubble.py` | NewScopeTool readout, Python side: the online dose engine and delivery-table lookup, the replayed session stream, the readout's state, BubbleBeat's live features (Stage 0/1; `docs/newscopetool-integration/`) |
 | `matlab/` | NewScopeTool readout, MATLAB side: the pop-up `DeliveryPredictorTool.m`, the decider `ScopeTool_Decider_Dose.m` (the lab's decider plus dose and prediction; opt-in dose stop; selected by `parameters.CONTROLLERNAME`), `bubble_update.m` / `predict_bubble_core.m` (BubbleBeat, the default model: exploratory), `delivery_models.json` (the frozen model, schema 2, no model number lives in any `.m`; a retrained file is dropped in), `export_training_rows.m` (a saved session's per-target dose and features, for a retrain), `check_drop_in.m` (a test of ours: a models file dropped next to scratch copies of the readout), `hook.patch` (the one-line change, for the lab to review), `check_session_file.m` (the 30-second check of one real saved session, for the lab PC), harness and checks (`harness_only/` holds stand-ins that are never installed, including the emulated devices of the Stage 2b trial). See `matlab/README.md` |
 | `burst_ml/` | Pre-registered burst-level models (`README.md`, own `.venv`) and the Mice 7–8 external test (`plan_external.md`, frozen fits). `bml.data` defaults to Mice 1–6 |

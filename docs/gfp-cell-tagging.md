@@ -2,9 +2,9 @@
 
 **Status (2026-09-30):** piloted on a 3 × 3 mm crop of Mouse 2 `slide04_s3`, then run in
 production on every target ROI of both mice ([pipeline B](#in-production-pipeline-b)).
-**Not yet checked against a hand count.** Pilot code and outputs are in
-[`segmentation_alpha/`](../segmentation_alpha/); production is
-[`src/fus/cells.py`](../src/fus/cells.py). This is the cell-level alternative (option B) in
+**Not yet checked against a hand count.** The pilot's code and outputs (a `segmentation_alpha/` folder) were
+removed on 2026-12-11 once the project was done; they are in git commit `925bdac`
+(`git show 925bdac:segmentation_alpha/<file>`). Production is [`src/fus/cells.py`](../src/fus/cells.py). This is the cell-level alternative (option B) in
 [decision 001](decisions/001-delivery-endpoint.md). Pixel coverage (pipeline A) runs
 alongside it, and the endpoint decision is still open.
 
@@ -17,8 +17,8 @@ The question: instead of the fraction of an ROI's *pixels* that are GFP+, how ma
 
 *A 400 µm window on the edge of the T3 ROI. Left: NeuN (grey) and the anti-GFP stain
 (green). Middle and right: each StarDist cell outlined **yellow** (GFP+) or **magenta** (GFP−)
-at the production threshold, 4.05× the slice's background: 269 cells, 61 GFP+. Made by
-`segmentation_alpha/export_figures.py`, which reproduces the napari view. The two panels
+at the production threshold, 4.05× the slice's background: 269 cells, 61 GFP+. Made by the pilot's
+`export_figures.py` (removed 2026-12-11, commit `925bdac`), which reproduced the napari view. The two panels
 also exist as `gfp-tagging-stains.png` and `gfp-tagging-cells.png`.*
 
 ---
@@ -68,13 +68,13 @@ The two alternative thresholds bracket the first pass:
 
 `THRESHOLD` in the notebook switches between them, or takes any number.
 
-Source files, in `segmentation_alpha/results/`:
+Source files, in the pilot's `results/` folder (commit `925bdac`):
 `mouse02_slide04_s3_T3_3000um_gfp_threshold.json`, `_gfp_cells.csv` and `_gfp_profile.csv`.
 
 ## Choosing the segmentation model
 
 Both models ran with default settings on the NeuN channel of a 500 µm crop at the same
-centre (`results/model_comparison_500um.csv`):
+centre (the pilot's `results/model_comparison_500um.csv`, now only in git history):
 
 | | StarDist | Cellpose-SAM |
 |---|---|---|
@@ -89,10 +89,8 @@ percentile suggests some of its extras are fragments or dim out-of-focus blobs.
 **StarDist was chosen for speed.** This compares the models with each other; neither has
 been scored against a hand count.
 
-The two models ran in their own environments inside `segmentation_alpha/` (`.venv` for PyTorch and
-Cellpose, `.venv-stardist` for TensorFlow and StarDist). Both were removed on 2026-11-29 to free disk; StarDist
-now runs in `.venv-stardist-gpu` (`segmentation_alpha/README.md`), and the Cellpose code is in git tag
-`pre-simplification-2026-11-29`.
+The Cellpose code is in git tag `pre-simplification-2026-11-29`. StarDist, the model in use, runs in its own
+environment (next section).
 
 ## Caveats
 
@@ -125,7 +123,7 @@ clicked template. For each section it:
    are pixel-identical to `convert-ome` exports.
 2. segments NeuN with StarDist (`scripts/stardist_segment.py`), one process per ROI, each
    started as soon as its crop is written. The network runs on the Apple GPU
-   (`segmentation_alpha/.venv-stardist-gpu`: TensorFlow 2.18 + tensorflow-metal). The GPU
+   (`.venv-stardist`: TensorFlow 2.18 + tensorflow-metal). The GPU
    gives the same cells as the CPU (5,717 of 5,717 matched on one crop). The slow step,
    StarDist's single-core merging of candidate outlines, is what the parallel processes
    speed up: 19 s against 2.7 s for the network on one crop.
@@ -150,17 +148,31 @@ On Mouse 2 `slide04_s3`, the cell counts per ROI are unchanged by the speedups (
 4,162 / 6,373 / 4,804 / 4,284). Check any section in
 [`notebooks/cell_pipeline_one_slice.ipynb`](../notebooks/cell_pipeline_one_slice.ipynb).
 
-## Reproduce
+## The StarDist environment
+
+`fus.cells` runs StarDist in its own Python environment, `.venv-stardist/` at the repo root (git-ignored, about 1.7 GB), because
+it needs TensorFlow and the project's `.venv` does not. It is not in the repository: build it once, with Python 3.12 on a Mac
+with an Apple GPU:
 
 ```bash
-.venv/bin/python segmentation_alpha/make_crop.py 3000
-segmentation_alpha/.venv-stardist-gpu/bin/python segmentation_alpha/run_stardist.py \
-    segmentation_alpha/mouse02_slide04_s3_T3_3000um.ome.tif
-.venv/bin/python segmentation_alpha/gfp_tagging.py segmentation_alpha/mouse02_slide04_s3_T3_3000um.ome.tif
-.venv/bin/python segmentation_alpha/export_figures.py        # the two images above
+python3.12 -m venv .venv-stardist
+.venv-stardist/bin/pip install "tensorflow==2.18.*" tensorflow-metal stardist tifffile
 ```
 
-`segmentation_alpha/gfp_tagging.ipynb` does the first three steps when anything is missing,
-and opens the result in napari. The environment is `segmentation_alpha/.venv-stardist-gpu` (setup in
-`segmentation_alpha/README.md`). The Cellpose comparison code (`run_cellpose.py`, `compare_models.py`) was removed on
-2026-11-29 (git tag `pre-simplification-2026-11-29`); its results stay in `segmentation_alpha/results/`.
+TensorFlow is pinned to 2.18 because `tensorflow-metal` 1.2.0 fails to load with 2.21. On a machine without an Apple GPU, use
+plain `tensorflow` in the same environment: on one 5,539 px crop the GPU and CPU gave the same 5,717 cells. To keep the
+environment somewhere else, set `FUS_STARDIST_PYTHON` to its `python`.
+
+## Reproduce
+
+Pipeline B, per section (the production path; needs the environment above and the slide scans):
+
+```bash
+.venv/bin/python -m fus.cells --mouse 2 --section slide04_s3
+```
+
+The **pilot** that set the 4.05x threshold (`segmentation_alpha/`: `make_crop.py`, `run_stardist.py`, `gfp_tagging.py`,
+`gfp_tagging.ipynb`, `export_figures.py`, its README and results) was removed on 2026-12-11 with the project's wrap-up.
+It is all in git commit `925bdac`: `git show 925bdac:segmentation_alpha/README.md` lists the files and the rebuild commands
+(`git checkout 925bdac -- segmentation_alpha` restores the folder). The Cellpose comparison code was removed earlier
+(git tag `pre-simplification-2026-11-29`).

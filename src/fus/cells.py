@@ -13,7 +13,7 @@ measures the same ROI by its cells:
 3. **Segment** NeuN (CY5) with StarDist 2D_versatile_fluo
    (``scripts/stardist_segment.py``), one process per ROI, each started as soon as
    its crop is written. StarDist's network runs on the Apple GPU
-   (``.venv-stardist-gpu``: TensorFlow 2.18 + tensorflow-metal); its slow step, merging
+   (``.venv-stardist``: TensorFlow 2.18 + tensorflow-metal, see docs/gfp-cell-tagging.md); its slow step, merging
    candidate outlines, is single-core, so the six ROIs run side by side. GPU and CPU
    give the same cells (5,717 of 5,717 matched on one crop).
 4. **Tag** each cell whose centroid is inside the ROI: its mean raw anti-GFP
@@ -21,8 +21,8 @@ measures the same ROI by its cells:
    section's tissue -- GFP+ above `THRESHOLD` (fold over background).
 
 `THRESHOLD` = 4.05x background is the log-Otsu split of that score on the pilot's
-3 x 3 mm crop around Mouse 2 slide04_s3 T3 (``segmentation_alpha/results/
-mouse02_slide04_s3_T3_3000um_gfp_threshold.json`` -> ``fold``; docs/gfp-cell-tagging.md).
+3 x 3 mm crop around Mouse 2 slide04_s3 T3 (the pilot's ``..._gfp_threshold.json`` -> ``fold``,
+removed with the pilot folder on 2026-12-11, commit 925bdac; docs/gfp-cell-tagging.md).
 Dividing by each section's own background is what lets one threshold work across
 animals: Mouse 1's un-transduced tissue is ~5x brighter than Mouse 2's, and the
 earlier percentile scale (0.0575) tagged 5-14% of its no-FUS control. It was set on
@@ -61,10 +61,9 @@ WORKERS = 6               # StarDist processes at once (one per ROI)
 MARGIN_UM = 30.0           # box margin so cells on the ROI edge are segmented whole
 DS4 = 4                    # the ds4 exports are 4x downsampled from full resolution
 NEUN, GFP = "CY5", "TRITC"  # by name: Mice 1-2 have DAPI, Mouse 3 on does not
-_GPU_ENV = ROOT / "segmentation_alpha/.venv-stardist-gpu/bin/python"
-STARDIST_PYTHON = Path(os.environ.get(
-    "FUS_STARDIST_PYTHON",
-    _GPU_ENV if _GPU_ENV.exists() else ROOT / "segmentation_alpha/.venv-stardist/bin/python"))
+# StarDist runs in its own environment (TensorFlow, not the project's .venv); not in the repo, build it as
+# docs/gfp-cell-tagging.md says. FUS_STARDIST_PYTHON points at one kept elsewhere.
+STARDIST_PYTHON = Path(os.environ.get("FUS_STARDIST_PYTHON", ROOT / ".venv-stardist/bin/python"))
 SEGMENT_SCRIPT = ROOT / "scripts/stardist_segment.py"
 EXPORT_SCRIPT = ROOT / "scripts/qupath/export_regions.groovy"
 RESULTS = ROOT / "results/histology/cells"
@@ -131,8 +130,8 @@ def export_and_segment(vsi: Path, series: int, jobs: dict, verbose: bool = True)
     ``jobs`` maps target -> (xywh, crop path, labels path).
     """
     if not STARDIST_PYTHON.exists():
-        raise FileNotFoundError(f"StarDist environment not found at {STARDIST_PYTHON}; "
-                                "see docs/gfp-cell-tagging.md or set $FUS_STARDIST_PYTHON")
+        raise FileNotFoundError(f"StarDist environment not found at {STARDIST_PYTHON}; build it as described under "
+                                "'The StarDist environment' in docs/gfp-cell-tagging.md, or set $FUS_STARDIST_PYTHON")
     by_crop = {str(crop.resolve()): (t, labels) for t, (_, crop, labels) in jobs.items()}
     specs = []
     for xywh, crop, _ in jobs.values():

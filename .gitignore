@@ -63,7 +63,7 @@ Thumbs.db
 *.local
 
 # Segmentation pilot environments (PyTorch / TensorFlow)
-segmentation_alpha/.venv*/
+.venv-stardist/
 
 # Correspondence and meetings with Dr. Todd: kept locally, never pushed
 notes/meeting_*

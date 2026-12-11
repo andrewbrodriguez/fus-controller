@@ -17,7 +17,7 @@
 ## Start here
 
 This repository is big (a few dozen scripts, eight analysis folders, a MATLAB readout, a lot of write-ups) but it is laid out
-on purpose: **the folders that matter (`data/`, `matlab/`, `burst_ml/`, `final_model/`, `segmentation_alpha/`, `results/…`,
+on purpose: **the folders that matter (`data/`, `matlab/`, `burst_ml/`, `final_model/`, `results/…`,
 `docs/newscopetool-integration/`) each have a `README.md` or spec that says what is in them and why, `docs/` and `notes/` are
 write-ups all the way down**, and [`AGENTS.md`](AGENTS.md) lists the commands and the gotchas. That structure is what makes
 it easy to read with help.
@@ -153,7 +153,6 @@ src/fus/        Analysis package — feature extraction, quantification, models
 scripts/        Helper scripts, incl. QuPath Groovy
 tests/          pytest suite
 notebooks/      Per-animal ingest (orient, measure, review), full-resolution slice viewer
-segmentation_alpha/  Cell segmentation pilot and its environments (StarDist CPU/GPU, Cellpose)
 burst_ml/       Pre-registered burst-level models and the Mice 7–8 external test (own environment)
 final_model/    Exploratory BubbleBeat/BubbleGPS models (post hoc, not pre-registered); retrain.py refits the readout's model
 matlab/         NewScopeTool delivery readout (MATLAB) and its frozen model file; README.md inside
@@ -208,7 +207,7 @@ For each new animal, run [`notebooks/ingest_new_histology.ipynb`](notebooks/inge
 .venv/bin/python scripts/slices_dose_delivery.py       # both pipelines vs dose, per slice and pooled
 ```
 
-It needs the StarDist environment in `segmentation_alpha/` (setup in [`docs/gfp-cell-tagging.md`](docs/gfp-cell-tagging.md)). [`notebooks/cell_pipeline_one_slice.ipynb`](notebooks/cell_pipeline_one_slice.ipynb) shows both pipelines on one slice, and the pilot is described in [`segmentation_alpha/README.md`](segmentation_alpha/README.md).
+It needs a StarDist environment, `.venv-stardist/`, which is not in the repo (build it as [`docs/gfp-cell-tagging.md`](docs/gfp-cell-tagging.md) says). [`notebooks/cell_pipeline_one_slice.ipynb`](notebooks/cell_pipeline_one_slice.ipynb) shows both pipelines on one slice, and the pilot that set its threshold (removed at wrap-up, in git commit `925bdac`) is described in [`docs/gfp-cell-tagging.md`](docs/gfp-cell-tagging.md).
 
 The `.mat` files are MATLAB v5 — read them with `scipy.io.loadmat`, not `h5py`. Whole-slide `.vsi` scans open in [QuPath](https://qupath.github.io/); [ImageJ/Fiji](https://imagej.net/software/fiji/) works for tile-level work.
 
