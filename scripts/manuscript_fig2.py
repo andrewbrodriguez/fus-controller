@@ -26,7 +26,19 @@ import mouse_effect as me
 
 OUT = ROOT / "docs/manuscript/figures"
 FIGSIZE = (6.4, 4.8)
-MARGINS = dict(left=0.14, right=0.97, top=0.86, bottom=0.15)
+MARGINS = dict(left=0.14, right=0.94, top=0.86, bottom=0.15)
+
+# High-contrast 8-class qualitative palette (Okabe-Ito based)
+PALETTE_8 = {
+    1: "#1b1b1b",  # charcoal
+    2: "#d55e00",  # vermilion
+    3: "#0072b2",  # strong blue
+    4: "#009e73",  # bluish green
+    5: "#e69f00",  # amber
+    6: "#cc79a7",  # magenta
+    7: "#6a3d9a",  # violet
+    8: "#56b4e9",  # sky blue
+}
 
 
 def make_pooled(c: pd.DataFrame) -> plt.Figure:
@@ -44,7 +56,7 @@ def make_pooled(c: pd.DataFrame) -> plt.Figure:
     for mouse in sdd.MICE:
         m = c[c.mouse == mouse]
         ax.scatter(
-            m.dose, m.gfp_fraction, s=68, color=sdd.MOUSE_COLOR[mouse],
+            m.dose, m.gfp_fraction, s=68, color=PALETTE_8[mouse],
             edgecolors=sdd.SURFACE, linewidths=1.3, zorder=3, label=f"M{mouse}",
         )
 
@@ -68,19 +80,38 @@ def make_within_mouse(s: pd.DataFrame, fit: dict) -> plt.Figure:
     fig.subplots_adjust(**MARGINS)
     sdd._clean(ax)
 
+    endpoints = []
     for mouse in sdd.MICE:
         g = s[s.mouse == mouse]
-        col = sdd.MOUSE_COLOR[mouse]
+        col = PALETTE_8[mouse]
         gx = np.linspace(g.x.min(), g.x.max(), 50)
-        ax.plot(gx, fit["offset"][mouse] + fit["slope"] * gx, color=col, linewidth=2.0, zorder=2)
+        gy = fit["offset"][mouse] + fit["slope"] * gx
+        ax.plot(gx, gy, color=col, linewidth=2.0, zorder=2)
         ax.scatter(
             g.x, g.y, s=68, color=col, edgecolors=sdd.SURFACE, linewidths=1.3,
             zorder=3, label=f"M{mouse}",
         )
+        endpoints.append((gx[-1], gy[-1], mouse, col))
+
+    # Direct line labels with minimal vertical repulsion for closely spaced lines
+    endpoints.sort(key=lambda t: t[1])
+    placed_y = []
+    min_sep = 0.24
+    for x_end, y_end, mouse, col in endpoints:
+        y_lab = y_end
+        for py in placed_y:
+            if abs(y_lab - py) < min_sep:
+                y_lab = py + min_sep
+        placed_y.append(y_lab)
+        ax.annotate(
+            f"M{mouse}", (x_end, y_lab), xytext=(5, 0),
+            textcoords="offset points", va="center", ha="left",
+            fontsize=8.5, fontweight="bold", color=col,
+        )
 
     ax.set_xticks(np.log(me.DOSE_TICKS))
     ax.set_xticklabels([f"{t:g}" for t in me.DOSE_TICKS])
-    ax.set_xlim(np.log(0.3), np.log(3.6))
+    ax.set_xlim(np.log(0.3), np.log(4.4))
     me._logit_axis(ax, 0.005, 0.85)
     ax.set_xlabel("Acoustic dose (log scale)", fontsize=12, color=sdd.INK, labelpad=6)
     ax.set_ylabel("GFP+ neurons (logit scale)", fontsize=12, color=sdd.INK, labelpad=6)
