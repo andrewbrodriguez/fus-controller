@@ -11,6 +11,49 @@
 
 ---
 
+> **Status: the project is done (wrapped up 2026-12-11).** Nothing here is still being built. What exists, what it showed and
+> what was left open is below; the full state is in [`notes/current.md`](notes/current.md).
+
+## Start here
+
+This repository is big (a few dozen scripts, eight analysis folders, a MATLAB readout, a lot of write-ups) but it is laid out
+on purpose: **the folders that matter (`data/`, `matlab/`, `burst_ml/`, `final_model/`, `segmentation_alpha/`, `results/…`,
+`docs/newscopetool-integration/`) each have a `README.md` or spec that says what is in them and why, `docs/` and `notes/` are
+write-ups all the way down**, and [`AGENTS.md`](AGENTS.md) lists the commands and the gotchas. That structure is what makes
+it easy to read with help.
+
+**If you are reading it over, I recommend using a coding agent** (Claude Code, Codex, Cursor, or similar) pointed at this
+folder, and letting it do the digging. It will follow the markdown files for you, find which script made which figure, and
+answer "where does this number come from?" much faster than reading file by file. Good first prompts:
+
+- *"Read AGENTS.md and notes/current.md, then summarise what this project found and what it left open."*
+- *"Where does the +0.62 dose-vs-delivery correlation in the README come from? Show me the script and the CSV."*
+- *"Explain the NewScopeTool readout in docs/newscopetool-integration/ as if I were new to the lab."*
+- *"What would the lab need to change in their code to use the readout? List the files and the edits."*
+
+Two things to know when you do: the agents here are **text-only** (they can't look at figures or open the GUIs, so someone
+has to eyeball regenerated figures and the windows), and the **raw data is not in the repo** (see [`data/README.md`](data/README.md)).
+Anything that reads the acoustic zip or the slide scans will not run without it, and that includes the readout's replays and
+demos, which need the zip once to build their replay files (`scripts/export_replay_mat.py`). The lab-controller demo also
+needs the lab's own `NewScopeTool/` folder, which is not in the repo. The test suite is meant to skip what needs them (not tried without the data). The model-retrain command works from the committed CSV alone.
+
+**Reading order if you'd rather do it yourself:**
+
+1. This README (the science, in one page).
+2. [`notes/current.md`](notes/current.md): final state, what's solid, what's open.
+3. [`docs/newscopetool-integration/README.md`](docs/newscopetool-integration/README.md): the live readout for the lab's
+   controller, how to install it, how to demo it, how to retrain its model.
+4. [`ARCH.md`](ARCH.md): the charter and plan. [`AGENTS.md`](AGENTS.md): every command.
+5. The write-ups in [`docs/`](docs/) and the per-folder READMEs when you want the detail.
+
+**Fastest things to run** (from this folder, after the setup under *Getting started*; the last two need the raw data and the lab's folder described above):
+
+```bash
+.venv/bin/python -m pytest tests -q                                                      # the test suite
+.venv/bin/python scripts/sim_delivery_popup.py --headless --mouse 7                       # the readout, replayed on Mouse 7, no GUI
+.venv/bin/python scripts/demo_lab_controller.py --readout --targets 6 --cycle 0.25        # the lab's controller + our readout, in MATLAB
+```
+
 ## Overview
 
 The blood-brain barrier (BBB) blocks most gene therapies — including AAVs (adeno-associated vectors) — from reaching the central nervous system. Focused ultrasound (FUS) with circulating microbubbles opens it non-invasively and transiently, but the therapeutic window is narrow: too little acoustic energy and nothing is delivered, too much and tissue is damaged.
@@ -89,7 +132,7 @@ The acoustic recordings were made with an **837 kHz** carrier (second harmonic a
 Current state, blockers and next steps: [`notes/current.md`](notes/current.md). Working
 conventions for anyone (or any agent) picking this up: [`AGENTS.md`](AGENTS.md).
 
-As of 2026-12-11:
+Final state, as of 2026-12-11:
 - **Acoustics:** feature extraction reproduces the lab's numbers; all 24 mice (4 sessions) are processed.
 - **Tissue:** 8 brains (Mice 1–8, all AAV9) are imaged, oriented by hand, measured with both pipelines and joined to dose (43 sections, 47 sonicated targets). The lab sent Mice 7–8 on 2026-11-29; whether any of Mice 9–24 will be stained is open.
 - **Region:** no brain-region effect once dose is accounted for; right anterior striatum (T1) reads below left (T4) at matched dose in 7/7 mice ([`results/histology/region/`](results/histology/region/README.md)).
@@ -97,10 +140,10 @@ As of 2026-12-11:
 - **External test:** the frozen Mice 1–6 predictions were scored once on Mice 7–8, animals from a second surgery day. Dose predicts delivery in the new mice, the intervals are calibrated (12 of 12 targets inside the 90% intervals), and the burst-record null replicated. [`burst_ml/plan_external.md`](burst_ml/plan_external.md) holds the results and the deviations from the plan.
 - **Exploratory:** [`final_model/`](final_model/) (BubbleBeat, BubbleGPS) adds within-mouse acoustic and target-site terms to the dose model. It was built after the Mice 7–8 labels existed and is not pre-registered, so it is a candidate rather than a result.
 - **NewScopeTool readout:** a live dose and delivery readout for the lab's `NewScopeTool` controller ([`matlab/`](matlab/README.md), [`docs/newscopetool-integration/`](docs/newscopetool-integration/integration-spec.md)). Written and checked on this Mac, including a run of the lab's own controller with emulated devices; never run on the lab PC or an animal, and not reviewed by the lab. The lab-PC stage was dropped on 2026-12-11. The model is one frozen file the lab can refit from its own sessions and drop in ([`model-file.md`](docs/newscopetool-integration/model-file.md)). Start with the [casual overview and run commands](docs/newscopetool-integration/README.md).
-- **Plan:** the project is wrapping up (from 2026-12-11). The analysis was to finish on 2026-11-30 and the journal-style write-up has run since 2026-12-01; what is left is closing the open items and finishing the report, as [`notes/current.md`](notes/current.md) lists. No new stage is planned.
-- **Still open:** which cross-animal delivery measure to use, a hand count to validate pipeline B, review verdicts and exclusion reasons for Mice 7–8, and the section order and depth.
+- **Plan:** done. The analysis finished on 2026-11-30 and the journal-style write-up followed. No new stage is planned.
+- **Left open (not done, and not planned):** which cross-animal delivery measure to use, a hand count to validate pipeline B, review verdicts and exclusion reasons for Mice 7–8, and the section order and depth. [`notes/current.md`](notes/current.md) has the detail.
 
-The limiting factor is still tissue.
+The limiting factor was tissue: eight brains.
 
 ## Repository layout
 
@@ -112,9 +155,11 @@ tests/          pytest suite
 notebooks/      Per-animal ingest (orient, measure, review), full-resolution slice viewer
 segmentation_alpha/  Cell segmentation pilot and its environments (StarDist CPU/GPU, Cellpose)
 burst_ml/       Pre-registered burst-level models and the Mice 7–8 external test (own environment)
-final_model/    Exploratory BubbleBeat/BubbleGPS models (post hoc, not pre-registered)
+final_model/    Exploratory BubbleBeat/BubbleGPS models (post hoc, not pre-registered); retrain.py refits the readout's model
+matlab/         NewScopeTool delivery readout (MATLAB) and its frozen model file; README.md inside
 results/        Generated CSVs and aggregate (all-mice) figures
-docs/           Method write-ups, decisions, lab materials (docs/lab/), papers (docs/literature/)
+docs/           Method write-ups, decisions, lab materials (docs/lab/), papers (docs/literature/);
+                docs/newscopetool-integration/ is the readout's overview, spec and model-file guide
 notes/          Meeting notes and working log (`current.md` = state of play)
 ARCH.md         Project charter: scope, weekly plan, status
 AGENTS.md       Conventions, commands and gotchas for contributors
@@ -171,7 +216,7 @@ The `.mat` files are MATLAB v5 — read them with `scipy.io.loadmat`, not `h5py`
 
 A written report in the form of a draft journal manuscript, covering the feature extraction methodology, the experimental protocol, and the predictive accuracy of the baseline model. If the model proves accurate, it gets packaged for use in the lab's acquisition workflow.
 
-See [`ARCH.md`](ARCH.md) for the full charter and week-by-week plan.
+The report was written; the readout was built and checked on a Mac with emulated hardware but **never run on the lab PC or an animal, and the lab has not reviewed it**. See [`ARCH.md`](ARCH.md) for the full charter and week-by-week plan.
 
 ## People
 

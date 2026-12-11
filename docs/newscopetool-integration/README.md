@@ -1,4 +1,49 @@
-# NewScopeTool delivery readout: what it is and how to run it
+# NewScopeTool delivery readout
+
+## Putting it in the lab's NewScopeTool (the whole job)
+
+Start from the lab's untouched `NewScopeTool` folder. Two jobs: **copy 12 files in, edit 2 places** (the controller, and your Controller Script).
+
+**1. Copy these 12 files from this repo's `matlab/` into the `NewScopeTool` folder** (next to `ScopeToolController.m`):
+
+```
+DeliveryPredictorTool.m      predict_delivery_core.m   delivery_text.m           check_session_file.m
+ScopeTool_Decider_Dose.m     bubble_update.m           delivery_guard.m          export_training_rows.m
+dose_update.m                predict_bubble_core.m     load_delivery_models.m    delivery_models.json
+```
+
+**2. Edit `ScopeToolController.m`: add one line** in the live-plot block (about line 637), right after the
+`ScopeToolController('Update Live Spectra'); drawnow limitrate;` line:
+
+```matlab
+try DeliveryPredictorTool('Update'); catch; end
+```
+(Exact diff: [`matlab/hook.patch`](../../matlab/hook.patch). This line is what makes the window update every burst. The `try`
+means a readout problem can never stop a sonication.)
+
+**3. Edit the Controller Script you run with** (e.g. `ScriptTemplate_H3.m`): add these four lines **after** the line that calls
+`ScopeToolController`, and before you press SONICATE:
+
+```matlab
+parameters.CONTROLLERNAME = 'ScopeTool_Decider_Dose';   % use our decider (it runs the lab's decider first, voltage unchanged)
+parameters.NMmaxDose      = inf;                        % dose stop OFF. Leave it off.
+parameters.NMDoseF0       = AWG.AWG1.Frequency;         % two-AWG scripts only
+ScopeTool_Decider_Dose;                                 % warm-up, so burst 1 isn't slow
+```
+
+That is everything. No other lab file is touched. To undo it, delete the 12 files, the one line, and the four lines.
+
+**Before a real run:** run `check_session_file('<a saved session>.mat')` (30 seconds). It says whether your acquisition
+settings match what the model was trained on (5 MHz, 150,000 samples, 5 zero-volt bursts, 837 kHz). The lab's own
+`ScriptTemplate_H3.m` is 6.25 MHz and 187,500 samples, which the readout won't give a number for. The first live run
+has never happened: nothing here has run on the lab PC or an animal.
+
+*(Python shortcut for the file copy and the hook, on a copy of the folder first:
+`.venv/bin/python scripts/install_newscopetool_readout.py --target <NewScopeTool folder> --apply`; `--revert` undoes it.)*
+
+---
+
+# What it is, and how to run it here
 
 Short version: while the lab's NewScopeTool controller is sonicating a target, this adds a little window that says
 **how much 2nd-harmonic dose the target has had so far** and **what share of neurons will probably be GFP+ if you stopped now**,
