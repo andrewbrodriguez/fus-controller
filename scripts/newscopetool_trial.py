@@ -50,12 +50,14 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def prepare(copy: Path, data_dir: Path) -> dict:
-    """Install the readout and apply the trial-only changes to the copy; return what was changed."""
-    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "install_newscopetool_readout.py"), "--target", str(copy), "--apply"],
-                       capture_output=True, text=True)
-    if r.returncode != 0:
-        raise SystemExit(f"installer failed:\n{r.stdout}\n{r.stderr}")
+def prepare(copy: Path, data_dir: Path, install: bool = True) -> dict:
+    """Install the readout (unless ``install`` is false: scripts/demo_lab_controller.py's "before") and apply the trial-only
+    changes to the copy; return what was changed."""
+    if install:
+        r = subprocess.run([sys.executable, str(ROOT / "scripts" / "install_newscopetool_readout.py"), "--target", str(copy), "--apply"],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            raise SystemExit(f"installer failed:\n{r.stdout}\n{r.stderr}")
     colon = {}
     for m in sorted(copy.rglob("*.m")):
         text = m.read_bytes().decode("latin-1")
